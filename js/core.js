@@ -6,6 +6,25 @@
   LZ.API = C.API || '';
   LZ.APP_URL = C.APP_URL || (location.origin + location.pathname.replace(/[^\/]*$/, ''));
   LZ.VER = window.LZ_VER || '4.0.0';
+  /* 9.10 앱 틀: 화면 전체는 움직이지 않고 내용(#app)만 위아래로 움직여요. 스크롤 위치는 여기서만 읽고 써요 */
+  LZ.scr = function () { return document.getElementById('app'); };
+  LZ.sy = function () { var a = LZ.scr(); return a ? a.scrollTop : 0; };
+  LZ.sto = function (y) { var a = LZ.scr(); if (a) a.scrollTop = y || 0; if (window.scrollY) window.scrollTo(0, 0); };
+  LZ.vh = function () { return (document.body && document.body.clientHeight) || window.innerHeight; };
+  /* 아이폰 홈 화면 앱은 화면 높이를 실제보다 작게 알려 줄 때가 있어요(위 상태 막대만큼). 그때만 진짜 화면 높이로 틀을 맞춰요 */
+  LZ.fitH = function () {
+    var de = document.documentElement, ih = window.innerHeight || 0, h = 0;
+    try {
+      if (navigator.standalone === true && /iPhone|iPod/.test(navigator.userAgent) && window.screen) {
+        var land = window.matchMedia && matchMedia('(orientation: landscape)').matches;
+        var sh = land ? Math.min(screen.width, screen.height) : Math.max(screen.width, screen.height);
+        if (sh > ih + 1 && sh - ih < 140) h = sh;
+      }
+    } catch (e) { h = 0; }
+    if (h) de.style.setProperty('--appH', h + 'px'); else de.style.removeProperty('--appH');
+  };
+  LZ.fitH(); ['resize', 'orientationchange', 'pageshow'].forEach(function (ev) { window.addEventListener(ev, function () { LZ.fitH(); setTimeout(LZ.fitH, 350); }); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) LZ.fitH(); }); setTimeout(LZ.fitH, 600);
   var S = LZ.S = { user: null, token: '', me: null, br: '', store: '', pw: null, unit: 'p', g: 'p', h: 'm' };
   var $ = LZ.$ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = LZ.$$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
@@ -146,7 +165,7 @@
       if (dead) return;
       while (i < steps.length && !document.querySelector(steps[i].sel)) i++;
       if (i >= steps.length) { end(); return; }
-      var st = steps[i], el = document.querySelector(st.sel), vv = window.visualViewport, vh = Math.min(window.innerHeight, vv ? vv.height : 1e9), r = el.getBoundingClientRect(), pad = 8;
+      var st = steps[i], el = document.querySelector(st.sel), vv = window.visualViewport, vh = Math.min(LZ.vh(), vv ? vv.height : 1e9), r = el.getBoundingClientRect(), pad = 8;
       if (r.bottom > vh - 8 || r.top < 60) { try { el.scrollIntoView({ block: 'center' }); } catch (e) { /* 무시 */ } r = el.getBoundingClientRect(); }
       if (!ov) { ov = document.createElement('div'); ov.className = 'coach'; document.body.appendChild(ov); }
       var up = r.top + r.height / 2 > vh / 2;                                    // 가리킬 곳이 아래쪽이면 설명은 위에, 위쪽이면 아래에 — 설명과 단추가 화면 밖으로 나가지 않아요
@@ -252,7 +271,7 @@
   LZ.sheet = function (html, o) {
     o = o || {}; if (!o.stack) LZ.closeSheet();
     var d = document.createElement('div'); d.className = 'sheet'; d.innerHTML = '<div class="pane">' + html + (o.noClose ? '' : '<button type="button" class="btn g" data-act="sheetClose">닫기</button>') + '</div>';
-    d.addEventListener('click', function (e) { if (e.target === d && !o.noClose) LZ.closeSheet(); });
+    d.addEventListener('click', function (e) { if (e.target === d && !o.noClose) { if (d.parentNode) d.parentNode.removeChild(d); } });
     $('#layer').appendChild(d); LZ.enhance(d); return d;
   };
   LZ.closeSheet = function () { $$('#layer .sheet').forEach(function (x) { x.parentNode.removeChild(x); }); };
@@ -295,7 +314,7 @@
      단추는 34~36px 고정이라 알림 숫자가 잘리지 않고, 제목만 줄어요. 긴 제목(코스·클럽 이름)과 동작 단추는 막대 아래 줄(.subh)로 내려요 */
   /* v8 위 막대: ‹ · 정해진 제목 · 그 화면 단추 묶음(가+ · 🔔(홈만) · 화면 단추). ◐ · ? 는 없앰(설정 · ⓘ 로).
      사용자가 정한 이름(코스·클럽·라운드·질문 제목)은 위 막대에 쓰지 않고 본문 제목(.ttl, 두 줄까지)으로 */
-  var BAR = { play: '플레이', edit: '플레이', courseEdit: '코스 정보', courses: '내 수첩', club: '클럽', events: '단체 라운드', evMake: '단체 만들기', goldList: '골드회원권', goldCand: '골드 후보', moimAll: '클럽 전체', fieldMng: '구장 관리', round: '점수판', rall: '전체 점수', rres: '라운드 결과', event: '상황판', evInvite: '초대', evEnter: '단체 입장', awards: '시상식', members: '회원', notices: '공지·소식', faqAdmin: '자주 묻는 질문', reg: '새 코스 등록', capDash: '캡틴 대시보드', tv: 'TV', qnaGet: '문의', adminPacks: '회원권', clubKeep: '남길 회원', home: '홈', me: '내 정보', field: '필드' };
+  var BAR = { scan: '사진으로 등록', play: '플레이', edit: '플레이', courseEdit: '코스 정보', courses: '내 수첩', club: '클럽', events: '단체 라운드', evMake: '단체 만들기', goldList: '골드회원권', goldCand: '골드 후보', moimAll: '클럽 전체', fieldMng: '구장 관리', round: '점수판', rall: '전체 점수', rres: '라운드 결과', event: '상황판', evInvite: '초대', evEnter: '단체 입장', awards: '시상식', members: '회원', notices: '공지·소식', faqAdmin: '자주 묻는 질문', reg: '새 코스 등록', capDash: '캡틴 대시보드', tv: 'TV', qnaGet: '문의', adminPacks: '회원권', clubKeep: '남길 회원', home: '홈', me: '내 정보', field: '필드' };
   LZ.BAR = BAR;
   LZ.topBtns = function (o) {
     o = o || {}; var big = LZ.big.get(), name = LZ.cur().name, n = S.me && S.me.noti ? S.me.noti : 0;
@@ -307,7 +326,7 @@
   };
   LZ.titleOf = {}; LZ.ROOT9 = ['home', 'courses', 'field', 'me'];
   /* v9.1.2 새로고침: ↻ 단추 · 화면을 아래로 당기기 · 앱으로 돌아올 때 · 알림이 올 때. 적는 중인 화면(플레이 · 등록 · 글쓰기 · 결제)은 손대지 않아요 */
-  var NORF = { chat: 1, play: 1, reg: 1, regOld: 1, courseEdit: 1, noticeEdit: 1, qnaNew: 1, pay: 1, join: 1, login: 1, nickChange: 1, pinChange: 1, round: 1, fieldEdit: 1, fieldReg: 1, evMake: 1, make: 1, tv: 1, ceremony: 1, refund: 1 };
+  var NORF = { scan: 1, chat: 1, play: 1, reg: 1, regOld: 1, courseEdit: 1, noticeEdit: 1, qnaNew: 1, pay: 1, join: 1, login: 1, nickChange: 1, pinChange: 1, round: 1, fieldEdit: 1, fieldReg: 1, evMake: 1, make: 1, tv: 1, ceremony: 1, refund: 1 };
   var AUTORF = { meet: 1, rank: 1, album: 1, stamps: 1, home: 1, courses: 1, cImport: 1, members: 1, dash: 1, adminGroup: 1, pays: 1, refunds: 1, pwreqs: 1, club: 1, myclubs: 1, noti: 1, notices: 1, qnaList: 1, field: 1, me: 1, meTier: 1, mePoints: 1, moimAll: 1, holes: 1, capDash: 1 };
   var rfBusy = false, lastTouch = 0;
   function rfSafe() { var a = document.activeElement; return !document.querySelector('#layer .sheet, #layer .dlg') && !(a && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) && !(LZ.guard && LZ.guard.dirty && LZ.guard.dirty()); }
@@ -315,11 +334,11 @@
   LZ.reload = async function (o) {
     o = o || {}; var c = LZ.cur(); if (!S.user || rfBusy || NORF[c.name]) return false;
     if (o.soft && (!AUTORF[c.name] || !rfSafe() || Date.now() - lastTouch < 4000)) return false;
-    rfBusy = true; var y = window.scrollY;
+    rfBusy = true; var y = LZ.sy();
     try {
       Q.flush(); LZ.cacheDrop(); try { await LZ.refreshMe(); LZ.paintBell(); } catch (e) { /* 신호 없음: 화면만 */ }
       if (LZ.cur() !== c) return false;
-      c.p = Object.assign({}, c.p || {}, { fresh: 1 }); await render(true); window.scrollTo(0, y);
+      c.p = Object.assign({}, c.p || {}, { fresh: 1 }); await render(true); LZ.sto(y);
       return true;
     } finally { rfBusy = false; }
   };
@@ -549,7 +568,7 @@
     if (S.user && S.user.kind === 'black' && !BLK_OK[cur.name]) { cur.name = 'blackNote'; cur.p = {}; s = LZ.screens.blackNote; }   // v7.3 블랙은 안내·문의·알림만
     else if (S.user && S.user.needKid && S.user.kind !== 'admin' && !BLK_OK[cur.name] && cur.name !== 'kakaoAsk') { cur.name = 'kakaoAsk'; cur.p = {}; s = LZ.screens.kakaoAsk; }   // v7.0 카카오 확인 전: 확인·문의·알림만
     var boot = $('#boot'); if (boot) boot.remove();
-    root.hidden = false; if (!keep) window.scrollTo(0, 0);
+    root.hidden = false; if (!keep) LZ.sto(0);
     root.classList.toggle('nobar', !!s.nobar); LZ.tabs(s.tab); document.body.dataset.scr = cur.name; if (cur.name !== 'play') document.body.classList.remove('easy9', 'easyx'); 
     if (s.wake) LZ.wake.on(); else LZ.wake.off();
     if (!s.rt && LZ.rt) LZ.rt.stop();
@@ -562,7 +581,7 @@
     LZ.booted = true;
   }
   LZ.render = render;
-  LZ.redraw = function () { var y = window.scrollY; render(true).then(function () { window.scrollTo(0, y); }); };
+  LZ.redraw = function () { var y = LZ.sy(); render(true).then(function () { LZ.sto(y); }); };
   LZ.go = async function (name, p, o) {
     o = o || {};
     if (navBusy) return false; navBusy = true;
@@ -571,7 +590,7 @@
       LZ.guard = null; LZ.closeSheet();
       if (o.reset) { LZ.stack = [{ name: name, p: p || {} }]; history.replaceState({ i: 0 }, '', location.pathname + location.search); }
       else if (o.replace) { LZ.stack[LZ.stack.length - 1] = { name: name, p: p || {} }; history.replaceState({ i: LZ.stack.length - 1 }, '', location.pathname + location.search); }
-      else { LZ.cur().y = window.scrollY; LZ.stack.push({ name: name, p: p || {} }); history.pushState({ i: LZ.stack.length - 1 }, '', location.pathname + location.search); }
+      else { LZ.cur().y = LZ.sy(); LZ.stack.push({ name: name, p: p || {} }); history.pushState({ i: LZ.stack.length - 1 }, '', location.pathname + location.search); }
     } finally { navBusy = false; }
     await render(); return true;
   };
@@ -579,7 +598,7 @@
   window.addEventListener('popstate', async function () {
     if (LZ.stack.length <= 1) return;
     if (LZ.guard && LZ.guard.dirty && LZ.guard.dirty()) { var ok = await LZ.guard.ask(); if (!ok) { history.pushState({ i: LZ.stack.length - 1 }, '', location.pathname + location.search); return; } }
-    LZ.guard = null; LZ.closeSheet(); LZ.stack.pop(); var y = LZ.cur().y || 0; await render(); if (y) requestAnimationFrame(function () { window.scrollTo(0, y); });
+    LZ.guard = null; LZ.closeSheet(); LZ.stack.pop(); var y = LZ.cur().y || 0; await render(); if (y) requestAnimationFrame(function () { LZ.sto(y); });
   });
   /* 아래 탭 */
   var TABS = [['home', '홈', 'home'], ['courses', '스크린', 'flag'], ['field', '필드', 'field'], ['me', '내 정보', 'user']];
@@ -621,7 +640,7 @@
   ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) { document.addEventListener(ev, function () { holdStop(); if (held) setTimeout(function () { held = false; }, 400); }, true); });   // 길게 누른 뒤 click 이 안 오는 휴대폰에서 다음 탭이 먹히는 것 방지
   document.addEventListener('click', function (e) { if (held) { held = false; var a = e.target.closest('[data-act]'); if (a && HOLD.test(a.dataset.act)) { e.stopImmediatePropagation(); e.preventDefault(); } } }, true);
   LZ.act.help = async function () { try { await LZ.need('help'); } catch (e) { /* 도움말 없이 */ } var h = LZ.HELP && LZ.HELP[LZ.cur().name]; if (!h) { if (S.user) LZ.go('helpHub'); else LZ.go('guide'); return; } LZ.sheet('<h2>' + esc(h.t) + '</h2>' + (h.img ? '<img src="assets/guide/' + h.img + '.webp" alt="" style="width:100%;border-radius:14px;border:1px solid var(--line);margin:4px 0 10px">' : '') + (typeof h.html === 'function' ? h.html() : h.html)); };
-  LZ.act.sheetClose = function () { LZ.closeSheet(); };
+  LZ.act.sheetClose = function (el) { var s9 = el && el.closest ? el.closest('.sheet') : null; if (s9 && s9.parentNode) s9.parentNode.removeChild(s9); else LZ.closeSheet(); };   // 9.11 겹친 창은 누른 창만 닫아요
   LZ.act.retry = function () { render(); };
   LZ.act.reload = async function (el) {
     if (LZ.guard && LZ.guard.dirty && LZ.guard.dirty() && !(await LZ.guard.ask())) return;
@@ -634,11 +653,11 @@
     function bar() { if (!ind) { ind = document.createElement('div'); ind.id = 'ptr9'; ind.innerHTML = LZ.ic('rf'); document.body.appendChild(ind); } return ind; }
     document.addEventListener('touchstart', function (e) {
       lastTouch = Date.now(); y0 = -1;
-      if (window.scrollY > 0 || !S.user || NORF[LZ.cur().name] || e.touches.length !== 1 || e.target.closest('#layer, .sheet, .dlg, input, textarea, [contenteditable], .flt9, .seg, .bnr, .cmb')) return;
+      if (LZ.sy() > 0 || !S.user || NORF[LZ.cur().name] || e.touches.length !== 1 || e.target.closest('#layer, .sheet, .dlg, input, textarea, [contenteditable], .flt9, .seg, .bnr, .cmb')) return;
       y0 = e.touches[0].clientY; dy = 0;
     }, { passive: true });
     document.addEventListener('touchmove', function (e) {
-      if (y0 < 0) return; if (window.scrollY > 0) { y0 = -1; if (ind) ind.className = ''; return; }
+      if (y0 < 0) return; if (LZ.sy() > 0) { y0 = -1; if (ind) ind.className = ''; return; }
       dy = e.touches[0].clientY - y0; if (dy < 10) return;
       var b = bar(), k = Math.min(dy, 110); b.className = 'on' + (dy > 75 ? ' go' : ''); b.style.transform = 'translate(-50%,' + (k * 0.6) + 'px) rotate(' + (k * 3) + 'deg)';
     }, { passive: true });

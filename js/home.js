@@ -72,7 +72,7 @@
     var sl = [], one = (m.moims || [])[0];
     sl.push({ c: 'b1', k: '처음이세요?', t: '그림 3장으로 바로 시작', s: '코스 만들기 · 가져오기 · 홀 적기', a: 'data-go="howto"' });
     sl.push({ c: 'b2', k: '내 수첩', t: book, s: '코스를 열고 홀마다 적어요', a: 'data-act="openMyBook"' });
-    sl.push({ c: 'b3', k: '코스', t: '새 코스 등록 · 가져오기', s: '이름만 넣으면 18홀이 만들어져요', a: 'data-go="reg"' });
+    sl.push({ c: 'b3', k: '코스', t: '코스 직접 등록 · 가져오기', s: '이름만 넣으면 18홀이 만들어져요', a: 'data-go="reg"' });
     sl.push(one ? { c: 'b5', k: '클럽', t: '채팅 · 모임 투표 · 이달 순위', s: esc(one.name) + '에서 함께해요', a: 'data-go="club" data-p=\'' + esc(JSON.stringify({ id: one.id })) + '\'' } : { c: 'b5', k: '클럽', t: '클럽에서 함께 기록해요', s: '찾기 · 만들기 · 초대 링크', a: 'data-go="find"' });
     sl.push({ c: 'b4', k: '필드', t: '필드 라운드 · 시상식', s: '점수판을 함께 적고 상도 줘요', a: 'data-tabgo="field"' });
     return '<div class="hbn" role="region" aria-roledescription="배너" aria-label="안내 배너"><div class="hbn-t">' + sl.map(function (x, i) { return '<button type="button" class="hbn-s ' + x.c + '" ' + x.a + ' aria-label="' + esc(x.k + ' · ' + x.t) + '"><span class="k">' + esc(x.k) + '</span><b class="v9one">' + esc(x.t) + '</b><span class="s v9one">' + x.s + '</span></button>'; }).join('') + '</div>' +
@@ -670,10 +670,8 @@
   function chatFit() {
     var box = $('.chat9'); if (!box) return; var top = $('#app > .top'), vv = window.visualViewport;
     var t = top ? Math.round(top.getBoundingClientRect().height) : 56, off = vv ? Math.max(0, vv.offsetTop || 0) : 0, vh = vv ? vv.height : window.innerHeight;
-    var st = (navigator.standalone === true) || (window.matchMedia && matchMedia('(display-mode: standalone)').matches), full = window.innerHeight;
-    if (st && window.screen) { var sh = Math.abs(window.orientation) === 90 ? Math.min(screen.width, screen.height) : Math.max(screen.width, screen.height); if (sh > full && sh - full < 140) full = sh; }
-    full = Math.max(full, document.documentElement.clientHeight || 0);
-    var kbUp = vv && window.innerHeight - vv.height > 120;                     // 아이폰 홈 화면 앱은 보이는 높이가 실제보다 작게 나올 때가 있어, 글자판이 없을 때는 계산하지 않고 화면 끝에 붙여요
+    var full = LZ.vh();                                                        // 9.10: 틀(body) 높이 — 어떤 휴대폰이든 틀의 끝이 화면 끝
+    var kbUp = vv && LZ.vh() - vv.height > 120;                     // 아이폰 홈 화면 앱은 보이는 높이가 실제보다 작게 나올 때가 있어, 글자판이 없을 때는 계산하지 않고 화면 끝에 붙여요
     box.style.top = (t + off) + 'px';
     if (kbUp) { box.style.bottom = 'auto'; box.style.height = Math.max(160, Math.round(vh - t)) + 'px'; } else { box.style.bottom = 'auto'; box.style.height = Math.max(160, Math.round(full - t - off)) + 'px'; }
     if (off && window.scrollY) window.scrollTo(0, 0);
@@ -746,7 +744,7 @@
     show: function (p, root) {
       root.innerHTML = LZ.hdr('처음 시작하기', { back: true, noRf: 1 }) + '<div class="wrap howto9">' +
         '<h1 class="hw9t">세 가지만 하면 돼요</h1><p class="hw9d">그림을 따라 눌러 보세요</p>' +
-        dgFlow(1, '코스 만들기', '이름만 넣으면 18홀이 생겨요', [['screen', '스크린 탭'], ['plus', '새 코스 등록'], ['edit', '이름 넣기']], '<button type="button" class="btn noprint" data-go="reg">새 코스 등록하기</button>') +
+        dgFlow(1, '코스 만들기', '이름만 넣으면 18홀이 생겨요', [['screen', '스크린 탭'], ['edit', '직접 등록'], ['edit', '이름 넣기']], '<button type="button" class="btn noprint" data-go="reg">직접 등록하기</button>') +
         dgFlow(2, '코스 가져오기', '다른 분이 만든 코스를 내 수첩에 담고, 내 기록으로 고쳐요', [['search', '코스 가져오기'], ['book', '내 수첩에 담기'], ['check', '내 기록으로']], '<button type="button" class="btn g noprint" data-go="cImport">코스 가져오기</button>') +
         dgFlow(3, '홀마다 적기', '스크린에서 친 그대로 · [다음]을 누르면 저장', [['◀▶', '방향 · 좌우'], ['▼▲', '볼스피드'], ['다음', '저장']], '<button type="button" class="btn g noprint" data-act="howCoach">플레이 화면에서 따라 하기</button>') +
         '<details class="card acc noprint hwq9"><summary><h3>클럽 분들께 나눠 주기 · QR · 인쇄</h3></summary><div class="accb"><div class="hw9q"><div id="hwQr" class="qr"></div><div><b>휴대폰 카메라로 찍으면 바로 열려요</b><span>' + esc(LZ.APP_URL) + '</span><span>처음이면 [가입하기] → 닉네임 · 비밀번호 4자리</span></div></div><button type="button" class="btn g" data-act="howPrint">' + LZ.ic('note') + 'A4로 인쇄하기</button></div></details></div>';

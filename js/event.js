@@ -200,7 +200,7 @@
     }
   };
   function paintEvent(root, keep) {
-    var ev = EV.d, y = window.scrollY, tab = EV.tab, ps = evPeople(ev), ts = teamStats(ev);
+    var ev = EV.d, y = LZ.sy(), tab = EV.tab, ps = evPeople(ev), ts = teamStats(ev);
     var body = '';
     if (tab === 'teams') {
       body = '<div class="card tight"><div style="display:flex;align-items:center;gap:8px"><h3 style="flex:1;margin:0">조 순위</h3><span class="muted">' + (EV.tm === 'avg' ? '전원 평균' : '잘 친 3명 합') + '</span></div>' + (ev.isStaff ? '<div style="margin-top:8px">' + LZ.seg([['top3', '잘 친 3명 합'], ['avg', '전원 평균']], EV.tm, 'evTm', 's') + '</div>' : '') + '</div>' +
@@ -220,7 +220,7 @@
       '<div class="card tight"><div class="muted">' + (ev.date ? esc(ev.date) + ' · ' : '') + ev.laps.map(function (l) { return esc(l.fname); }).join(' · ') + ' · ' + ev.holes + '홀 · ' + ps.length + '명 · 주최 ' + LZ.nimE(ev.ownerNick) + '</div>' + (ev.status === 'open' && !ev.old ? '<div class="row" style="margin-top:8px"><button type="button" class="btn sm" data-go="evEnter" data-p=\'' + esc(JSON.stringify({ code: ev.code })) + '\'>' + LZ.ic('flag') + ' 내 조 점수판</button><button type="button" class="btn g sm" data-go="evInvite" data-p=\'' + esc(JSON.stringify({ code: ev.code })) + '\'>초대</button></div>' : '') + '</div>' +
       (!ev.local && (ev.vs || (ev.isOwner && !ev.old && ev.status === 'open')) ? '<button type="button" class="vsc9" data-go="versus" data-p=\'' + esc(JSON.stringify({ code: ev.code })) + '\'>' + LZ.ic('trophy') + '<span><b>' + (ev.vs ? esc(ev.vs.a) + ' vs ' + esc(ev.vs.b) : '클럽 대항전으로 만들기') + '</b><small>' + (ev.vs ? (ev.vs.st === 'ask' ? '수락을 기다려요' : ev.vs.st === 'no' ? '사양했어요 · 다시 도전' : '클럽 합계 보기') : '다른 클럽에 도전장 · 잘 친 n명 합계') + '</small></span>' + LZ.ic('chev') + '</button>' : '') +
       LZ.seg([['teams', '조별'], ['people', '개인'], ['table', '편성표']], tab, 'evTab') + '<div style="height:10px"></div>' + body + '</div>';
-    if (keep) window.scrollTo(0, y);
+    if (keep) LZ.sto(y);
   }
   LZ.act.evTab = function (el, v) { EV.tab = v; paintEvent($('#app')); };
   LZ.act.evMore = function () { EV.more = 1; paintEvent($('#app'), true); };

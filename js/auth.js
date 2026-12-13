@@ -248,7 +248,7 @@
     $$('.jst9').forEach(function (x) { x.hidden = +x.dataset.s !== st; });
     var b = $('#jbar'); if (b) b.innerHTML = '<div class="bar" role="progressbar" aria-valuemin="1" aria-valuemax="' + N + '" aria-valuenow="' + k + '" aria-label="가입 ' + N + '단계 중 ' + k + '단계"><i style="width:' + Math.round(k / N * 100) + '%"></i></div><span>' + k + ' / ' + N + '</span>';
     if (st === 2) setTimeout(function () { var n = $('#jnick'); if (n && !n.value) n.focus(); }, 60);
-    window.scrollTo(0, 0);
+    LZ.sto(0);
   }
   LZ.act.joinNext = async function () {
     var nick = LZ.stripNick($('#jnick').value);
