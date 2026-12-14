@@ -13,15 +13,27 @@
   LZ.vh = function () { return (document.body && document.body.clientHeight) || window.innerHeight; };
   /* 아이폰 홈 화면 앱은 화면 높이를 실제보다 작게 알려 줄 때가 있어요(위 상태 막대만큼). 그때만 진짜 화면 높이로 틀을 맞춰요 */
   LZ.fitH = function () {
-    var de = document.documentElement, ih = window.innerHeight || 0, h = 0;
+    var de = document.documentElement, ih = window.innerHeight || 0, h = 0, sa = false;
     try {
       if (navigator.standalone === true && /iPhone|iPod/.test(navigator.userAgent) && window.screen) {
+        sa = true;
         var land = window.matchMedia && matchMedia('(orientation: landscape)').matches;
         var sh = land ? Math.min(screen.width, screen.height) : Math.max(screen.width, screen.height);
-        if (sh > ih + 1 && sh - ih < 140) h = sh;
+        h = sh >= ih && sh - ih < 140 ? sh : ih;                                 // 홈 화면 앱은 화면 전체를 써요 → 늘 진짜 화면 높이
       }
     } catch (e) { h = 0; }
+    /* 9.13.1 아이폰 홈 화면 앱: 틀을 '고정(fixed)'으로 두면 작게 알려 준 높이에서 잘려요(아래 50쯤이 빈 띠로 남음).
+       그래서 이때만 틀을 문서 안에 그대로 놓고(html.iossa) 높이를 진짜 화면 높이로 줘요 */
+    de.classList.toggle('iossa', sa);
     if (h) de.style.setProperty('--appH', h + 'px'); else de.style.removeProperty('--appH');
+  };
+  window.addEventListener('scroll', function () { if (document.documentElement.classList.contains('iossa') && window.scrollY && !document.body.classList.contains('kb')) window.scrollTo(0, 0); }, { passive: true });
+  /** 화면 숫자(문제가 있을 때 사진으로 보내 주시면 원인을 바로 알 수 있어요) */
+  LZ.scrInfo = function () {
+    var vv = window.visualViewport, b = document.body.getBoundingClientRect(), t = document.getElementById('tabs'), tb = t && t.getClientRects().length ? t.getBoundingClientRect() : null, pr = document.createElement('div');
+    pr.style.cssText = 'position:absolute;visibility:hidden;height:100vh;width:1px'; document.body.appendChild(pr); var vh = pr.offsetHeight; pr.style.height = '100dvh'; var dvh = pr.offsetHeight; pr.style.height = 'env(safe-area-inset-top)'; var st = pr.offsetHeight; pr.style.height = 'env(safe-area-inset-bottom)'; var sb = pr.offsetHeight; document.body.removeChild(pr);
+    var rows = [['앱', 'v' + LZ.VER], ['홈 화면 앱', (navigator.standalone === true ? '예' : '아니오') + (document.documentElement.classList.contains('iossa') ? ' · iossa' : '')], ['screen', screen.width + ' × ' + screen.height], ['inner', window.innerWidth + ' × ' + window.innerHeight], ['client', document.documentElement.clientWidth + ' × ' + document.documentElement.clientHeight], ['100vh / 100dvh', vh + ' / ' + dvh], ['visual', vv ? Math.round(vv.width) + ' × ' + Math.round(vv.height) + ' @' + Math.round(vv.offsetTop) : '-'], ['안전 영역 위 / 아래', st + ' / ' + sb], ['--appH', getComputedStyle(document.documentElement).getPropertyValue('--appH').trim()], ['틀(body)', Math.round(b.top) + ' ~ ' + Math.round(b.bottom)], ['아래 탭', tb ? Math.round(tb.top) + ' ~ ' + Math.round(tb.bottom) : '-'], ['scrollY', String(window.scrollY)]];
+    LZ.dialog({ title: '화면 정보', html: '<table class="scri9">' + rows.map(function (r) { return '<tr><td>' + r[0] + '</td><td><b>' + String(r[1]).replace(/[<>&]/g, '') + '</b></td></tr>'; }).join('') + '</table><p class="muted" style="margin:8px 0 0">이 화면을 찍어 보내 주세요.</p>', buttons: [{ label: '닫기', kind: 'g', value: 'x' }] });
   };
   LZ.fitH(); ['resize', 'orientationchange', 'pageshow'].forEach(function (ev) { window.addEventListener(ev, function () { LZ.fitH(); setTimeout(LZ.fitH, 350); }); });
   document.addEventListener('visibilitychange', function () { if (!document.hidden) LZ.fitH(); }); setTimeout(LZ.fitH, 600);
@@ -314,7 +326,7 @@
      단추는 34~36px 고정이라 알림 숫자가 잘리지 않고, 제목만 줄어요. 긴 제목(코스·클럽 이름)과 동작 단추는 막대 아래 줄(.subh)로 내려요 */
   /* v8 위 막대: ‹ · 정해진 제목 · 그 화면 단추 묶음(가+ · 🔔(홈만) · 화면 단추). ◐ · ? 는 없앰(설정 · ⓘ 로).
      사용자가 정한 이름(코스·클럽·라운드·질문 제목)은 위 막대에 쓰지 않고 본문 제목(.ttl, 두 줄까지)으로 */
-  var BAR = { scan: '사진으로 등록', play: '플레이', edit: '플레이', courseEdit: '코스 정보', courses: '내 수첩', club: '클럽', events: '단체 라운드', evMake: '단체 만들기', goldList: '골드회원권', goldCand: '골드 후보', moimAll: '클럽 전체', fieldMng: '구장 관리', round: '점수판', rall: '전체 점수', rres: '라운드 결과', event: '상황판', evInvite: '초대', evEnter: '단체 입장', awards: '시상식', members: '회원', notices: '공지·소식', faqAdmin: '자주 묻는 질문', reg: '새 코스 등록', capDash: '캡틴 대시보드', tv: 'TV', qnaGet: '문의', adminPacks: '회원권', clubKeep: '남길 회원', home: '홈', me: '내 정보', field: '필드' };
+  var BAR = { chatBox: '채팅방 서랍', albumNew: '사진 올리기', scan: '사진으로 등록', play: '플레이', edit: '플레이', courseEdit: '코스 정보', courses: '내 수첩', club: '클럽', events: '단체 라운드', evMake: '단체 만들기', goldList: '골드회원권', goldCand: '골드 후보', moimAll: '클럽 전체', fieldMng: '구장 관리', round: '점수판', rall: '전체 점수', rres: '라운드 결과', event: '상황판', evInvite: '초대', evEnter: '단체 입장', awards: '시상식', members: '회원', notices: '공지·소식', faqAdmin: '자주 묻는 질문', reg: '새 코스 등록', capDash: '캡틴 대시보드', tv: 'TV', qnaGet: '문의', adminPacks: '회원권', clubKeep: '남길 회원', home: '홈', me: '내 정보', field: '필드' };
   LZ.BAR = BAR;
   LZ.topBtns = function (o) {
     o = o || {}; var big = LZ.big.get(), name = LZ.cur().name, n = S.me && S.me.noti ? S.me.noti : 0;
@@ -326,7 +338,7 @@
   };
   LZ.titleOf = {}; LZ.ROOT9 = ['home', 'courses', 'field', 'me'];
   /* v9.1.2 새로고침: ↻ 단추 · 화면을 아래로 당기기 · 앱으로 돌아올 때 · 알림이 올 때. 적는 중인 화면(플레이 · 등록 · 글쓰기 · 결제)은 손대지 않아요 */
-  var NORF = { scan: 1, chat: 1, play: 1, reg: 1, regOld: 1, courseEdit: 1, noticeEdit: 1, qnaNew: 1, pay: 1, join: 1, login: 1, nickChange: 1, pinChange: 1, round: 1, fieldEdit: 1, fieldReg: 1, evMake: 1, make: 1, tv: 1, ceremony: 1, refund: 1 };
+  var NORF = { albumNew: 1, scan: 1, chat: 1, play: 1, reg: 1, regOld: 1, courseEdit: 1, noticeEdit: 1, qnaNew: 1, pay: 1, join: 1, login: 1, nickChange: 1, pinChange: 1, round: 1, fieldEdit: 1, fieldReg: 1, evMake: 1, make: 1, tv: 1, ceremony: 1, refund: 1 };
   var AUTORF = { meet: 1, rank: 1, album: 1, stamps: 1, home: 1, courses: 1, cImport: 1, members: 1, dash: 1, adminGroup: 1, pays: 1, refunds: 1, pwreqs: 1, club: 1, myclubs: 1, noti: 1, notices: 1, qnaList: 1, field: 1, me: 1, meTier: 1, mePoints: 1, moimAll: 1, holes: 1, capDash: 1 };
   var rfBusy = false, lastTouch = 0;
   function rfSafe() { var a = document.activeElement; return !document.querySelector('#layer .sheet, #layer .dlg') && !(a && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) && !(LZ.guard && LZ.guard.dirty && LZ.guard.dirty()); }
@@ -615,7 +627,7 @@
     var x = map[m[1]]; if (x) LZ.go(x[0], x[1] || {});
   };
   /* 단추 공통 처리: data-go / data-tab / data-act */
-  LZ.act = {};
+  LZ.act = {}; LZ.act.scrInfo = function () { LZ.scrInfo(); };
   LZ.act.admEnter = function () { LZ.admEnter(); };   // v9.1.1 관리자 겸 회원
   LZ.act.admExit = function () { LZ.admExit(); };
   document.addEventListener('click', function (e) {

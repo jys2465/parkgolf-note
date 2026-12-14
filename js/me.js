@@ -43,7 +43,7 @@
         (!adm && m.own ? '<div class="list adm9l"><button type="button" class="li cont" data-act="admEnter">' + LZ.ic('shield', 'gi') + '<div class="t"><b>관리</b><span class="su">' + (function (o) { var n = (o.pay || 0) + (o.refund || 0) + (o.qna || 0) + (o.pw || 0) + (o.gold || 0); return n ? '처리할 일 ' + n + '건 · ' : ''; })(m.own) + '결제 ' + (m.own.pay || 0) + ' · 환불 ' + (m.own.refund || 0) + ' · 문의 ' + (m.own.qna || 0) + ' · 비밀번호 ' + (m.own.pw || 0) + '</span></div>' + LZ.ic('chev') + '</button></div>' : '') +
         '<div class="list">' +
         grow('star', '포인트 내역', nf(pi.bal) + 'P · ' + esc(pi.lvName || '새싹') + ' ' + nf(pi.lvp) + '점', 'data-go="mePoints"') +
-        (adm ? '' : grow('medal', '출석 도장 · 배지', '모임 · 기록한 날에 도장 · 연속 주 · 배지', 'data-go="stamps"')) +
+
         '</div><div class="list">' + grow('lock', '계정 · 안전', '프로필 사진 · 닉네임 · 비밀번호' + (adm ? '' : ' · 카카오 확인'), 'data-go="meAcct"') +
           grow('help', '도움말 · 문의', '파크골프 첫걸음 · 사용 안내 · 공지' + (m.qnaOn ? ' · 문의' : ''), 'data-go="helpHub"') +
           grow('gear', '설정', '화면 밝기 · 글씨 · 소리 · 알림', 'data-go="settings"') +
@@ -68,12 +68,12 @@
       var tg = function (t, sub, sw) { return '<div class="tgl"><span>' + t + (sub ? '<span class="muted">' + sub + '</span>' : '') + '</span>' + sw + '</div>'; };
       var sg = function (t) { return '<div class="sgh">' + t + '</div>'; };
       root.innerHTML = LZ.hdr('설정', { back: true }) + '<div class="wrap v8 sett">' +
-        sg('화면') + '<div class="list"><div class="tgl seg9w">' + LZ.seg([['auto', '기기 따라'], ['light', '밝게'], ['dark', '어둡게']], LZ.v9 ? LZ.v9.themeMode() : 'auto', 'themeSet', 's') + '</div>' + tg('글씨 크게', '보통 · 크게 두 단계 · 위 막대 가 단추와 같아요', LZ.sw(LZ.big.get(), 'big')) + tg('쉬운 기록', '플레이 화면에 좌우 · 볼스피드만 크게 · 나머지는 [더 적기]', LZ.sw(store.get('lz.easy') !== '0', 'easySet')) + '</div>' +
+        sg('화면') + '<div class="list"><div class="tgl seg9w">' + LZ.seg([['auto', '기기 따라'], ['light', '밝게'], ['dark', '어둡게']], LZ.v9 ? LZ.v9.themeMode() : 'auto', 'themeSet', 's') + '</div>' + tg('글씨 크게', '보통 · 크게 두 단계 · 위 막대 가 단추와 같아요', LZ.sw(LZ.big.get(), 'big')) + '</div>' +
         sg('소리·진동') + '<div class="list">' + tg('단추 진동', '누르면 짧게 떨려요(아이폰은 눌림 움직임으로)', LZ.sw(store.get('lz.buzz') !== '0', 'buzz')) +
           grow('sound', '홀 안내 목소리', esc(v ? v.name : '휴대폰 기본') + ' · 켬·끔은 플레이 화면에서', 'data-act="voicePick"') + '</div>' +
         sg('알림') + '<div class="list" id="setNoti">' + setNotiRows(tg) + '</div>' +
 
-        '<button type="button" class="verline" data-act="verRefresh">파크골프 공략수첩 v' + esc(window.LZ_VER || '4.0') + ' · ' + (m.appVer && m.appVer !== window.LZ_VER ? '최신 v' + esc(m.appVer) + '로 새로 고침' : '새로 고침') + '</button></div>';
+        '<button type="button" class="verline" data-act="verRefresh">파크골프 공략수첩 v' + esc(window.LZ_VER || '4.0') + ' · ' + (m.appVer && m.appVer !== window.LZ_VER ? '최신 v' + esc(m.appVer) + '로 새로 고침' : '새로 고침') + '</button><button type="button" class="verline scrl9" data-act="scrInfo">화면 정보</button></div>';
       if (!NC_AT || Date.now() - NC_AT > 60000) LZ.api('notiCfg', {}).then(function (d) { NC = d; NC_AT = Date.now(); var el = $('#setNoti'); if (el && LZ.cur().name === 'settings') el.innerHTML = setNotiRows(tg); }).catch(function () { /* 다음에 */ });
     }
   };
@@ -193,7 +193,7 @@
     return '<div class="card"><h3>' + LZ.ic('star') + ' 이렇게 모아요</h3>' +
       row('홀 기록 새로 적기', '+' + r.hole_new + 'P', '홀마다 · 코스·홀마다 처음 한 번') +
       row('홀 기록 다듬기', '+' + r.hole_fix + 'P', '값이 실제로 바뀔 때만 · 같은 홀은 하루 1번') +
-      row('새 코스 등록', '+' + r.course_reg + 'P', '18홀 거리를 모두 넣어 등록을 마쳤을 때') +
+      row('코스 등록', '+' + r.course_reg + 'P', '내가 등록한 코스의 18홀 거리가 모두 채워졌을 때(다른 코스의 9홀을 가져와 채운 코스는 빼고)') +
       row('코스 정보 고치기', '+' + r.course_fix + 'P', '같은 코스는 하루 1번 · ' + r.claw_days + '일 안에 되돌려지면 회수') +
       row('다른 분이 내 기록을 가져감', '+' + r.import + 'P × 레벨', '같은 분·같은 코스 1번 · 카카오 확인 받은 다른 회원님만') +
       row('회원권 구매', r.earn_pct + '%', '보낸 돈만큼 · 환불하면 회수 · 레벨 점수에는 안 들어가요') +
@@ -239,7 +239,7 @@
         (u.kind === 'admin' ? '' : grow('kakao', '카카오 본인 확인', u.kid ? '확인했어요 · 비밀번호를 잊으면 카카오로 찾아요' : '아직 안 했어요 · 눌러서 확인하기', u.kid ? 'data-act="kidInfo"' : 'data-go="kakaoAsk"')) +
         (u.kind === 'admin' || !u.kid ? '' : grow('unlock', '카카오 연결 풀기', u.kunNext ? LZ.fmtDate(u.kunNext) + '부터 할 수 있어요' : '다른 카카오로 잘못 연결했을 때 · ' + (u.kunDays || 30) + '일에 한 번', 'data-act="kunSelf"')) +   /* v7.1.0 §14 */
         '</div>' +
-        '<p class="hint" style="margin:8px 0 0">' + LZ.ic('lock') + ' 내 기록 공개는 <b>코스마다</b> 정해요 · 스크린 › 내 수첩의 자물쇠</p></div>';
+        '<p class="hint" style="margin:8px 0 0">' + LZ.ic('lock') + ' 내 기록 공개는 <b>코스마다</b> 정해요 · 스크린 › 내 수첩의 [공개] · [비공개] 단추</p></div>';
       var br = $('#bioRow'); if (br && LZ.bio) LZ.bio.avail().then(function (ok) {
         if (!$('#bioRow')) return; var B = LZ.bio, sv = B.saved(), on = !!(sv && sv.uid === u.uid), lb = B.label();
         br.outerHTML = ok ? '<div class="li tgl bio9r"><span class="t"><b>' + lb + ' 로그인</b><span class="su">' + (on ? '이 휴대폰은 ' + lb + '로 들어와요' : '켜면 비밀번호 없이 ' + lb + '로 들어와요') + '</span></span>' + LZ.sw(on, on ? 'bioOff' : 'bioOn') + '</div>'
