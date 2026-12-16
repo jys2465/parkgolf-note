@@ -1486,10 +1486,10 @@
   }
   LZ.scFromAi = scFromAi;
   async function scPhoto(file) {
-    scRead(); LZ.busy(true, '사진을 읽는 중… 10~20초쯤 걸려요');
+    scRead(); LZ.busy(true, '사진을 읽는 중… 길면 1분쯤 걸려요');
     try {
       var img = await LZ.shrink(file, 1500, 0.78); if (img.length > 640000) img = await LZ.shrink(file, 1100, 0.72);
-      var r = await LZ.api('scanRead', { img: img }, { retry: 0, timeout: 70000 }), sc = r.scan || { err: 'nokey' };
+      var r = await LZ.api('scanRead', { img: img }, { retry: 0, timeout: 135000 }), sc = r.scan || { err: 'nokey' };
       LZ.busy(false);
       if (sc.data) {
         var x = scFromAi(sc.data);
@@ -1497,7 +1497,7 @@
         SC.rows = x.rows; SC.hit = x.hit; SC.more = false; SC.ai = true; SC.txt = ''; SC.show2 = x.two; if (x.name) SC.name = x.name; SC.step = 2; scPaint(); LZ.sto(0); return;
       }
       SC.txtOn = true; scPaint();
-      LZ.dialog({ title: sc.err === 'busy' ? '지금은 사진 읽기가 붐벼요' : '사진을 읽지 못했어요', html: '<p>' + (sc.err === 'nokey' ? '사진 읽기가 아직 켜져 있지 않아요(관리자가 읽기 열쇠를 넣어야 해요).' : sc.err === 'key' ? '사진 읽기 설정에 문제가 있어요(관리자 확인 필요).' : sc.err === 'busy' ? '무료로 쓸 수 있는 횟수가 잠깐 다 찼어요. 조금 뒤에 다시 해 주세요.' : '잠시 뒤 다시 찍어 주세요.') + '</p><p class="muted">그동안은 [빈 표에 바로 적기]나 [글로 붙여 넣기]로 넣을 수 있어요.</p>', buttons: [{ label: '확인', kind: 'y', value: 'ok' }] });
+      LZ.dialog({ title: sc.err === 'busy' ? '지금은 사진 읽기가 붐벼요' : '사진을 읽지 못했어요', html: '<p>' + (sc.err === 'nokey' ? '사진 읽기가 아직 켜져 있지 않아요(관리자가 읽기 열쇠를 넣어야 해요).' : sc.err === 'key' ? '읽기 열쇠가 맞지 않아요(관리자 확인 필요).' : sc.err === 'model' ? '읽기 모델 이름이 맞지 않아요(관리자 확인 필요).' : sc.err === 'slow' ? '읽는 데 시간이 너무 오래 걸렸어요. 표만 꽉 차게, 밝은 곳에서 다시 찍어 주세요.' : sc.err === 'busy' ? '무료로 쓸 수 있는 횟수가 잠깐 다 찼어요. 조금 뒤에 다시 해 주세요.' : '잠시 뒤 다시 찍어 주세요.') + '</p><p class="muted">그동안은 [빈 표에 바로 적기]나 [글로 붙여 넣기]로 넣을 수 있어요.</p>' + (sc.why ? '<p class="muted why9">까닭(관리자에게 이 글을 보여 주세요)<br>' + LZ.esc(sc.why) + '</p>' : ''), buttons: [{ label: '확인', kind: 'y', value: 'ok' }] });
     } catch (e) { LZ.busy(false); LZ.toast(LZ.errText(e), 5000); }
   }
   LZ.act.scTxtOn = function () { scRead(); SC.txtOn = true; scPaint(); var t = $('#scTxt'); if (t) t.focus(); };
