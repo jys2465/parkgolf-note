@@ -389,7 +389,7 @@
       (c.canEdit ? '<button type="button" class="opt" data-act="cInfoEdit"><b>코스 정보 고치기</b><span>이름 · 파 · 거리</span></button>' : '') +
       '<button type="button" class="opt red" data-act="cDrop" data-v=\'' + esc(JSON.stringify({ id: c.id, name: c.name })) + '\'><b>코스 지우기</b><span>내 기록까지 지워요</span></button>' +
       (S.user.kind === 'admin' ? '<button type="button" class="opt" data-act="cMerge"><b>다른 코스와 합치기</b><span>같은 코스가 두 번 등록됐을 때 · 기록 · 파 · 거리를 옮기고 하나를 지워요</span></button>' : '') +
-      (c.mineReg || S.user.kind === 'admin' ? '<button type="button" class="opt dng" data-act="cDel"><b>코스 지우기</b><span>' + (S.user.kind === 'admin' ? '관리자 · 모든 회원님의 이 코스 기록도 지워져요' : '내가 등록한 코스 · 다른 회원님이 쓰고 있으면 관리자에게 요청해요') + '</span></button>' : ''));
+      (S.user.kind === 'admin' ? '<button type="button" class="opt dng" data-act="cDel"><b>원본 코스 지우기(관리자)</b><span>모든 회원님의 이 코스 기록도 지워져요</span></button>' : ''));
   };
   /** 코스 지우기: 다른 회원님이 쓰면 관리자에게 요청 · 나만 쓰면 지우고 5초 동안 되돌리기(그 뒤에 서버로 보내요) */
   LZ.act.cDel = async function () {

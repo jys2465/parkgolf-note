@@ -45,7 +45,6 @@
 
         '</div><div class="list">' + grow('lock', '계정 · 안전', '프로필 사진 · 닉네임 · 비밀번호' + (adm ? '' : ' · 카카오 확인'), 'data-go="meAcct"') +
           grow('help', '도움말 · 문의', '파크골프 첫걸음 · 사용 안내 · 공지' + (m.qnaOn ? ' · 문의' : ''), 'data-go="helpHub"') +
-          grow('book', '내 수첩 내보내기', '내 코스 전체를 파일 하나로 저장', 'data-act="bookExport"') +
           grow('gear', '설정', '화면 밝기 · 글씨 · 소리 · 알림', 'data-go="settings"') +
           '</div>' +
         (adm ? '' : '<button type="button" class="btn g inv9" data-act="inviteKakao">친구 초대</button><p class="fn9" style="text-align:center">초대 링크로 클럽에 바로 들어와요</p>') + '</div>';

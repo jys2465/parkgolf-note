@@ -1033,3 +1033,4 @@ body[data-scr="club"] .meet9,body[data-scr="club"] .meet9n{margin-bottom:10px}
 .btn.g{background:var(--v9-card,#fff)!important;color:var(--v9-acc)!important;border:1.5px solid rgba(15,118,110,.32)!important}
 .btn.g.sys9,.btn.sys9{background:var(--v9-fill)!important;color:#4A524D!important;border:0!important;font-weight:700}
 :root[data-theme="dark"] .btn.g.sys9{color:#C9D1CC!important}.gat9{color:#4A524D}
+.mkfree9{margin:0 0 12px;font-size:calc(17px*var(--k,1))}.mkfree9 b{color:var(--v9-acc)}.errw9{display:block;margin-top:8px;font-size:calc(12px*var(--k,1));color:var(--v9-l2);overflow-wrap:anywhere}

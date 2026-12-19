@@ -281,14 +281,4 @@
     document.addEventListener('touchstart', function (e) { ok = LZ.cur().name === 'play' && e.touches.length === 1 && !document.querySelector('.sheet,.dlg,.coach,.coach9') && !(e.target.closest && e.target.closest('.pfix,input,textarea,.seg,button')); if (ok) { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; } }, { passive: true });
     document.addEventListener('touchend', function (e) { if (!ok) return; ok = false; var t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0; if (Math.abs(dx) < 80 || Math.abs(dy) > 50) return; var b = dx < 0 ? $('[data-act="plNext"]') : $('[data-act="plNav"]'); if (b && !b.disabled) b.click(); }, { passive: true });
   })();
-  /** 내 수첩 전체를 파일 하나로(백업) */
-  LZ.act.bookExport = async function () {
-    try {
-      LZ.busy(true, '내 수첩을 모으는 중…'); var r = await LZ.api('bookExport', {}, { retry: 0, timeout: 60000 }); LZ.busy(false);
-      var txt = JSON.stringify({ app: '파크골프 공략수첩', ver: window.LZ_VER || '', nick: S.user.nick, at: new Date().toISOString(), courses: r.courses }, null, 1), name = '공략수첩-' + new Date().toISOString().slice(0, 10) + '.json', f = new File([txt], name, { type: 'application/json' });
-      try { if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f] }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
-      var u = URL.createObjectURL(f), a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 5000);
-      LZ.toast('코스 ' + r.courses.length + '개를 파일로 저장했어요', 4000);
-    } catch (e) { LZ.busy(false); LZ.toast(LZ.errText(e), 4500); }
-  };
 })();

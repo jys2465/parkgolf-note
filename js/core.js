@@ -576,7 +576,7 @@
     var cur = LZ.cur(), s = LZ.screens[cur.name], root = $('#app'), my = ++seq, alive = function () { return my === seq; };
     if (!s && LAZY_SCR[cur.name]) {                                                     // v7.0.1 처음 여는 관리자·단체 화면: 모듈 먼저
       try { await LZ.need(LAZY_SCR[cur.name]); }
-      catch (e) { if (!alive()) return; var bt = $('#boot'); if (bt) bt.remove(); root.hidden = false; root.innerHTML = LZ.hdr('문제가 생겼어요', { back: true }) + '<div class="wrap"><div class="card"><p class="err">' + esc(LZ.errText(e)) + '</p><button type="button" class="btn" data-act="retry">다시 시도</button></div></div>'; LZ.booted = true; return; }
+      catch (e) { if (!alive()) return; var bt = $('#boot'); if (bt) bt.remove(); root.hidden = false; root.innerHTML = LZ.hdr('문제가 생겼어요', { back: true }) + '<div class="wrap"><div class="card"><p class="err">' + esc(LZ.errText(e)) + '<small class="errw9">' + esc('까닭: ' + ((e && e.data && e.data.why) || (e && e.code) || (e && e.message) || '') + ' · ' + ((LZ.cur() || {}).name || '') + ' · ' + LZ.VER) + '</small></p><button type="button" class="btn" data-act="retry">다시 시도</button></div></div>'; LZ.booted = true; return; }
       if (!alive()) return; s = LZ.screens[cur.name];
     }
     if (!s) { cur.name = S.user ? LZ.start() : 'login'; s = LZ.screens[cur.name]; }
@@ -591,7 +591,7 @@
     catch (e) {
       if (!alive()) return;
       if (e && e.code === 'auth') return;
-      root.innerHTML = LZ.hdr('문제가 생겼어요', { back: true }) + '<div class="wrap"><div class="card"><p class="err">' + esc(LZ.errText(e)) + '</p><button type="button" class="btn" data-act="retry">다시 시도</button></div></div>';
+      root.innerHTML = LZ.hdr('문제가 생겼어요', { back: true }) + '<div class="wrap"><div class="card"><p class="err">' + esc(LZ.errText(e)) + '<small class="errw9">' + esc('까닭: ' + ((e && e.data && e.data.why) || (e && e.code) || (e && e.message) || '') + ' · ' + ((LZ.cur() || {}).name || '') + ' · ' + LZ.VER) + '</small></p><button type="button" class="btn" data-act="retry">다시 시도</button></div></div>';
     }
     LZ.booted = true;
   }

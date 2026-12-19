@@ -409,21 +409,13 @@
       var ps = u.pass || { blue: { left: 0, total: 2 } }, adm = u.kind === 'admin', mine = MK.mine = ((d && d.mine) || []).filter(function (x) { return (x.kind === 'red' || x.kind === 'gold') && x.live && !x.mid; });
       var colors = ['', '#0B5D4B', '#1E3A8A', '#7C2D12', '#6B21A8', '#0E7490', '#374151'], blueOk = adm || ps.blue.left > 0;
       root.innerHTML = LZ.hdr('클럽 만들기', { back: true }) + '<div class="wrap"><div class="card"><label class="lb" style="margin-top:0">클럽 이름</label><input type="text" id="mname" maxlength="15" placeholder="예: 우리 수요클럽"><label class="lb">지역</label><input type="text" id="marea" maxlength="15" placeholder="예: 경기 양주"><label class="lb">클럽 색</label><div class="seg">' + colors.map(function (c, i) { return '<button type="button" class="' + (i === 0 ? 'on' : '') + '" data-act="pickColor" data-v="' + c + '" style="' + (c ? 'background:' + c + ';border-color:' + c : '') + ';height:40px;flex:' + (c ? '1' : '0 0 56px') + '">' + (c ? '' : '기본') + '</button>'; }).join('') + '</div><input type="hidden" id="ccolor" value=""><div class="tgl"><span>클럽 찾기에 보이기</span>' + LZ.sw(true, 'tglPub') + '</div><input type="hidden" id="mpub" value="1"></div>' +
-        '<div class="card"><h3>' + LZ.ic('seat') + ' 넣을 회원권 <span class="muted small">1장 = ' + sc.seat_size + '자리 · 캡틴은 자리 밖</span></h3>' +
-          '<label class="ckl mkp"><input type="checkbox" class="mkpk" id="mkBlue" value="blue"' + (blueOk ? ' checked' : ' disabled') + '><span><b>블루회원권 1장</b><span class="su">' + (adm ? '관리자' : '무료 · 남은 ' + ps.blue.left + '장 / ' + ps.blue.total + '장') + (blueOk ? '' : ' · 다른 클럽을 닫으면 돌아와요') + '</span></span></label>' +
-          mine.map(function (x) { return '<label class="ckl mkp"><input type="checkbox" class="mkpk" value="' + esc(x.id) + '"' + (!blueOk && x === mine[0] ? ' checked' : '') + '><span><b>보관 중인 ' + (LZ.PKN[x.kind] || '회원권') + '</b><span class="su">' + LZ.fmtYmd(x.end) + '까지 · 남은 ' + x.left + '일</span></span></label>'; }).join('') +
-          '<p class="hint" id="mkSum" aria-live="polite"></p><button type="button" class="btn" data-act="makeOk" id="mkGo">' + LZ.ic('plus') + '클럽 만들기</button></div>' +
-        '<div class="card buyc"><h3>' + LZ.ic('coin') + ' 회원권을 사서 열기</h3><p class="muted" style="margin:0 0 8px">위에 클럽 이름을 적고 누르면 사면서 바로 열고, 이름 없이 누르면 회원권만 먼저 사 둬요. 관리자가 입금을 확인하면 돼요(포인트로 다 내면 바로).</p>' +
-          '<button type="button" class="opt" data-act="makeBuy" data-v="red"><b>레드회원권 사기</b><span>첫 장 ' + LZ.won(sc.club_price) + ' · 둘째 장부터 ' + LZ.won(sc.seat_price) + ' · ' + (sc.seat_days % 365 === 0 ? sc.seat_days / 365 + '년' : sc.seat_days + '일') + '</span></button>' +
-          '<button type="button" class="opt" data-act="makeBuy" data-v="gold"><b>골드회원권 사기</b><span>1장 ' + LZ.won(sc.gold_price) + ' · ' + sc.gold_years + '년</span></button></div></div>';
-      var upd = function () { var n = $$('.mkpk:checked').length, go = $('#mkGo'); $('#mkSum').textContent = n ? '고른 회원권 ' + n + '장 = ' + (n * sc.seat_size) + '자리로 열어요' : '넣을 회원권을 1장 이상 골라 주세요. 없으면 아래에서 사서 열 수 있어요.'; if (go) go.disabled = !n; };
-      $$('.mkpk').forEach(function (c) { c.addEventListener('change', upd); }); upd();
+        '<div class="card"><p class="mkfree9"><b>무료</b> · 회원 50명까지</p><button type="button" class="btn" data-act="makeOk" id="mkGo">' + LZ.ic('plus') + '클럽 만들기</button></div></div>';
     }
   };
   LZ.act.tglPub = function (el) { el.classList.toggle('on'); $('#mpub').value = el.classList.contains('on') ? '1' : '0'; };
   LZ.act.makeOk = async function () {
-    var ids = $$('.mkpk:checked').map(function (c) { return c.value; }), blue = ids.indexOf('blue') >= 0 ? 1 : 0, packs = ids.filter(function (x) { return x !== 'blue'; });
-    if (!ids.length) { LZ.toast('넣을 회원권을 골라 주세요', 3500); return; }
+    var blue = 0, packs = [];
+    if (String($('#mname').value || '').trim().length < 2) { LZ.toast('클럽 이름을 적어 주세요', 3000); return; }
     LZ.busy(true, '만드는 중…');
     try { var r = await LZ.api('moimCreate', { name: $('#mname').value, area: $('#marea').value, meet: '', color: $('#ccolor').value, pub: $('#mpub').value === '1' ? 1 : 0, blue: blue, packs: packs }); LZ.busy(false); await LZ.refreshMe(); LZ.go('club', { id: r.id }, { replace: true }); LZ.toast('클럽을 만들었어요. 회원님을 초대해 보세요'); }
     catch (e) { LZ.busy(false); if (e.code === 'needpass' || e.code === 'noblue') { await LZ.refreshMe(); LZ.redraw(); } LZ.toast(e.message, 5000); }
