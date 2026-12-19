@@ -8,15 +8,15 @@
   /* v8.1 합계는 적은 홀만(안 적은 홀을 파로 채우지 않아요 — 서버 라운드 끝과 같게) */
   function tot(p, pars, a, b) { var t = 0, n = 0, par = 0; for (var i = a; i < b; i++) if (p.s[i] > 0) { t += p.s[i]; n++; par += pars[i]; } return { t: t, n: n, par: par }; }
   LZ.screens.field = {
-    tab: 'field',
+    tab: 'me',
     show: async function (p, root, alive) {
       if (LZ.admTab(p, root, '필드')) return;
-      root.innerHTML = LZ.hdr('필드') + LZ.skeleton(4);
+      root.innerHTML = LZ.hdr('필드', { back: true }) + LZ.skeleton(4);
       var m = await LZ.api('roundMine', {}); if (!alive()) return;
       var li = function (ic, t, su, attr, end) { return '<button type="button" class="li" ' + attr + '>' + LZ.ic(ic, 'gi') + '<div class="t"><b>' + t + '</b>' + (su ? '<span class="su">' + su + '</span>' : '') + '</div>' + (end || '') + LZ.ic('chev') + '</button>'; };
       var avgD = m.avgN ? (m.avgPar > 0 ? '+' : m.avgPar < 0 ? '−' : '') + Math.abs(m.avgPar) : '—', adm = S.user.kind === 'admin';
       /* v8 필드: 맨 위 강조 띠 · 라운드 열기(주인공 단추 하나) · 번호로 들어가기 · 진행 중 · 숫자 두 칸 · 단체·시상식·구장 · 내 라운드 기록 */
-      root.innerHTML = LZ.hdr('필드') + '<div id="syncbar" class="sync wait" hidden></div><div class="wrap v8 fmain">' +
+      root.innerHTML = LZ.hdr('필드', { back: true }) + '<div id="syncbar" class="sync wait" hidden></div><div class="wrap v8 fmain">' +
         '<div class="fsub9">파크골프도, 일반골프도 스코어를 기록해요 ' + LZ.kw('', '파크골프 9홀 <b>33</b> · 18홀 <b>66</b><br>일반골프 9홀 <b>36</b> · 18홀 <b>72</b><br>개인·단체 라운드 모두 <b>9 · 18 · 27 · 36홀</b>이에요. 예전 54·72홀 단체 라운드 결과는 보기만 돼요.') + '</div>' +
         (adm ? LZ.admNote('라운드 열기·함께하기·내 라운드 기록') : '<div class="row2 fgo2"><button type="button" class="btn fgo" data-act="roundOpenS">' + LZ.ic('play') + '개별 라운드</button><button type="button" class="btn g" data-go="events">' + LZ.ic('trophy') + '단체 라운드</button></div><p class="fn9" style="margin:6px 4px 0">9 · 18 · 27 · 36홀 · 개별은 한 조 1~5명 · 단체는 여러 조가 함께 시상</p><button type="button" class="lnk" data-act="roundJoinS">번호로 들어가기</button>') +
         (m.round ? '<div class="sec">진행 중</div><div class="list">' + li('flag', '라운드 ' + esc(m.round.code), esc(m.round.fname), 'data-go="round" data-p=\'' + esc(JSON.stringify({ id: m.round.id })) + '\'') + '</div>' : '') +
@@ -101,7 +101,7 @@
   /** v7.1.0 §17: 일반골프 구장이면 "일반골프 · " (파크골프는 그대로) */
   LZ.ballTxt = function (rd) { return rd && rd.ball === 'golf' ? '일반골프 · ' : rd && rd.ball === 'mix' ? '파크골프·일반골프 · ' : ''; };
   LZ.screens.round = {
-    tab: 'field', wake: true, rt: true,
+    tab: 'me', wake: true, rt: true,
     show: async function (p, root, alive) {
       if (p.code && !p.id) { try { var j = await LZ.api('roundJoin', { code: p.code }); LZ.go('round', { id: j.round.id, fresh: 1 }, { replace: true }); } catch (e) { LZ.toast(e.message, 5000); LZ.go('field', {}, { replace: true }); } return; }
       if (!R.round || R.round.id !== p.id || p.fresh) { root.innerHTML = LZ.hdr('라운드', { back: true }) + LZ.skeleton(5); var r = await LZ.api('roundGet', { id: p.id }); if (!alive()) return; R.round = r.round; R.h = p.h !== undefined ? p.h : firstOpenHole(r.round); }
@@ -176,7 +176,7 @@
   LZ.act.rpRmDo = async function (el, k) { try { var r = await LZ.api('roundPlayer', { id: R.round.id, remove: k }); R.round = r.round; LZ.rt.broadcast(r.round.rev); LZ.closeSheet(); paintRound($('#app')); } catch (e) { LZ.toast(e.message, 4000); } };
   LZ.act.roundEnd = async function () { if (!(await LZ.confirm('라운드를 끝낼까요?', '끝낸 뒤 2시간 안에는 고칠 수 있어요. 모든 분의 내 라운드 기록에 저장돼요.', '끝내기'))) return; try { var r = await LZ.api('roundEnd', { id: R.round.id }); R.round = r.round; LZ.rt.broadcast(r.round.rev); LZ.go('rres', {}, { replace: true }); } catch (e) { LZ.toast(e.message, 4000); } };
   LZ.screens.rall = {
-    tab: 'field',
+    tab: 'me',
     show: function (p, root) {
       var rd = R.round; if (!rd) { LZ.go('field', {}, { replace: true }); return; }
       var pm = store.get('lz.rallPm') === '1';
@@ -194,7 +194,7 @@
   }
   LZ.resRank = resRank;
   LZ.screens.rres = {
-    tab: 'field',
+    tab: 'me',
     show: async function (p, root, alive) {
       if (p.id && (!R.round || R.round.id !== p.id)) { root.innerHTML = LZ.hdr('라운드 결과', { back: true }) + LZ.skeleton(4); try { var g = await LZ.api('roundGet', { id: p.id }); if (!alive()) return; R.round = g.round; } catch (e) { LZ.toast(LZ.errText(e), 4000); LZ.back(); return; } }
       var rd = R.round; if (!rd) { LZ.go('field', {}, { replace: true }); return; }
@@ -268,7 +268,7 @@
   };
   /* ───── 구장 관리: 내가 등록한(관리자는 모든) 구장 고치기·지우기. 이미 친 라운드는 파를 따로 저장해 두어 바뀌지 않음 ───── */
   LZ.screens.fieldMng = {
-    tab: 'field',
+    tab: 'me',
     show: async function (p, root, alive) {
       root.innerHTML = LZ.hdr('구장 관리', { back: true }) + LZ.skeleton(4);
       var r = await LZ.api('fieldList', { all: 1 }); if (!alive()) return;
@@ -281,7 +281,7 @@
   };
   LZ.act.fieldDel = async function (el, v) { var o = JSON.parse(v); if (!(await LZ.confirm('"' + o.name + '" 구장을 지울까요?', '라운드 열기 목록에서 사라져요. 이미 친 라운드의 점수와 파는 그대로 남아요.', '지우기', 'r'))) return; try { await LZ.api('fieldDel', { id: o.id }); LZ.toast('지웠어요'); LZ.redraw(); } catch (e) { LZ.toast(LZ.errText(e), 5000); } };
   LZ.screens.fieldEdit = {
-    tab: 'field',
+    tab: 'me',
     show: async function (p, root, alive) {
       root.innerHTML = LZ.hdr('구장 고치기', { back: true }) + LZ.skeleton(4);
       var r = await LZ.api('fieldList', { all: 1 }); if (!alive()) return; var f = r.list.filter(function (x) { return x.id === p.id; })[0]; if (!f) { LZ.toast('찾는 구장이 없어요'); LZ.back(); return; }
@@ -293,7 +293,7 @@
   };
   LZ.act.fieldEditSave = async function () { var r = await LZ.fieldFormSave(); if (!r) return; LZ.toast('저장했어요'); LZ.go('fieldMng', {}, { replace: true }); };
   LZ.screens.fieldReg = {
-    tab: 'field',
+    tab: 'me',
     show: function (p, root) {
       LZ.fieldFormInit({ holes: p.n || 18 });
       root.innerHTML = LZ.hdr('구장 등록', { back: true }) + '<div class="wrap"><div class="card" id="frForm">' + LZ.fieldFormHtml() + '</div><button type="button" class="btn" data-act="fregSave">구장 저장</button><p class="hint">같은 골프장의 코스는 한 번에 등록돼요. 라운드를 열 때 코스를 골라 9·18·27·36홀로 쳐요.</p></div>';

@@ -7,7 +7,7 @@
 
   /* ───── 단체 홈 ───── */
   LZ.screens.events = {
-    tab: 'field',
+    tab: 'me',
     show: async function (p, root, alive) {
       root.innerHTML = LZ.hdr('단체 라운드', { back: true }) + LZ.skeleton(3);
       var r = await LZ.api('eventMine', {}); if (!alive()) return;
@@ -27,7 +27,7 @@
   function segName(laps, li) { var l = laps && laps[li]; if (!l) return segLabel(li); var cn = l.cname || (l.fname || l.name || '').replace(/^.*\(([^()]+)\)$/, '$1') || segLabel(li); var dup = laps.some(function (x, k) { return x && k !== li && x.fid !== l.fid && (x.cname || (x.fname || x.name || '').replace(/^.*\(([^()]+)\)$/, '$1')) === cn; }); return dup ? (l.fname || l.name) : cn; }
   function lapLabel(l) { return l ? (l.fid ? esc(l.fname) : esc(l.name) + ' (새 구장)') : '구장 고르기'; }
   LZ.screens.evMake = {
-    tab: 'field',
+    tab: 'me',
     show: async function (p, root, alive) {
       mkInit(p); var step = p.step || 1;
       if (!MK.fields) { root.innerHTML = LZ.hdr('단체 만들기', { back: true }) + LZ.skeleton(3); var r = await LZ.api('fieldList', {}); if (!alive()) return; MK.fields = r.list; }
@@ -116,7 +116,7 @@
     var blob = await new Promise(function (r) { cv.toBlob(r, 'image/png'); }); return new File([blob], 'event-' + ev.code + '.png', { type: 'image/png' });
   }
   LZ.screens.evInvite = {
-    tab: 'field',
+    tab: 'me',
     show: async function (p, root, alive) {
       if (!EV.d || EV.d.code !== p.code) { root.innerHTML = LZ.hdr('초대', { back: true }) + LZ.skeleton(3); var r = await LZ.api('eventGet', { code: p.code }); if (!alive()) return; EV.d = r.event; }
       var ev = EV.d;
@@ -137,7 +137,7 @@
 
   /* ───── 입장 (?e=코드&t=조) ───── */
   LZ.screens.evEnter = {
-    tab: 'field',
+    tab: 'me',
     show: async function (p, root, alive) {
       root.innerHTML = LZ.hdr('단체 입장', { back: true }) + LZ.skeleton(3);
       var r; try { r = await LZ.api('eventGet', { code: p.code }); } catch (e) { if (!alive()) return; root.innerHTML = LZ.hdr('단체 입장', { back: true }) + '<div class="empty">' + esc(LZ.errText(e)) + '</div>'; return; }
@@ -191,7 +191,7 @@
   }
   /* ───── 상황판 (3탭) ───── */
   LZ.screens.event = {
-    tab: 'field', rt: true,
+    tab: 'me', rt: true,
     show: async function (p, root, alive) {
       root.innerHTML = LZ.hdr('상황판', { back: true }) + LZ.skeleton(5);
       var r = await LZ.api('eventGet', { code: p.code }); if (!alive()) return; EV.d = r.event; EV.tm = r.event.rank; EV.tab = p.tab || EV.tab || 'teams';
@@ -338,7 +338,7 @@
   function saveAwards(ord, toff) { var off = toff || awOff(); var list = twOrder().concat(ord).concat(Object.keys(off).map(function (k) { return '-' + k; })); return evSet({ id: EV.d.id, awards: list }).then(function (r) { EV.d = r.event; LZ.redraw(); }).catch(function (e) { LZ.toast(LZ.errText(e)); }); }
   function saveTw(ord) { var off = awOff(); var list = ord.concat(awOrder()).concat(Object.keys(off).map(function (k) { return '-' + k; })); return evSet({ id: EV.d.id, awards: list }).then(function (r) { EV.d = r.event; LZ.redraw(); }).catch(function (e) { LZ.toast(LZ.errText(e)); }); }
   LZ.screens.awards = {
-    tab: 'field',
+    tab: 'me',
     show: async function (p, root, alive) {
       if (p.demo) { if (!EV.d || !EV.d.demo) EV.d = LZ.demoEvent(); }
       else if (p.rid) { if (!EV.d || EV.d.rid !== p.rid) { root.innerHTML = LZ.hdr('시상식', { back: true }) + LZ.skeleton(4); try { var rr = await LZ.api('roundGet', { id: p.rid }); } catch (e) { LZ.toast(LZ.errText(e), 4000); LZ.back(); return; } if (!alive()) return; EV.d = LZ.roundToEvent(rr.round); } }

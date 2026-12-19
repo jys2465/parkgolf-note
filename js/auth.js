@@ -121,7 +121,7 @@
       LZ.busy(false); pin = ''; store.set('lz.nick', r.user.nick); LZ.setSession(r);
       await LZ.refreshMe().catch(function () {});
       if (LZ.acctGate()) return;
-      LZ.go('home', {}, { reset: true }); LZ.afterLogin('');
+      LZ.go(LZ.start(), {}, { reset: true }); LZ.afterLogin('');
       LZ.toast(r.back ? '다시 오셨네요! 블루로 돌아왔어요' : LZ.nim(r.user.nick) + ', 반가워요', 2500);
     } catch (e) {
       LZ.busy(false); BIO.prep('login');
@@ -153,7 +153,7 @@
       if (r.user.must) { LZ.go('pinFirst', {}, { reset: true }); return; }
       await LZ.refreshMe().catch(function () {});
       if (LZ.acctGate()) return;
-      LZ.go('home', {}, { reset: true }); LZ.afterLogin('');
+      LZ.go(LZ.start(), {}, { reset: true }); LZ.afterLogin('');
       LZ.toast(r.back ? '다시 오셨네요! 블루로 돌아왔어요' : LZ.nim(nick) + ', 반가워요', r.back ? 4500 : 2500);
       setTimeout(function () { LZ.bioOffer(); }, 1800);
     } catch (e) {
@@ -174,7 +174,7 @@
   LZ.act.pinFirstOk = async function () {
     var len = S.user.pinLen || 4; if (pin.length < len) { LZ.toast('숫자 ' + len + '자리를 눌러 주세요'); return; }
     LZ.busy(true, '저장 중…');
-    try { var r = await LZ.api('pin', { pin: pin }); LZ.busy(false); S.user = r.user; pin = ''; await LZ.refreshMe().catch(function () {}); LZ.toast('비밀번호를 정했어요'); if (LZ.acctGate()) return; LZ.go('home', {}, { reset: true }); }
+    try { var r = await LZ.api('pin', { pin: pin }); LZ.busy(false); S.user = r.user; pin = ''; await LZ.refreshMe().catch(function () {}); LZ.toast('비밀번호를 정했어요'); if (LZ.acctGate()) return; LZ.go(LZ.start(), {}, { reset: true }); }
     catch (e) { LZ.busy(false); pin = ''; paintDots(); LZ.toast(e.message, 4500); }
   };
   /* ───── 카카오 본인 확인(v7.3 #22): 카카오에서 회원번호만 받아요(이름·전화번호 안 받음) ─────
@@ -274,7 +274,7 @@
       LZ.busy(false); pin = ''; JK.kt = ''; JK.nick = ''; store.set('lz.nick', nick); store.del('lz.inv'); store.del('lz.ref'); store.del('lz.noclub'); LZ.setSession(r);
       await LZ.refreshMe().catch(function () {});
       LZ.firstGuide = true;
-      LZ.go('home', {}, { reset: true });
+      LZ.go(LZ.start(), {}, { reset: true });
       LZ.sheet('<h2>가입했어요</h2><p class="muted">로그인은 닉네임 <b>' + esc(nick) + '</b>과 비밀번호 4자리로 해요. 비밀번호를 잊으면 로그인 화면의 "비밀번호를 잊었어요"에서 카카오로 찾아요.</p>' + (r.inv ? '<div class="box">' + esc(r.inv.name) + ' 클럽에 ' + (r.inv.joined ? '들어왔어요' : '가입 신청했어요. 캡틴이 함께하기를 누르면 홈에 생겨요') + '</div>' : '') +
         (LZ.store.get('lz.fsAsked') ? '' : '<div class="card tight fsask" style="margin-top:12px"><b>파크골프가 처음이세요?</b><p class="muted" style="margin:4px 0 10px">규칙 · 점수 세는 법 · 매너를 쉽게 정리했어요.</p><button type="button" class="btn" data-act="fsAskGo">' + LZ.ic('ball') + '파크골프 첫걸음 보기</button><button type="button" class="btn g" data-act="sheetClose">괜찮아요</button></div>'));
       try { LZ.store.set('lz.fsAsked', '1'); } catch (e2) { /* 기억 못 해도 한 번만(가입 직후) 보여요 */ }
@@ -286,7 +286,7 @@
     nobar: true,
     show: async function (p, root) {
       var err = '';
-      if (p.kcode) { var kv0 = p.kcode; p.kcode = ''; root.innerHTML = LZ.hdr('카카오 본인 확인', { noBell: 1, noHelp: 1 }) + LZ.skeleton(3); try { var kcv = await LZ.kakaoConfirm(kv0, 'verify'); if (!kcv) throw new Error('본인 카카오가 아니라고 하셨어요. 본인 카카오로 다시 확인해 주세요.'); var r = await LZ.api('kakaoVerify', { kc: kcv }, { retry: 0 }); S.user = r.user; await LZ.refreshMe().catch(function () {}); p.kcode = ''; LZ.toast('카카오 확인을 마쳤어요. 고맙습니다', 3500); if (S.user.kind === 'admin') { LZ.go('adminCfg', {}, { reset: true }); return; } LZ.go('home', {}, { reset: true }); LZ.afterLogin(''); return; } catch (e) { err = e.message; p.fail = 1; } p.kcode = ''; }
+      if (p.kcode) { var kv0 = p.kcode; p.kcode = ''; root.innerHTML = LZ.hdr('카카오 본인 확인', { noBell: 1, noHelp: 1 }) + LZ.skeleton(3); try { var kcv = await LZ.kakaoConfirm(kv0, 'verify'); if (!kcv) throw new Error('본인 카카오가 아니라고 하셨어요. 본인 카카오로 다시 확인해 주세요.'); var r = await LZ.api('kakaoVerify', { kc: kcv }, { retry: 0 }); S.user = r.user; await LZ.refreshMe().catch(function () {}); p.kcode = ''; LZ.toast('카카오 확인을 마쳤어요. 고맙습니다', 3500); if (S.user.kind === 'admin') { LZ.go('adminCfg', {}, { reset: true }); return; } LZ.go(LZ.start(), {}, { reset: true }); LZ.afterLogin(''); return; } catch (e) { err = e.message; p.fail = 1; } p.kcode = ''; }
       if (p.kfail) err = err || '카카오 확인을 마치지 못했어요.';
       var key = await LZ.kakaoKey(), fail = p.fail || p.kfail || !key;
       root.innerHTML = LZ.hdr('카카오 본인 확인', LZ.stack.length > 1 ? { back: true, noBell: 1 } : { noBell: 1, noHelp: 1, logout: 1 }) + '<div class="wrap"><div class="card kask"><div class="kic">' + LZ.ic('shield') + '</div>' +
@@ -356,7 +356,7 @@
     try {
       var r = await LZ.api('pwKakaoSet', { kt: PF.kt, pin: pin, dev: LZ.devLabel() }, { noAuth: true, retry: 0 });
       LZ.busy(false); pin = ''; store.set('lz.nick', PF.nick); PF = { kt: '', nick: '', first: '' }; LZ.setSession(r); await LZ.refreshMe().catch(function () {});
-      LZ.toast('새 비밀번호로 정했어요', 3500); if (LZ.acctGate()) return; LZ.go('home', {}, { reset: true });
+      LZ.toast('새 비밀번호로 정했어요', 3500); if (LZ.acctGate()) return; LZ.go(LZ.start(), {}, { reset: true });
     } catch (e) { LZ.busy(false); pin = ''; PF.first = ''; if (e.code === 'kold') PF.kt = ''; LZ.toast(e.message, 5000); LZ.redraw(); }
   };
   LZ.screens.pwReq = {

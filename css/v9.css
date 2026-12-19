@@ -917,3 +917,37 @@ body[data-scr="club"] .ccov9+.meet9,body[data-scr="club"] .ccov9+*{margin-top:0}
 body[data-scr="club"] .meet9,body[data-scr="club"] .meet9n{margin-bottom:10px}
 .cc9.alb .cb small{white-space:normal;overflow:visible}
 .why9{font-size:calc(12px*var(--k,1));word-break:break-all;user-select:text;-webkit-user-select:text;background:var(--v9-sep);border-radius:10px;padding:8px 10px}
+
+/* v9.17 앱 안 카메라 */
+.cam9{position:fixed;inset:0;z-index:9000;background:#000;color:#fff;display:flex;flex-direction:column}
+.cam9 video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cam9 .cmask9{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top) + 56px) 0 150px;pointer-events:none}
+.cam9 .cfr9{position:relative;width:88%;max-width:520px;height:100%;max-height:calc(88vw*1.45);border-radius:14px;box-shadow:0 0 0 9999px rgba(0,0,0,.5)}
+.cam9 .cfr9 i{position:absolute;width:30px;height:30px;border:4px solid #fff}
+.cam9 .cfr9 i:nth-child(1){left:-2px;top:-2px;border-right:0;border-bottom:0;border-radius:14px 0 0 0}.cam9 .cfr9 i:nth-child(2){right:-2px;top:-2px;border-left:0;border-bottom:0;border-radius:0 14px 0 0}
+.cam9 .cfr9 i:nth-child(3){left:-2px;bottom:-2px;border-right:0;border-top:0;border-radius:0 0 0 14px}.cam9 .cfr9 i:nth-child(4){right:-2px;bottom:-2px;border-left:0;border-top:0;border-radius:0 0 14px 0}
+.cam9 .ctip9{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top) + 14px);margin:0;text-align:center;font-size:calc(16px*var(--k,1));font-weight:700;text-shadow:0 1px 4px #000;padding:0 16px}
+.cam9 .cbar9{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:space-around;padding:18px 16px calc(env(safe-area-inset-bottom) + 22px);background:linear-gradient(transparent,rgba(0,0,0,.75))}
+.cam9 .cbar9 button{border:0;background:transparent;color:#fff;font:inherit;font-size:calc(17px*var(--k,1));font-weight:700;min-width:80px;min-height:56px;cursor:pointer}
+.cam9 .cbar9 .shot{width:78px;height:78px;min-width:78px;border-radius:50%;border:4px solid #fff;padding:0;display:flex;align-items:center;justify-content:center}.cam9 .cbar9 .shot i{width:60px;height:60px;border-radius:50%;background:#fff;display:block}
+
+/* v9.17 수첩 나누기 */
+.shr9w{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 4px}.shr9w .btn{margin:0;min-width:0;white-space:normal;line-height:1.25;padding-left:8px;padding-right:8px}
+.gfrow9 .gfn9{font-style:normal;display:inline-block;background:#DC2626;color:#fff;border-radius:99px;padding:1px 8px;font-size:calc(12px*var(--k,1));vertical-align:middle;margin-left:4px}
+.gf9{display:flex;gap:12px;align-items:flex-start;background:var(--v9-card);border-radius:18px;padding:14px;margin:0 0 10px}
+.gf9 .gb{flex:1;min-width:0}.gf9 .gb b{display:block;font-size:calc(18px*var(--k,1));overflow-wrap:anywhere}.gf9 .gb small{display:block;color:var(--v9-l2);font-size:calc(14px*var(--k,1));margin-top:2px;overflow-wrap:anywhere}
+.gf9 .gx{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}.gf9 .gx .btn,.cgf9 .btn{width:auto;margin:0;min-height:44px;padding:8px 16px;font-size:calc(15px*var(--k,1))}
+.gf9 .sm2,.gf9.st .sm2{border:0;background:transparent;color:var(--v9-l2);font:inherit;font-size:calc(14px*var(--k,1));min-height:44px;padding:0 8px;cursor:pointer;text-decoration:underline}
+.gf9.st{align-items:center}.gf9 .tk9{color:var(--v9-acc);font-weight:700;font-size:calc(13px*var(--k,1))}
+.gsr9 .gci9{flex:0 0 40px;width:40px;height:40px;border-radius:12px;background:color-mix(in srgb,var(--v9-acc) 14%,transparent);color:var(--v9-acc);display:flex;align-items:center;justify-content:center}.gsr9 .gci9 svg{width:22px;height:22px}
+.gsr9{gap:10px}.gap9{background:var(--v9-card);border-radius:16px;padding:14px;margin-top:12px}.gap9 b{display:block;font-size:calc(18px*var(--k,1))}.gap9 small{color:var(--v9-l2);font-size:calc(14px*var(--k,1))}
+.gft9 td.l{text-align:left}.gft9 tr.e td{color:var(--v9-l3)}.gft9 .nh9 td{background:var(--v9-sep);font-weight:700;font-size:calc(13px*var(--k,1));text-align:left}
+.cgf9{background:var(--v9-card);border-radius:18px;padding:12px 14px;min-width:200px;max-width:270px;box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--v9-acc) 35%,transparent);text-align:left}
+.cgf9.ask{box-shadow:inset 0 0 0 2px color-mix(in srgb,#B4530A 40%,transparent)}
+.cgf9 small{display:block;font-size:calc(12px*var(--k,1));font-weight:700;color:var(--v9-acc)}.cgf9.ask small{color:#B4530A}
+.cgf9 b{display:block;font-size:calc(17px*var(--k,1));margin:2px 0 10px;overflow-wrap:anywhere}.cgf9 .cgx9{display:flex;gap:8px;flex-wrap:wrap}.cgf9 .cgs9{color:var(--v9-l2);font-size:calc(13px*var(--k,1))}
+.opt.red b{color:#DC2626}
+.cbr9{display:flex;align-items:center;gap:10px}.cbr9 .t{flex:1;min-width:0}.cbr9 .btn{width:auto;margin:0;flex:0 0 auto;padding:8px 16px;min-height:44px}.cbr9 .tk9{color:var(--v9-acc);font-weight:700;font-size:calc(13px*var(--k,1));flex:0 0 auto}
+.cc9.bk .ci,.cc9.ask .ci{background:color-mix(in srgb,var(--clc,var(--v9-acc)) 14%,transparent)}
+.cc9.bk .cb small,.cc9.ask .cb small{white-space:normal;overflow:visible}
+.shr9w .btn{font-size:calc(16px*var(--k,1));gap:6px;height:auto;min-height:56px;padding-top:8px;padding-bottom:8px}.shr9w .btn svg{width:18px;height:18px;flex:0 0 auto}
