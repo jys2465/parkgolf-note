@@ -266,7 +266,7 @@
       (n === 18 ? '<div class="seg sgw nine9" role="group" aria-label="9홀 고르기">' + [['f', nn[0], '전반'], ['b', nn[1], '후반']].map(function (x) { return '<button type="button" class="' + (half === x[0] ? 'on' : '') + '" data-act="hHalf" data-v="' + x[0] + '" aria-pressed="' + (half === x[0]) + '">' + esc(x[1]) + (x[1] !== x[2] ? ' <small>' + x[2] + '</small>' : '') + '</button>'; }).join('') + '</div>' : '') +
       '<table class="nt9"><thead><tr><th>홀</th><th>파</th><th class="l">방향 · 특이사항</th><th>볼스피드</th></tr></thead><tbody>' + A + '</tbody></table>' +
       '<div class="shr9w"><button type="button" class="btn shr9" data-go="giftSend" data-p=\'' + esc(JSON.stringify({ id: c.id, name: c.name })) + '\'>' + LZ.ic('up') + '수첩 보내기</button><button type="button" class="btn g shr9" data-act="cShare">' + LZ.ic('chat') + '그림으로 보내기</button></div>' +
-      '<p class="fn9">줄을 누르면 그 홀을 고쳐요 · ' + n + '홀 가운데 ' + filled + '홀 적음' + (d.pub ? '' : ' · 비공개') + '</p>' + (lenTxt(c, 1) ? '<p class="fn9 len9">' + lenTxt(c, 1) + '</p>' : '') +
+      '<p class="fn9">줄을 누르면 그 홀을 고쳐요 · ' + n + '홀 가운데 ' + filled + '홀 적음' + (d.pub ? '' : ' · 비공개') + (d.from ? ' · <span class="gfrom9">' + esc(d.from) + '님에게 받음</span>' : '') + '</p>' + (lenTxt(c, 1) ? '<p class="fn9 len9">' + lenTxt(c, 1) + '</p>' : '') +
       (d.nine && d.nine.length ? '<p class="fn9 nz9">' + d.nine.map(function (x) { return '<b>' + esc(x.L) + ' 코스</b>는 ' + x.names.map(function (nm) { return '“' + esc(nm) + '”'; }).join(' · ') + '와 같이 써요'; }).join('<br>') + '<br>한쪽에서 고치면 같은 9홀이 함께 바뀌어요</p>' : '') +
       (mode !== 'off' ? '<p class="fn9">' + esc(cmpName) + ' 기록도 ' + LZ.modeTxt(v) + LZ.ro(LZ.HL[v.h]) + ' 바꿔 보여요. 기록 칸 아래 글을 누르면 그 홀에 가져와요.' + (mode === 'avg' ? ' 평균은 공개한 회원 3명부터 보여요.' : '') + '</p>' : '') +
       '</div>';
@@ -1518,7 +1518,7 @@
   async function scFail(sc, kb, t0) {
     SC.txtOn = true; if (LZ.cur().name === 'scan') scPaint();
     var info = '코드 ' + (sc.err || '-') + (kb ? ' · 사진 ' + kb + 'KB' : '') + (t0 ? ' · ' + Math.round((Date.now() - t0) / 1000) + '초' : '') + ' · 앱 ' + (window.LZ_VER || '');
-    var v = await LZ.dialog({ title: sc.err === 'busy' ? '지금은 사진 읽기가 붐벼요' : '사진을 읽지 못했어요', html: '<p>' + (SCMSG[sc.err] || '잠시 뒤 다시 찍어 주세요.') + '</p><p class="muted">그동안은 [빈 표에 바로 적기]나 [글로 붙여 넣기]로 넣을 수 있어요.</p><p class="muted why9">까닭(관리자에게 이 글을 보여 주세요)<br>' + LZ.esc(info) + (sc.why ? '<br>' + LZ.esc(sc.why) : '') + '</p>', buttons: [{ label: '읽기 점검', kind: 'g', value: 'ping' }, { label: '확인', kind: 'y', value: 'ok' }] });
+    var v = await LZ.dialog({ title: sc.err === 'busy' ? '지금은 사진 읽기가 붐벼요' : '사진을 읽지 못했어요', html: '<p>' + (SCMSG[sc.err] || '잠시 뒤 다시 찍어 주세요.') + '</p><p class="muted">그동안은 [빈 표에 바로 적기]나 [글로 붙여 넣기]로 넣을 수 있어요.</p><p class="muted why9">까닭(관리자에게 이 글을 보여 주세요)<br>' + LZ.esc(info) + (sc.why ? '<br>' + LZ.esc(sc.why) : '') + '</p>', buttons: [{ label: '확인', kind: 'y', value: 'ok' }, { label: '읽기 점검', kind: 'g', value: 'ping' }] });
     if (v === 'ping') LZ.act.scPing();
   }
   /** 읽기 점검: 사진 없이 열쇠 · 모델만 확인 */

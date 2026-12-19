@@ -42,12 +42,11 @@
             '</div><div class="kwrow">' + LZ.kw('P와 점은 달라요', '<b>적립 포인트(P)</b>는 회원권 살 때 쓰는 돈이에요. <b>레벨 점수(점)</b>는 레벨을 정해요(새싹 · 버디 · 이글 · 봉황 · 지존).') + '</div>') +
         (!adm && m.own ? '<div class="list adm9l"><button type="button" class="li cont" data-act="admEnter">' + LZ.ic('shield', 'gi') + '<div class="t"><b>관리</b><span class="su">' + (function (o) { var n = (o.pay || 0) + (o.refund || 0) + (o.qna || 0) + (o.pw || 0) + (o.gold || 0); return n ? '처리할 일 ' + n + '건 · ' : ''; })(m.own) + '결제 ' + (m.own.pay || 0) + ' · 환불 ' + (m.own.refund || 0) + ' · 문의 ' + (m.own.qna || 0) + ' · 비밀번호 ' + (m.own.pw || 0) + '</span></div>' + LZ.ic('chev') + '</button></div>' : '') +
         '<div class="list">' +
-        grow('star', '포인트 내역', nf(pi.bal) + 'P · ' + esc(pi.lvName || '새싹') + ' ' + nf(pi.lvp) + '점', 'data-go="mePoints"') +
 
         '</div><div class="list">' + grow('lock', '계정 · 안전', '프로필 사진 · 닉네임 · 비밀번호' + (adm ? '' : ' · 카카오 확인'), 'data-go="meAcct"') +
           grow('help', '도움말 · 문의', '파크골프 첫걸음 · 사용 안내 · 공지' + (m.qnaOn ? ' · 문의' : ''), 'data-go="helpHub"') +
           grow('gear', '설정', '화면 밝기 · 글씨 · 소리 · 알림', 'data-go="settings"') +
-          grow('seat', '내 회원권', esc(tierShort(u)) + (passShort(u) ? ' · ' + esc(passShort(u)) + '장' : '') + (m.pending ? ' · 결제 ' + esc(m.pending.stName) : ''), 'data-go="meTier"') + '</div>' +
+          '</div>' +
         (adm ? '' : '<button type="button" class="btn g inv9" data-act="inviteKakao">친구 초대</button><p class="fn9" style="text-align:center">초대 링크로 클럽에 바로 들어와요</p>') + '</div>';
     }
   };
@@ -58,7 +57,7 @@
     var perm = ('Notification' in window) ? Notification.permission : 'none', canPush = 'serviceWorker' in navigator && 'PushManager' in window && !!(d && d.vapid);
     var push = tg('앱 푸시', !d ? '불러오는 중…' : !canPush ? '이 휴대폰에서는 못 받아요' : perm === 'denied' ? '휴대폰 설정에서 알림이 꺼져 있어요' : d.pushN ? '이 휴대폰에서 받아요' : '', LZ.sw(!!(c && c.push && d.pushN), 'pushTgl', '', !d || !canPush || perm === 'denied'));
     var kakao = !isCap ? '' : d && d.kakaoLinked ? tg('카카오톡', '캡틴·매니저 · 같은 알림을 카카오톡으로', LZ.sw(!!c.kakao, 'kakaoTgl')) : grow('kakao', '카카오톡', '캡틴·매니저 · ' + (d && !d.kakaoKey ? '관리자가 준비하면 쓸 수 있어요' : '연결하기'), 'data-go="notiCfg"');
-    return push + kakao + grow('bell', '알림 종류', '가입 신청 · 회원권 끝남 · 챌린지 · 공지 · 라운드', 'data-go="notiCfg"') + tg('조용한 시간', '22:00–07:00 · 아침 7시에 모아서 보내요', LZ.sw(!!(c && c.quiet), 'quietTgl', '', !d));
+    return push + kakao + grow('bell', '알림 종류', '가입 신청 · 채팅 · 받은 수첩', 'data-go="notiCfg"') + tg('조용한 시간', '22:00–07:00 · 아침 7시에 모아서 보내요', LZ.sw(!!(c && c.quiet), 'quietTgl', '', !d));
   }
   /** v8 설정(한 곳): 화면 · 소리·진동 · 알림 · 계정 · 도움말 · 버전 */
   LZ.screens.settings = {
@@ -140,7 +139,7 @@
     }
   };
   /** "회원 24명 / 30자리 (회원권 3장)" — 캡틴은 자리 밖. 관리자 클럽은 제한 없음 */
-  LZ.seatTxt = function (m) { var n = Number(m.n !== undefined ? m.n : (m.members || 0)).toLocaleString('ko-KR'); return m.staffClub ? '회원 ' + (m.members || 0) + '명 · 자리 제한 없음' : '회원 ' + n + '명 / ' + Number(m.seats || m.cap || 0).toLocaleString('ko-KR') + '자리' + (m.passes !== undefined ? ' (회원권 ' + m.passes + '장)' : ''); };
+  LZ.seatTxt = function (m) { return '회원 ' + Number(m.members || (m.n !== undefined ? m.n : 0)).toLocaleString('ko-KR') + '명'; };   // v9.18 무료: 자리 · 회원권 글은 뺐어요
   /* v8 회원권마다 메뉴: 블루 — 넣은 클럽 보기만 / 레드 — 연장 · 회원권 옮기기 · 클럽에 넣기 · 환불(같이 산 n장 함께) / 골드 — 연장(관리자 지급은 관리자) · 회원권 옮기기(주인만) · 클럽에 넣기 · 양도 없음 */
   var TIER = null;
   /** 한 종류(블루 · 레드 · 골드) 회원권 목록 → 누르면 그 회원권 메뉴 */

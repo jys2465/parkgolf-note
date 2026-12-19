@@ -951,3 +951,8 @@ body[data-scr="club"] .meet9,body[data-scr="club"] .meet9n{margin-bottom:10px}
 .cc9.bk .ci,.cc9.ask .ci{background:color-mix(in srgb,var(--clc,var(--v9-acc)) 14%,transparent)}
 .cc9.bk .cb small,.cc9.ask .cb small{white-space:normal;overflow:visible}
 .shr9w .btn{font-size:calc(16px*var(--k,1));gap:6px;height:auto;min-height:56px;padding-top:8px;padding-bottom:8px}.shr9w .btn svg{width:18px;height:18px;flex:0 0 auto}
+
+/* v9.18 무료: 회원권 · 포인트 · 레벨 · 짝꿍 자리 숨김 */
+.buyc,body[data-scr="me"] .pts,body[data-scr="me"] .ptwo,body[data-scr="me"] .kwrow,label[for^="bd_"],select[id^="bd_"],.lvb{display:none!important}
+.gfrom9{color:var(--v9-acc);font-weight:700}
+.sheet .opt[data-act="clubPackMove"],.sheet .opt[data-go="clubKeep"],.sheet .opt[data-go="noticeEdit"],.sheet .opt[data-act="clubChal"]{display:none!important}

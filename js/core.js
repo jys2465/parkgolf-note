@@ -160,7 +160,7 @@
   /** 레벨(v7.1.0 레벨 점수): 새싹·버디·이글·봉황·지존 — 기준 점수는 서버 설정(lv) */
   LZ.LVN = [['🌱', '새싹'], ['🐦', '버디'], ['🦅', '이글'], ['🪶', '봉황'], ['👑', '지존']];
   LZ.lvOf = function (pts, th) { th = th || [0, 100, 500, 1500, 5000]; var k = 0; for (var i = 0; i < th.length; i++) if ((pts || 0) >= th[i]) k = i; return k; };
-  LZ.lvBadge = function (pts, th) { var x = LZ.LVN[LZ.lvOf(pts, th || (S.me && S.me.lv))]; return '<span class="lvb">' + x[0] + ' ' + x[1] + '</span>'; };
+  LZ.lvBadge = function () { return ''; };   // v9.18 레벨 배지는 쉬어요
   /** 이름 옆 레벨 배지 + 레벨 점수 — 목록용("이글 · 620점") */
   LZ.lvPts = function (pts, th) { return LZ.lvBadge(pts, th) + '<span class="lvp"> · ' + Number(pts || 0).toLocaleString('ko-KR') + '점</span>'; };   // v7.1.0 레벨 점수(점)
   /** 다음 레벨까지: "봉황까지 1,900점"(지존이면 빈칸) */
