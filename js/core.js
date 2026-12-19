@@ -67,7 +67,8 @@
     get: function () { return document.documentElement.dataset.theme === 'dark'; },
     set: function (dark) { document.documentElement.dataset.theme = dark ? 'dark' : 'light'; store.set('lz.theme', dark ? 'dark' : 'light'); var t = $('meta[name="theme-color"]'); if (t) t.content = dark ? '#121917' : '#0B5D4B'; }
   };
-  LZ.big = { get: function () { return document.body.classList.contains('big'); }, set: function (on) { document.body.classList.toggle('big', !!on); store.set('lz.big', on ? '1' : '0'); $$('[data-act="big"]').forEach(function (b) { b.classList.toggle('on', !!on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); }); } };
+  LZ.big0 = { get: function () { return document.body.classList.contains('big'); }, set: function (on) { document.body.classList.toggle('big', !!on); store.set('lz.big', on ? '1' : '0'); $$('[data-act="big"]').forEach(function (b) { b.classList.toggle('on', !!on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); }); } };
+  LZ.big = { get: function () { return LZ.big0.get(); }, set: function (on) { LZ.big0.set(on); $$('[data-act="big"] .gat9').forEach(function (e) { e.textContent = on ? '작게' : '크게'; }); } };
   /** 선 아이콘(index.html 의 SVG 묶음 #i-이름). 레벨 배지만 그림 글자를 써요 */
   LZ.ic = function (name, cls) { return '<svg class="ic' + (cls ? ' ' + cls : '') + '" aria-hidden="true" focusable="false"><use href="#i-' + name + '"/></svg>'; };
   /* 단추 진동: 안드로이드는 vibrate(짧으면 못 느껴서 25ms). 아이폰은 vibrate가 없어서, iOS 18 이상에서 '스위치' 체크박스를 누를 때 나는 햅틱을 빌려 씀(단추를 누른 그 순간에만 동작) */
@@ -282,7 +283,7 @@
   };
   LZ.sheet = function (html, o) {
     o = o || {}; if (!o.stack) LZ.closeSheet();
-    var d = document.createElement('div'); d.className = 'sheet'; d.innerHTML = '<div class="pane">' + html + (o.noClose ? '' : '<button type="button" class="btn g" data-act="sheetClose">닫기</button>') + '</div>';
+    var d = document.createElement('div'); d.className = 'sheet'; d.innerHTML = '<div class="pane">' + html + (o.noClose ? '' : '<button type="button" class="btn g sys9" data-act="sheetClose">닫기</button>') + '</div>';
     d.addEventListener('click', function (e) { if (e.target === d && !o.noClose) { if (d.parentNode) d.parentNode.removeChild(d); } });
     $('#layer').appendChild(d); LZ.enhance(d); return d;
   };
@@ -309,7 +310,7 @@
     return new Promise(function (resolve) {
       var d = document.createElement('div'); d.className = 'dlg';
       d.innerHTML = '<div class="pane">' + (o.title ? '<h2>' + esc(o.title) + '</h2>' : '') + (o.html || (o.body ? '<p>' + esc(o.body) + '</p>' : '')) +
-        (o.buttons || [{ label: '확인', kind: 'y', value: true }]).map(function (b, i) { return '<button type="button" class="btn ' + (b.kind === 'y' ? '' : b.kind === 'r' ? 'red' : b.kind === 'o' ? 'o' : 'g') + '" data-dlg="' + i + '">' + esc(b.label) + '</button>'; }).join('') + '</div>';
+        (o.buttons || [{ label: '확인', kind: 'y', value: true }]).map(function (b, i) { return '<button type="button" class="btn ' + (b.kind === 'y' ? '' : b.kind === 'r' ? 'red' : b.kind === 'o' ? 'o' : 'g') + (b.kind !== 'y' && b.kind !== 'r' && /^(취소|닫기|그만두기|다음에|아니요|계속 고치기|나중에)$/.test(b.label) ? ' sys9' : '') + '" data-dlg="' + i + '">' + esc(b.label) + '</button>'; }).join('') + '</div>';
       var done = function (v) { var vals = {}; $$('input,select,textarea', d).forEach(function (x) { if (x.id) vals[x.id] = x.type === 'checkbox' ? x.checked : x.value; }); LZ.dlgVals = vals; d.hidden = true; resolve(v); setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 0); };
       d.addEventListener('click', function (e) {
         var b = e.target.closest('[data-dlg]'); if (b) { done((o.buttons || [{ value: true }])[+b.dataset.dlg].value); return; }
@@ -330,8 +331,8 @@
   LZ.BAR = BAR;
   LZ.topBtns = function (o) {
     o = o || {}; var big = LZ.big.get(), name = LZ.cur().name, n = S.me && S.me.noti ? S.me.noti : 0;
-    var rf = S.user && !o.noRf && !NORF[name] ? '<button type="button" class="tb rf9" data-act="reload" aria-label="새로고침" title="새로고침">' + LZ.ic('rf') + '</button>' : '';
-    return '<div class="tbr">' + (o.sound || '') + rf + (o.noGa ? '' : '<button type="button" class="tb ga' + (big ? ' on' : '') + '" data-act="big" aria-pressed="' + (big ? 'true' : 'false') + '" aria-label="글씨 크게" title="글씨 크게"><span class="ga2" aria-hidden="true"><i>가</i>가</span></button>') +
+    var rf = '';   /* v9.19 새로 고침 단추는 뺐어요(화면을 당기면 새로 고쳐져요) */
+    return '<div class="tbr">' + (o.sound || '') + rf + (o.noGa ? '' : '<button type="button" class="tb ga' + (big ? ' on' : '') + '" data-act="big" aria-pressed="' + (big ? 'true' : 'false') + '" aria-label="' + (big ? '글씨 작게' : '글씨 크게') + '"><span class="gat9">' + (big ? '작게' : '크게') + '</span></button>') +
       (S.user && (name === 'home' || name === 'courses') && !o.noBell ? '<button type="button" class="tb bell" data-go="noti" aria-label="알림' + (n ? ' ' + n + '개' : '') + '" title="알림">' + LZ.ic('bell') + (n ? '<i>' + (n > 99 ? '99+' : n) + '</i>' : '') + '</button>' : '') +
       (o.btns || '') +
       (S.user && o.logout ? '<button type="button" class="tb" data-act="logout" aria-label="로그아웃" title="로그아웃">' + LZ.ic('logout') + '</button>' : '') + '</div>';
@@ -625,7 +626,7 @@
   LZ.goTo = function (to) {
     to = String(to || ''); var m = /^([a-z]+)(?::(.*))?$/.exec(to); if (!m) return;
     if (m[1] === 'adm') { if (S.asAdm) return LZ.goTo(m[2] || 'dash'); return LZ.admEnter(m[2] || ''); }   // v9.1.1 관리자 알림 → 관리 화면
-    var map = { myclubs: ['myclubs'], gifts: ['gifts'], home: ['home'], howto: ['howto'], chat: ['chat', { mid: m[2] }], meet: ['meet', { mid: m[2] }], vs: ['versus', { code: m[2] }], rank: ['rank', { mid: m[2] }], album: ['album', { mid: m[2] }], me: ['me'], pay: [LZ.S.user && LZ.S.user.kind === 'admin' ? 'pays' : 'meTier'], join: ['join'], courses: ['courses'], club: ['club', { id: m[2] }], reqs: ['club', { id: m[2], reqs: 1 }], keep: ['clubKeep', { id: m[2] }], course: ['holes', { id: m[2] }], round: ['round', { id: m[2] }], event: ['event', { code: m[2] }], find: ['find'], qna: ['qnaList'], notices: ['notices'], dash: ['dash'], members: ['members'], pwreq: ['pwreqs'], refund: ['refunds'], fb: ['feedbacks'], meTier: ['meTier'], goldList: ['goldList'], points: ['mePoints'], mePoints: ['mePoints'] };
+    var map = { myclubs: ['myclubs'], gifts: ['gifts'], gift: ['giftOpen', { id: m[2] }], dm: ['dmList'], home: ['home'], howto: ['howto'], chat: ['chat', { mid: m[2] }], meet: ['meet', { mid: m[2] }], vs: ['versus', { code: m[2] }], rank: ['rank', { mid: m[2] }], album: ['album', { mid: m[2] }], me: ['me'], pay: [LZ.S.user && LZ.S.user.kind === 'admin' ? 'pays' : 'meTier'], join: ['join'], courses: ['courses'], club: ['club', { id: m[2] }], reqs: ['club', { id: m[2], reqs: 1 }], keep: ['clubKeep', { id: m[2] }], course: ['holes', { id: m[2] }], round: ['round', { id: m[2] }], event: ['event', { code: m[2] }], find: ['find'], qna: ['qnaList'], notices: ['notices'], dash: ['dash'], members: ['members'], pwreq: ['pwreqs'], refund: ['refunds'], fb: ['feedbacks'], meTier: ['meTier'], goldList: ['goldList'], points: ['mePoints'], mePoints: ['mePoints'] };
     var x = map[m[1]]; if (x) LZ.go(x[0], x[1] || {});
   };
   /* 단추 공통 처리: data-go / data-tab / data-act */
@@ -761,6 +762,7 @@
     if (q.get('inv') === '0') { store.del('lz.inv'); store.set('lz.noclub', '1'); } else if (q.get('inv')) { store.set('lz.inv', q.get('inv')); store.del('lz.noclub'); }
     if (q.get('ref')) store.set('lz.ref', q.get('ref'));
     if (q.get('r')) store.set('lz.joinRound', q.get('r'));
+    if (q.get('g')) store.set('lz.gift', q.get('g'));                                   // v9.20 링크로 받은 수첩
     if (q.get('e') && q.get('tv')) { LZ.tvCode = q.get('e'); }
     else if (q.get('e')) store.set('lz.joinEvent', q.get('e') + (q.get('t') ? ':' + q.get('t') : ''));
     if (q.get('join')) store.set('lz.joinNow', '1');                                   // 홍보 안내문 링크: 가입 화면 바로
@@ -783,7 +785,7 @@
     if (kWhy === 'join' && !S.user) LZ.stack = [{ name: 'login', p: {} }, { name: 'join', p: { kcode: kakaoCode, kfail: kFail } }];
     if (kWhy === 'pw' && !S.user) LZ.stack = [{ name: 'login', p: {} }, { name: 'pwFind', p: { kcode: kakaoCode, kfail: kFail } }];
     if (kWhy === 'verify' && S.user) LZ.stack = [{ name: 'kakaoAsk', p: { kcode: kakaoCode, kfail: kFail } }];
-    if (q.get('s') || q.get('u') || q.get('inv') || q.get('r') || q.get('e') || q.get('t') || q.get('ref') || q.get('join') || q.get('code') || q.get('state') || q.get('error')) { try { history.replaceState(null, '', location.pathname + (hash ? '#' + hash : '')); } catch (e) { /* 무시 */ } }
+    if (q.get('s') || q.get('u') || q.get('g') || q.get('inv') || q.get('r') || q.get('e') || q.get('t') || q.get('ref') || q.get('join') || q.get('code') || q.get('state') || q.get('error')) { try { history.replaceState(null, '', location.pathname + (hash ? '#' + hash : '')); } catch (e) { /* 무시 */ } }
     if (LZ.tvCode) LZ.stack = [{ name: 'tv', p: { code: LZ.tvCode } }];
     await render();
     if (S.user) { if (kWhy === '1' && kakaoCode && LZ.kakaoReturn) { LZ.kakaoReturn(kakaoCode); return; } if (kWhy === 'verify') return; if (LZ.cur().name === LZ.start() && LZ.acctGate && LZ.acctGate()) return; LZ.afterLogin(hash); }
@@ -792,6 +794,7 @@
     Q.flush();
     var jr = store.get('lz.joinRound'); if (jr) { store.del('lz.joinRound'); LZ.go('round', { code: jr }); return; }
     var je = store.get('lz.joinEvent'); if (je) { store.del('lz.joinEvent'); var jp = je.split(':'); LZ.go('evEnter', { code: jp[0], t: jp[1] ? +jp[1] : 0 }); return; }
+    var gg = store.get('lz.gift'); if (gg && S.user) { store.del('lz.gift'); LZ.go('giftOpen', { id: gg }); return; }
     var inv = store.get('lz.inv'); if (inv && S.user) { store.del('lz.inv'); LZ.go('find', { inv: inv }); return; }
     if (hash) LZ.goTo(decodeURIComponent(hash));
     LZ.noticePopup && LZ.noticePopup();

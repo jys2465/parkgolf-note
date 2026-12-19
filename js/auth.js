@@ -26,6 +26,7 @@
         '<a href="#" class="lforgot" data-act="forgot">비밀번호 찾기</a>' +
         '<hr class="ldiv" aria-hidden="true">' +   /* v7.1.0 §15: "비밀번호를 잊었어요"와 다음 줄 사이 긴 구분선(처음 로그인 화면도 같은 자리) */
         (back ? '<a href="#" class="lother" data-act="otherUser">다른 사람으로 로그인</a>' : '') +
+        (store.get('lz.gift') ? '<div class="ljoin gfb9" style="margin-top:4px;display:block"><b>수첩을 받으셨어요</b><br><span class="muted">로그인하거나 가입하면 바로 담아요</span></div>' : '') +
         (inv ? '<div class="ljoin" style="margin-top:4px"><div style="flex:1"><b>클럽 초대를 받으셨어요</b><div class="muted">로그인하거나 가입하면 그 클럽에 가입 신청이 돼요.</div></div></div>' : '') +
         (back ? '' : '<div class="ljoin"><div style="flex:1;min-width:0"><b>처음이세요?</b><div class="muted">가입은 무료 · 바로 시작</div></div><button type="button" class="ljbtn" data-go="join">가입하기</button></div>') +
         '<p class="lver">앱 버전 ' + LZ.VER + '</p></div></div>';
@@ -226,15 +227,16 @@
       root.innerHTML = LZ.hdr('가입하기', { back: true, noBell: 1 }) + '<div class="wrap">' +
         (cfg && cfg.inv ? '<div class="box"><b>' + esc(cfg.inv.name) + '</b> 클럽 초대 · 캡틴 ' + LZ.nimE(cfg.inv.captainNick) + ' · 회원 ' + cfg.inv.members + '명<br><span class="muted">가입하면 이 클럽에 ' + (cfg.inv.auto ? '바로 들어가요' : '가입 신청이 돼요') + '</span></div>' : '') +
         (refNick ? '<div class="box"><b>' + esc(refNick) + '</b>님의 초대로 오셨어요' + (!(cfg && cfg.inv) && store.get('lz.noclub') !== '1' ? '<br><span class="muted">가입하면 ' + LZ.nimE(refNick) + ' 클럽에 가입 신청이 들어가요</span>' : '') + '</div>' : '') +
+        (store.get('lz.gift') ? '<div class="box gfb9"><b>수첩을 받으셨어요</b><br><span class="muted">가입하면 바로 담아요</span></div>' : '') +
         '<div class="jsteps9" id="jbar"></div>' +
-        (kon ? '<div class="jst9" data-s="1"><div class="t19">카카오로 본인 확인</div><p class="cap19">카카오 계정 하나로 한 분만 가입해요</p><div class="card kstep' + (JK.kt ? ' done' : '') + '">' +
-          (JK.kt ? '<p class="kok">' + LZ.ic('check') + ' 카카오 확인을 마쳤어요' + (JK.adm ? ' <span class="chip">관리자 카카오</span>' : '') + '</p>' : (kerr ? '<p class="err" id="kerr">' + esc(kerr) + '</p>' : '<p class="muted" style="margin:0 0 8px">카카오 화면에 다녀오면 이 화면으로 돌아와요. 이름 · 전화번호는 저장하지 않아요.</p>') + KBTN('joinKakao') + KNOTE) + '</div></div>' : '') +
-        '<div class="jst9" data-s="2" hidden><div class="t19">닉네임</div><p class="cap19">다른 회원님께 보이는 이름이에요 · 스크린 기계에 적는 닉네임과 같으면 좋아요</p><input type="text" id="jnick" class="reginp" placeholder="한글 · 영문 · 숫자 2~8자" maxlength="8" value="' + esc(JK.nick) + '" enterkeyhint="next"><p class="hint" id="jhint">7일에 한 번 바꿀 수 있어요</p>' +
+        (kon ? '<div class="jst9" data-s="1"><div class="t19">카카오로 본인 확인</div><p class="cap19">한 분이 한 번만 가입해요</p><div class="card kstep' + (JK.kt ? ' done' : '') + '">' +
+          (JK.kt ? '<p class="kok">' + LZ.ic('check') + ' 카카오 확인을 마쳤어요' + (JK.adm ? ' <span class="chip">관리자 카카오</span>' : '') + '</p>' : (kerr ? '<p class="err" id="kerr">' + esc(kerr) + '</p>' : '<ul class="jul9"><li>아래 노란 단추를 눌러요</li><li>카카오에서 [동의]하면 여기로 돌아와요</li><li>이름 · 전화번호는 저장하지 않아요</li></ul>') + KBTN('joinKakao') + KNOTE) + '</div></div>' : '') +
+        '<div class="jst9" data-s="2" hidden><div class="t19">닉네임</div><p class="cap19">스크린에서 쓰는 닉네임 그대로</p><input type="text" id="jnick" class="reginp" placeholder="한글 · 영문 · 숫자 2~8자" maxlength="8" value="' + esc(JK.nick) + '" enterkeyhint="next"><p class="hint" id="jhint">2~8자 · 나중에 바꿀 수 있어요</p>' +
           '<button type="button" class="btn" data-act="joinNext">다음 ›</button></div>' +
-        '<div class="jst9" data-s="3" hidden><div class="t19">비밀번호 4자리</div><p class="cap19">로그인할 때마다 써요' + (kon ? ' · 잊으면 카카오로 확인하고 새로 정해요' : '') + '</p>' + padHtml(4) +
-          '<label class="lb agl"><input type="checkbox" id="agree"><span class="muted">가입은 무료이고 한 분당 하나예요. 닉네임 · 기록은 클럽 회원님께 보일 수 있어요. 비밀번호는 암호화해서 저장돼요.</span></label>' +
+        '<div class="jst9" data-s="3" hidden><div class="t19">비밀번호 4자리</div><p class="cap19">로그인할 때 쓰는 숫자 4개' + (kon ? ' · 잊어도 카카오로 다시 정해요' : '') + '</p>' + padHtml(4) +
+          '<label class="lb agl"><input type="checkbox" id="agree"><span class="muted">동의해요: 무료 · 한 분당 하나 · 닉네임은 클럽 회원님께 보여요</span></label>' +
           '<button type="button" class="btn org" data-act="joinOk">가입 완료</button><button type="button" class="lnk" data-act="joinPrev">‹ 닉네임 고치기</button></div>' +
-        '<p class="hint">가입은 무료예요. 기록·라운드·시상식·클럽 가입이 바로 돼요. 필드에서는 파크골프·일반골프 스코어도 기록해요.</p></div>';
+        '<p class="hint">가입은 무료예요</p></div>';
       pin = '';
       JK.kon = kon; joinStep(kon && !JK.kt ? 1 : (JK.st === 3 ? 3 : 2));
       var n = $('#jnick'), chk = null;
@@ -246,7 +248,7 @@
   function joinStep(st) {
     JK.st = st; var N = JK.kon ? 3 : 2, k = JK.kon ? st : st - 1;
     $$('.jst9').forEach(function (x) { x.hidden = +x.dataset.s !== st; });
-    var b = $('#jbar'); if (b) b.innerHTML = '<div class="bar" role="progressbar" aria-valuemin="1" aria-valuemax="' + N + '" aria-valuenow="' + k + '" aria-label="가입 ' + N + '단계 중 ' + k + '단계"><i style="width:' + Math.round(k / N * 100) + '%"></i></div><span>' + k + ' / ' + N + '</span>';
+    var b = $('#jbar'); if (b) b.innerHTML = '<div class="bar" role="progressbar" aria-valuemin="1" aria-valuemax="' + N + '" aria-valuenow="' + k + '" aria-label="가입 ' + N + '단계 중 ' + k + '단계"><i style="width:' + Math.round(k / N * 100) + '%"></i></div><span>' + k + ' / ' + N + '</span><div class="jlb9">' + (JK.kon ? ['카카오 확인', '닉네임', '비밀번호'] : ['닉네임', '비밀번호']).map(function (t, i) { return '<b class="' + (i + 1 === k ? 'on' : i + 1 < k ? 'ok' : '') + '">' + (i + 1 < k ? '✓ ' : (i + 1) + ' ') + t + '</b>'; }).join('<i>›</i>') + '</div>';
     if (st === 2) setTimeout(function () { var n = $('#jnick'); if (n && !n.value) n.focus(); }, 60);
     LZ.sto(0);
   }

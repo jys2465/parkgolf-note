@@ -45,6 +45,7 @@
 
         '</div><div class="list">' + grow('lock', '계정 · 안전', '프로필 사진 · 닉네임 · 비밀번호' + (adm ? '' : ' · 카카오 확인'), 'data-go="meAcct"') +
           grow('help', '도움말 · 문의', '파크골프 첫걸음 · 사용 안내 · 공지' + (m.qnaOn ? ' · 문의' : ''), 'data-go="helpHub"') +
+          grow('book', '내 수첩 내보내기', '내 코스 전체를 파일 하나로 저장', 'data-act="bookExport"') +
           grow('gear', '설정', '화면 밝기 · 글씨 · 소리 · 알림', 'data-go="settings"') +
           '</div>' +
         (adm ? '' : '<button type="button" class="btn g inv9" data-act="inviteKakao">친구 초대</button><p class="fn9" style="text-align:center">초대 링크로 클럽에 바로 들어와요</p>') + '</div>';
@@ -238,7 +239,7 @@
         (u.kind === 'admin' ? '' : grow('kakao', '카카오 본인 확인', u.kid ? '확인했어요 · 비밀번호를 잊으면 카카오로 찾아요' : '아직 안 했어요 · 눌러서 확인하기', u.kid ? 'data-act="kidInfo"' : 'data-go="kakaoAsk"')) +
         (u.kind === 'admin' || !u.kid ? '' : grow('unlock', '카카오 연결 풀기', u.kunNext ? LZ.fmtDate(u.kunNext) + '부터 할 수 있어요' : '다른 카카오로 잘못 연결했을 때 · ' + (u.kunDays || 30) + '일에 한 번', 'data-act="kunSelf"')) +   /* v7.1.0 §14 */
         '</div>' +
-        '<p class="hint" style="margin:8px 0 0">' + LZ.ic('lock') + ' 내 기록 공개는 <b>코스마다</b> 정해요 · 스크린 › 내 수첩의 [공개] · [비공개] 단추</p></div>';
+        '</div>';
       var br = $('#bioRow'); if (br && LZ.bio) LZ.bio.avail().then(function (ok) {
         if (!$('#bioRow')) return; var B = LZ.bio, sv = B.saved(), on = !!(sv && sv.uid === u.uid), lb = B.label();
         br.outerHTML = ok ? '<div class="li tgl bio9r"><span class="t"><b>' + lb + ' 로그인</b><span class="su">' + (on ? '이 휴대폰은 ' + lb + '로 들어와요' : '켜면 비밀번호 없이 ' + lb + '로 들어와요') + '</span></span>' + LZ.sw(on, on ? 'bioOff' : 'bioOn') + '</div>'

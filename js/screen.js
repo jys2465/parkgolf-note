@@ -15,14 +15,15 @@
 
   /* ═════════ 내 수첩 코스 목록(#23) ═════════ */
   var FLT = [['all', '전체'], ['done', '완료'], ['ing', '기록 중'], ['no', '안 함']];
-  var SORTS = [['new', '최근 등록순'], ['old', '오래된 순'], ['name', '이름 가나다순'], ['namez', '이름 역순'], ['diff', '어려운 순'], ['easy', '쉬운 순'], ['len', '전장 긴 순'], ['lens', '전장 짧은 순'], ['p5', '파5 긴 순']];   // v7.0.5 역순(같은 줄 짝: 위↔아래)
+  var SORTS = [['name', '이름'], ['len', '거리'], ['p5', '파5'], ['rec', '기록'], ['new', '최근']];   // v9.19 두 글자 · 누를 때마다 차례가 뒤집혀요
+  var SEL = null, LPX = 0;   // 여러 코스 고르기
+  var CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+  function cho9(t) { var o = ''; t = String(t || ''); for (var i = 0; i < t.length; i++) { var c = t.charCodeAt(i); if (c >= 0xAC00 && c <= 0xD7A3) o += CHO.charAt(Math.floor((c - 0xAC00) / 588)); else if (t.charAt(i) !== ' ') o += t.charAt(i).toLowerCase(); } return o; }
   var SORT_REV = { new: 'old', old: 'new', name: 'namez', namez: 'name', diff: 'easy', easy: 'diff' };
-  function sortFn(sort) {
+  function sortFn(sort, dir) {
     return function (a, b) {
-      if (sort === 'name') return a.name.localeCompare(b.name, 'ko'); if (sort === 'namez') return b.name.localeCompare(a.name, 'ko');
-      if (sort === 'len') return lenOf(b).t - lenOf(a).t; if (sort === 'lens') return (lenOf(a).t || 1e9) - (lenOf(b).t || 1e9); if (sort === 'p5') return lenOf(b).p5 - lenOf(a).p5;
-      if (sort === 'diff') return (b.stars - a.stars) || (b.created - a.created); if (sort === 'easy') return (a.stars - b.stars) || (b.created - a.created);
-      return sort === 'old' ? a.created - b.created : b.created - a.created;
+      var v = sort === 'name' ? a.name.localeCompare(b.name, 'ko') : sort === 'len' ? lenOf(a).t - lenOf(b).t : sort === 'p5' ? lenOf(a).p5 - lenOf(b).p5 : sort === 'rec' ? a.mine - b.mine : (a.mineAt || a.created || 0) - (b.mineAt || b.created || 0);
+      return v * dir || a.name.localeCompare(b.name, 'ko');
     };
   }
   /** 숫자로 찾기: 전장 · 전반 · 후반 · 파5 최장 거리 가운데 하나와 5m 안쪽이거나 앞자리가 같으면 */
@@ -47,24 +48,26 @@
       var r = await LZ.api('courses', {}); if (!alive()) return; LZ.cacheSet('courses2', r); paint(r);
       function paint(r) {
         CL = r; S.unit = r.unit || S.unit;
-        var flt = store.get('lz.cflt') || 'all', sort = store.get('lz.csort') || 'new', q = store.get('lz.cq') || '';
-        if (!SORTS.some(function (x) { return x[0] === sort; })) sort = 'new';
+        var flt = store.get('lz.cflt') || 'all', sort = store.get('lz.csort') || 'name', q = store.get('lz.cq') || '';
+        if (!SORTS.some(function (x) { return x[0] === sort; })) sort = 'name';
         if (!FLT.some(function (x) { return x[0] === flt; })) flt = 'all';
         var all = r.courses.filter(function (c) { return (c.my === undefined || c.my) && c.id !== LZ.delPend; }).map(function (c) { c.n = c.n || nOf(c); if (c.pub === undefined) c.pub = 1; return c; });   // v9 내 수첩 = 내가 등록 · 가져옴 · 기록한 코스
         var list = all.filter(function (c) { return flt === 'all' || cStat(c) === flt; });
-        var sf = sortFn(sort); list.sort(function (a, b) { return ((b.pin ? 1 : 0) - (a.pin ? 1 : 0)) || sf(a, b); });   // 9.15 고정한 코스가 맨 위
+        var dir = store.get('lz.cdir') === '-1' ? -1 : 1; list.sort(sortFn(sort, dir)); if (SEL) Object.keys(SEL).forEach(function (k) { if (!all.some(function (c) { return c.id === k; })) delete SEL[k]; });
         var sortName = SORTS.filter(function (x) { return x[0] === sort; })[0][1], fName = FLT.filter(function (x) { return x[0] === flt; })[0][1];
         /* v9 설계안: 큰 제목 · 코스 찾기 칸 · [＋ 새 코스 등록] [정렬] · 한 묶음 목록(진행 고리 · 이름 · 상태 · 자물쇠) */
-        root.innerHTML = LZ.hdr('내 수첩', { btns: '<button type="button" class="tb" data-go="cImport" aria-label="코스 가져오기" title="코스 가져오기">' + LZ.ic('book') + '</button>' }) + '<div id="syncbar" class="sync wait" hidden></div><div class="wrap clist v9list">' + (LZ.admNote ? LZ.admNote('홀 기록(내 수첩)·클럽 가입·라운드 기록') : '') +
-          '<div class="big2"><button type="button" class="bb9' + (r.canReg ? '' : ' off') + '" ' + (r.canReg ? 'data-go="scan"' : 'data-act="cNoReg"') + '>' + LZ.ic('cam') + '<b>사진으로 등록</b><small>수첩을 비추면 표로 옮겨요</small></button><button type="button" class="bb9 g' + (r.canReg ? '' : ' off') + '" ' + (r.canReg ? 'data-go="reg"' : 'data-act="cNoReg"') + '>' + LZ.ic('edit') + '<b>직접 등록</b><small>구장 이름부터 적어요</small></button></div>' +
-          '<button type="button" class="cimp9" data-go="cImport">' + LZ.ic('book') + '<span><b>코스 가져오기</b><small>다른 회원님이 등록한 코스를 내 수첩에 담아요</small></span>' + LZ.ic('chev') + '</button>' +
-          '<button type="button" class="cimp9 gfrow9" data-go="gifts">' + LZ.ic('down') + '<span><b>받은 수첩' + (S.me && S.me.gift ? ' <em class="gfn9">' + S.me.gift + '</em>' : '') + '</b><small>회원님이 보내 준 수첩 · 코스 요청 · 보낸 것</small></span>' + LZ.ic('chev') + '</button>' +
-          '<div class="flt9" role="tablist">' + FLT.map(function (x) { var cn = x[0] === 'all' ? all.length : all.filter(function (c) { return cStat(c) === x[0]; }).length; return '<button type="button" role="tab" aria-selected="' + (flt === x[0]) + '" class="' + (flt === x[0] ? 'on' : '') + '" data-act="cFltSet" data-v="' + x[0] + '">' + x[1] + ' <b>' + cn + '</b></button>'; }).join('') + '</div>' +
-          '<div class="lbar sb9"><label class="srch9">' + LZ.ic('search') + '<input type="search" id="cq" value="' + esc(q) + '" placeholder="구장 이름 · 전장 거리" aria-label="코스 이름이나 전장 거리로 찾기"></label><button type="button" class="pill9" data-act="cSort" aria-label="정렬 · 지금 ' + sortName + '"><span>정렬</span>' + LZ.ic('down') + '</button></div>' +
-          (list.length ? '<div class="grp9">' + list.map(cRow).join('') + '</div>' : '<div class="empty">' + (all.length ? '고른 조건에 맞는 코스가 없어요.' : '아직 내 수첩에 코스가 없어요. 새로 등록하거나 다른 회원님이 등록한 코스를 가져와 보세요.') + '</div>') +
-          '<p class="fn9">' + sortName + (flt !== 'all' ? ' · ' + fName + '만' : '') + ' · [공개] [비공개] 단추를 누르면 바뀌어요</p></div>';
+        var nsel = SEL ? Object.keys(SEL).length : 0, gn = S.me && S.me.gift ? S.me.gift : 0;
+        root.innerHTML = LZ.hdr('내 수첩', { btns: '<button type="button" class="tb selb9' + (SEL ? ' on' : '') + '" data-act="cSelOn" aria-pressed="' + !!SEL + '"><span class="gat9">' + (SEL ? '끝' : '선택') + '</span></button>' }) + '<div id="syncbar" class="sync wait" hidden></div><div class="wrap clist v9list">' + (LZ.admNote ? LZ.admNote('홀 기록(내 수첩)·클럽 가입·라운드 기록') : '') +
+          '<div class="stk9"><div class="flt9" role="tablist">' + FLT.map(function (x) { var cn = x[0] === 'all' ? all.length : all.filter(function (c) { return cStat(c) === x[0]; }).length; return '<button type="button" role="tab" aria-selected="' + (flt === x[0]) + '" class="' + (flt === x[0] ? 'on' : '') + '" data-act="cFltSet" data-v="' + x[0] + '">' + x[1] + ' <b>' + cn + '</b></button>'; }).join('') + '</div>' +
+          '<label class="srch9">' + LZ.ic('search') + '<input type="search" id="cq" value="' + esc(q) + '" placeholder="코스 이름 찾기 · 초성도 돼요(ㅇㅅ)" aria-label="코스 이름이나 전장 거리로 찾기"></label>' +
+          '<div class="srt9" role="group" aria-label="정렬">' + SORTS.map(function (x) { var on = sort === x[0]; return '<button type="button" class="' + (on ? 'on' : '') + '" data-act="cSortSet" data-v="' + x[0] + '" aria-pressed="' + on + '">' + x[1] + (on ? (dir > 0 ? ' ↑' : ' ↓') : '') + '</button>'; }).join('') + '</div></div>' +
+          (SEL ? '' : '<div class="big2"><button type="button" class="bb9' + (r.canReg ? '' : ' off') + '" ' + (r.canReg ? 'data-go="scan"' : 'data-act="cNoReg"') + '>' + LZ.ic('cam') + '<b>사진으로 등록</b><small>수첩을 찍어 표로</small></button><button type="button" class="bb9 g' + (r.canReg ? '' : ' off') + '" ' + (r.canReg ? 'data-go="reg"' : 'data-act="cNoReg"') + '>' + LZ.ic('edit') + '<b>직접 등록</b><small>이름부터 적기</small></button></div>' +
+            '') +
+          (list.length ? '<div class="grp9">' + list.map(cRow).join('') + '</div>' : '<div class="empty">' + (all.length ? '고른 조건에 맞는 코스가 없어요.' : '아직 내 수첩에 코스가 없어요.<br>위 단추로 첫 코스를 등록해 보세요.') + '</div>') +
+          '</div>' + (SEL ? '<div class="v9foot sel9"><button type="button" class="btn" data-act="cSelSend"' + (nsel ? '' : ' disabled') + '>수첩 보내기' + (nsel ? ' ' + nsel : '') + '</button><button type="button" class="btn g" data-act="cSelImg"' + (nsel ? '' : ' disabled') + '>그림 보내기' + (nsel ? ' ' + nsel : '') + '</button><button type="button" class="sm9" data-act="cSelAll">모두</button></div>' : '');
         LZ.paintSync();
-        var cq = $('#cq'), filt = function () { var v = cq.value.toLowerCase().replace(/\s+/g, ''); store.set('lz.cq', cq.value); $$('.crow9', root).forEach(function (b) { b.hidden = !!v && b.dataset.nm.indexOf(v) < 0 && !lenHit(v, b.dataset.len); }); };
+        var cq = $('#cq'), filt = function () { var v = cq.value.toLowerCase().replace(/\s+/g, ''); store.set('lz.cq', cq.value); var ch = /^[ㄱ-ㅎ]+$/.test(v); $$('.crow9', root).forEach(function (b) { b.hidden = !!v && (ch ? (b.dataset.cho || '').indexOf(v) < 0 : b.dataset.nm.indexOf(v) < 0 && !lenHit(v, b.dataset.len)); }); };
+        if (!root._lp19) { root._lp19 = 1; var lp = 0, off = function () { clearTimeout(lp); }; root.addEventListener('pointerdown', function (e) { var b = e.target.closest ? e.target.closest('.crow9.r19 .l') : null; off(); if (!b || SEL || LZ.cur().name !== 'courses') return; lp = setTimeout(function () { SEL = {}; SEL[b.dataset.v] = 1; LPX = Date.now(); LZ.redraw(); LZ.toast('여러 코스를 골라 한 번에 보내요', 2500); }, 600); }); ['pointerup', 'pointercancel', 'pointermove'].forEach(function (k) { root.addEventListener(k, off); }); root.addEventListener('scroll', off, true); }
         if (cq) { cq.addEventListener('input', filt); if (q) filt(); }
       }
     }
@@ -76,13 +79,42 @@
     if (st === 'done') return '<span class="ring done" aria-label="기록 완료">' + LZ.ic('check') + '</span>';
     return '<span class="ring" aria-label="' + c.mine + '/' + c.n + '홀"><svg viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="12" class="rb"/>' + (p > 0 ? '<circle cx="15" cy="15" r="12" class="rf" stroke-dasharray="' + (C * p).toFixed(1) + ' ' + C.toFixed(1) + '" transform="rotate(-90 15 15)"/>' : '') + '</svg>' + (c.mine ? '<b>' + c.mine + '</b>' : '') + '</span>';
   }
+  function hbar9(t, n, m) { return '<span class="hb9' + (n >= 9 ? ' full' : '') + '"><span class="hl9"><b>' + t + ' ' + n + '/9</b>' + (m ? '<em>' + Number(m).toLocaleString('ko-KR') + 'm</em>' : '') + '</span><i><u style="width:' + Math.round(Math.min(9, n) / 9 * 100) + '%"></u></i></span>'; }
   function cRow(c) {
-    var st = cStat(c), sub = c.n + '홀 · ' + (st === 'done' ? '기록 완료' : st === 'ing' ? c.mine + '홀 기록' : '미기록') + (c.filledH !== undefined && c.filledH < 18 && c.n === 18 ? ' · 파·거리 ' + c.filledH + '/18' : '');
-    var L9 = lenOf(c), lt = lenTxt(c);
-    return '<div class="crow9" data-nm="' + esc(String(c.name).toLowerCase().replace(/\s+/g, '')) + '" data-len="' + [L9.t, L9.f, L9.b, L9.p5].join(' ') + '">' + ring(c) +
-      '<button type="button" class="l" data-act="openC" data-v="' + esc(c.id) + '"><b class="v9one">' + (c.pin ? '<span class="pin9" aria-label="맨 위에 고정">★</span>' : '') + esc(c.name) + '</b><small>' + sub + '</small>' + (SIMPLE ? '' : '<small class="meta9"><span class="st9" aria-label="난이도 ' + c.stars + '">' + LZ.stars(c.stars) + '</span>' + (SIMPLE ? '' : (c.mode ? ' · ' + LZ.MODE[c.mode.g] + ' · ' + LZ.HL[c.mode.h] : '')) + ' · 등록 ' + esc(c.reg || '–') + (SIMPLE ? '' : ' · ' + LZ.fmtDate(c.created)) + '</small>') + (lt ? '<small class="len9">' + lt + '</small>' : '') + '</button>' +
-      '<button type="button" class="lk' + (c.pub ? '' : ' off') + '" data-act="cPub" data-v="' + esc(c.id) + '" aria-label="' + (c.pub ? '공개 중 · 누르면 비공개' : '비공개 · 누르면 공개') + '">' + LZ.ic(c.pub ? 'unlock' : 'lock') + '<small>' + (c.pub ? '공개' : '비공개') + '</small></button></div>';
+    var L9 = lenOf(c), on = SEL && SEL[c.id], f = c.mf !== undefined ? c.mf : Math.min(9, c.mine), b = c.mb !== undefined ? c.mb : Math.max(0, c.mine - 9);
+    return '<div class="crow9 r19' + (on ? ' on' : '') + '" data-nm="' + esc(String(c.name).toLowerCase().replace(/\s+/g, '')) + '" data-cho="' + esc(cho9(c.name)) + '" data-len="' + [L9.t, L9.f, L9.b, L9.p5].join(' ') + '">' +
+      (SEL ? '<button type="button" class="ckb9' + (on ? ' on' : '') + '" data-act="cSelTg" data-v="' + esc(c.id) + '" aria-pressed="' + !!on + '" aria-label="' + esc(c.name) + ' 고르기"></button>' : '') +
+      '<button type="button" class="l" data-act="' + (SEL ? 'cSelTg' : 'openC') + '" data-v="' + esc(c.id) + '"><b class="v9one">' + esc(c.name) + '</b><span class="hbw9">' + hbar9('전반', f, L9.f) + (c.n === 18 ? hbar9('후반', b, L9.b) : '') + '</span></button>' +
+      (SEL ? '' : '<button type="button" class="dots9" data-act="cRowMenu" data-v=\'' + esc(JSON.stringify({ id: c.id, name: c.name })) + '\' aria-label="' + esc(c.name) + ' 더보기">' + LZ.ic('more') + '</button>') + '</div>';
   }
+  /* v9.19 여러 코스 고르기 · 줄의 ⋯ */
+  LZ.act.cSelOn = function () { SEL = SEL ? null : {}; LZ.redraw(); };
+  LZ.act.cSelTg = function (el, id) { if (!SEL || Date.now() - LPX < 700) return; if (SEL[id]) delete SEL[id]; else SEL[id] = 1; LZ.redraw(); };
+  LZ.act.cSelAll = function () { if (!SEL || !CL) return; var ids = CL.courses.filter(function (c) { return c.my === undefined || c.my; }).map(function (c) { return c.id; }), all = ids.length && ids.every(function (i) { return SEL[i]; }); SEL = {}; if (!all) ids.forEach(function (i) { SEL[i] = 1; }); LZ.redraw(); };
+  LZ.act.cSelSend = function () { var ids = Object.keys(SEL || {}); if (!ids.length) return; SEL = null; LZ.go('giftSend', { ids: ids, name: '코스 ' + ids.length + '개' }); };
+  LZ.act.cSelImg = function () { var ids = Object.keys(SEL || {}); if (ids.length) imgSend(ids); };
+  LZ.act.cRowMenu = function (el, v) {
+    var o = typeof v === 'string' ? JSON.parse(v) : v, p = esc(JSON.stringify(o));
+    LZ.sheet('<h2>' + esc(o.name) + '</h2>' +
+      '<button type="button" class="opt" data-act="cRowGo" data-v=\'' + esc(JSON.stringify({ k: 'edit', id: o.id })) + '\'><b>코스 정보 고치기</b><span>이름 · 파 · 거리</span></button>' +
+      '<button type="button" class="opt" data-act="cRowGo" data-v=\'' + esc(JSON.stringify({ k: 'send', id: o.id, name: o.name })) + '\'><b>수첩 보내기</b><span>클럽 · 회원에게</span></button>' +
+      '<button type="button" class="opt" data-act="cRowGo" data-v=\'' + esc(JSON.stringify({ k: 'img', id: o.id })) + '\'><b>그림 보내기</b><span>카카오톡 · 문자로 사진 한 장</span></button>' +
+      '<button type="button" class="opt red" data-act="cDrop" data-v=\'' + p + '\'><b>코스 지우기</b><span>내 기록까지 지워요</span></button>');
+  };
+  LZ.act.cRowGo = function (el, v) { var o = typeof v === 'string' ? JSON.parse(v) : v; LZ.closeSheet(); if (o.k === 'edit') LZ.go('courseEdit', { id: o.id }); else if (o.k === 'send') LZ.go('giftSend', { id: o.id, name: o.name }); else imgSend([o.id]); };
+  /** 코스 여럿의 수첩 그림을 한 번에(그림만 · 글은 안 붙여요) */
+  async function imgSend(ids) {
+    var files = [], k = 0;
+    try {
+      for (k = 0; k < ids.length && k < 10; k++) { LZ.busy(true, '그림 만드는 중 ' + (k + 1) + ' / ' + Math.min(10, ids.length)); var d = await LZ.api('course', { id: ids[k] }); var blob = await tableImage(d); if (blob) files.push(new File([blob], 'note-' + ids[k] + '.png', { type: 'image/png' })); }
+    } catch (e) { LZ.busy(false); LZ.toast(LZ.errText(e), 4500); return; }
+    LZ.busy(false); if (!files.length) { LZ.toast('그림을 만들지 못했어요', 3500); return; }
+    if (ids.length > 10) LZ.toast('그림은 한 번에 10장까지 보내요', 3500);
+    try { if (navigator.canShare && navigator.canShare({ files: files })) { await navigator.share({ files: files }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+    files.forEach(function (f) { var u = URL.createObjectURL(f), a = document.createElement('a'); a.href = u; a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 5000); });
+    LZ.toast('수첩 그림 ' + files.length + '장을 내려받았어요', 4000);
+  }
+  LZ.imgSend = imgSend;
   /* 정렬 창: 보기(전체 · 완료 · 기록 중 · 안 함) + 정렬 하나로 */
   LZ.act.cSort = function () {
     var cur = store.get('lz.csort') || 'new', flt = store.get('lz.cflt') || 'all';
@@ -102,7 +134,7 @@
     var at = $('.csort2'); at.parentNode.insertBefore(w, at.nextSibling);
     var cq = $('#cq'); cq.addEventListener('input', function () { var v = cq.value.toLowerCase(); store.set('lz.cq', cq.value); $$('.ccard').forEach(function (b) { b.hidden = !!v && b.querySelector('.ct b').textContent.toLowerCase().indexOf(v) < 0; }); }); cq.focus();
   };
-  LZ.act.cSortSet = function (el, v) { store.set('lz.csort', v); LZ.closeSheet(); LZ.redraw(); };
+  LZ.act.cSortSet = function (el, v) { var cur = store.get('lz.csort') || 'name'; if (cur === v) store.set('lz.cdir', store.get('lz.cdir') === '-1' ? '1' : '-1'); else { store.set('lz.csort', v); store.set('lz.cdir', v === 'name' ? '1' : '-1'); } LZ.closeSheet(); LZ.redraw(); };
   /* 코스마다 자물쇠: 공개 ↔ 비공개 */
   async function setPub(cid, pub) {
     var r = await LZ.api('coursePub', { id: cid, pub: pub ? 1 : 0 });
@@ -114,6 +146,7 @@
   LZ.act.cPub = async function (el, cid) { var c = CL && CL.courses.filter(function (x) { return x.id === cid; })[0]; await setPub(cid, !(c ? c.pub : 1)); if (CL) LZ.cacheSet('courses2', CL); LZ.redraw(); };
 
   /* ═════════ v8 공통: 끊어가기·주의(코스에 하나) · 한 격자 줄 ═════════ */
+  var OFF9 = 0, OFFC = '';   // v9.19 플레이: 오늘 전체 높게 · 낮게 보기(보기만 · 적은 값은 그대로)
   var SIMPLE = true;   // v9.8 코스 전체 · 홀별 특이사항만 남기고 끊어치기 · 주의하기 · 막대 그림은 쉬어요
   function layAt(c, i) { if (SIMPLE) return 0; var L = +((c.lay || [])[i]) || 0, hm = +(c.holes[i] && c.holes[i][1]) || 0; return L > 0 && L < hm ? L : 0; }
   /** v9 두 번째 끊는 거리(세 번에 나눠 칠 때만) */
@@ -265,8 +298,8 @@
       '<div class="cbtn9"><button type="button" class="btn" data-act="hPlay" data-v="' + start + '">' + (start > 0 ? '이어서 플레이 · ' + (start > 8 ? '후반 ' + (start - 8) : start + 1) + '홀' : '플레이 시작') + '</button>' + (n === 18 ? '<button type="button" class="btn g" data-act="hPlay" data-v="9">후반부터</button>' : '') + '</div>' +
       (n === 18 ? '<div class="seg sgw nine9" role="group" aria-label="9홀 고르기">' + [['f', nn[0], '전반'], ['b', nn[1], '후반']].map(function (x) { return '<button type="button" class="' + (half === x[0] ? 'on' : '') + '" data-act="hHalf" data-v="' + x[0] + '" aria-pressed="' + (half === x[0]) + '">' + esc(x[1]) + (x[1] !== x[2] ? ' <small>' + x[2] + '</small>' : '') + '</button>'; }).join('') + '</div>' : '') +
       '<table class="nt9"><thead><tr><th>홀</th><th>파</th><th class="l">방향 · 특이사항</th><th>볼스피드</th></tr></thead><tbody>' + A + '</tbody></table>' +
-      '<div class="shr9w"><button type="button" class="btn shr9" data-go="giftSend" data-p=\'' + esc(JSON.stringify({ id: c.id, name: c.name })) + '\'>' + LZ.ic('up') + '수첩 보내기</button><button type="button" class="btn g shr9" data-act="cShare">' + LZ.ic('chat') + '그림으로 보내기</button></div>' +
-      '<p class="fn9">줄을 누르면 그 홀을 고쳐요 · ' + n + '홀 가운데 ' + filled + '홀 적음' + (d.pub ? '' : ' · 비공개') + (d.from ? ' · <span class="gfrom9">' + esc(d.from) + '님에게 받음</span>' : '') + '</p>' + (lenTxt(c, 1) ? '<p class="fn9 len9">' + lenTxt(c, 1) + '</p>' : '') +
+      '<button type="button" class="btn shr9 shr1" data-act="cShareSheet">' + LZ.ic('up') + '공유하기</button>' +
+      '<p class="fn9">줄을 누르면 그 홀을 고쳐요 · ' + n + '홀 가운데 ' + filled + '홀 적음' + (d.from ? ' · <span class="gfrom9">' + esc(d.from) + '님에게 받음</span>' : '') + '</p>' + (lenTxt(c, 1) ? '<p class="fn9 len9">' + lenTxt(c, 1) + '</p>' : '') +
       (d.nine && d.nine.length ? '<p class="fn9 nz9">' + d.nine.map(function (x) { return '<b>' + esc(x.L) + ' 코스</b>는 ' + x.names.map(function (nm) { return '“' + esc(nm) + '”'; }).join(' · ') + '와 같이 써요'; }).join('<br>') + '<br>한쪽에서 고치면 같은 9홀이 함께 바뀌어요</p>' : '') +
       (mode !== 'off' ? '<p class="fn9">' + esc(cmpName) + ' 기록도 ' + LZ.modeTxt(v) + LZ.ro(LZ.HL[v.h]) + ' 바꿔 보여요. 기록 칸 아래 글을 누르면 그 홀에 가져와요.' + (mode === 'avg' ? ' 평균은 공개한 회원 3명부터 보여요.' : '') + '</p>' : '') +
       '</div>';
@@ -350,11 +383,11 @@
   LZ.act.cMore = function () {
     var c = CUR.d.course;
     var pinned = !!(CL && CL.courses && CL.courses.some(function (x) { return x.id === c.id && x.pin; }));
-    var v0 = viewOf(CUR.d); LZ.sheet('<h2>' + esc(c.name) + '</h2>' + '<button type="button" class="opt" data-act="cPin" data-v="' + (pinned ? '0' : '1') + '"><b>' + (pinned ? '★ 맨 위 고정 풀기' : '☆ 내 수첩 맨 위에 고정') + '</b><span>자주 가는 코스를 목록 맨 위에 둬요</span></button><button type="button" class="opt" data-act="cShare"><b>수첩 표를 그림으로 보내기</b><span>카카오톡 등으로 보내거나 사진으로 저장</span></button>' + '<button type="button" class="opt" data-act="hHl"><b>게임 모드 · 센서 탄도</b><span>지금 ' + LZ.MODE[v0.g] + ' · ' + LZ.HL[v0.h] + ' · 스크린 설정과 같게</span></button>' +
-      (c.canEdit ? '<button type="button" class="opt" data-act="cInfoEdit"><b>코스 정보 고치기</b><span>이름 · 난이도 · 홀별 파·거리 · 기록 기준</span></button>' : '') +
-      '<button type="button" class="opt" data-act="hPubSheet"><b>공개 · 비공개</b><span>지금 ' + (CUR.d.pub ? '공개' : '비공개') + '</span></button>' +
-      '<button type="button" class="opt" data-act="cHide"><b>내 수첩에서 빼기</b><span>기록은 남아요 · 다시 가져오면 돌아와요</span></button>' +
-      '<button type="button" class="opt red" data-act="cDrop" data-v=\'' + esc(JSON.stringify({ id: c.id, name: c.name })) + '\'><b>내 수첩에서 지우기</b><span>이 코스에 적은 내 기록까지 지워요 · 되돌릴 수 없어요</span></button>' +
+    LZ.sheet('<h2>' + esc(c.name) + '</h2>' +
+      '<button type="button" class="opt" data-act="cRowGo" data-v=\'' + esc(JSON.stringify({ k: 'send', id: c.id, name: c.name })) + '\'><b>수첩 보내기</b><span>클럽 · 회원에게</span></button>' +
+      '<button type="button" class="opt" data-act="cShare"><b>그림 보내기</b><span>카카오톡 · 문자로 사진 한 장</span></button>' +
+      (c.canEdit ? '<button type="button" class="opt" data-act="cInfoEdit"><b>코스 정보 고치기</b><span>이름 · 파 · 거리</span></button>' : '') +
+      '<button type="button" class="opt red" data-act="cDrop" data-v=\'' + esc(JSON.stringify({ id: c.id, name: c.name })) + '\'><b>코스 지우기</b><span>내 기록까지 지워요</span></button>' +
       (S.user.kind === 'admin' ? '<button type="button" class="opt" data-act="cMerge"><b>다른 코스와 합치기</b><span>같은 코스가 두 번 등록됐을 때 · 기록 · 파 · 거리를 옮기고 하나를 지워요</span></button>' : '') +
       (c.mineReg || S.user.kind === 'admin' ? '<button type="button" class="opt dng" data-act="cDel"><b>코스 지우기</b><span>' + (S.user.kind === 'admin' ? '관리자 · 모든 회원님의 이 코스 기록도 지워져요' : '내가 등록한 코스 · 다른 회원님이 쓰고 있으면 관리자에게 요청해요') + '</span></button>' : ''));
   };
@@ -395,7 +428,7 @@
   };
   /** 9.15 수첩 표를 그림 한 장으로: 코스 이름 · 코스 전체 특이사항 · 9홀 표 둘(홀 · 파 · 방향과 특이사항 · 볼스피드) */
   async function tableImage(d) {
-    var c = d.course, v = viewOf(d), n = nOf(c), nn = nineNames(c), W = 1080, P = 48, F = '"Noto Sans KR", sans-serif', rowsOf = function (a, b) { var o = []; for (var i = a; i < b; i++) { var r = d.mine[i], h = c.holes[i] || [0, 0], ls = noteLines(r.o); o.push({ h: i > 8 ? i - 8 : i + 1, par: +h[0] || 0, dir: r.r ? LZ.refTxt(r) + ' ' + LZ.lrPlain(r) : '', notes: ls, sp: r.r ? LZ.bsTxt(LZ.conv(r.p, r.g, r.h, v.g, v.h)) : '' }); } return o; };
+    var c = d.course, v = viewOf(d), n = nOf(c), nn = nineNames(c), W = 1080, P = 48, F = '"Noto Sans KR", sans-serif', rowsOf = function (a, b) { var o = []; for (var i = a; i < b; i++) { var r = d.mine[i], h = c.holes[i] || [0, 0], ls = noteLines(r.o); o.push({ h: i > 8 ? i - 8 : i + 1, m: +h[1] || 0, par: +h[0] || 0, dir: r.r ? LZ.refTxt(r) + ' ' + LZ.lrPlain(r) : '', notes: ls, sp: r.r ? LZ.bsTxt(LZ.conv(r.p, r.g, r.h, v.g, v.h)) : '' }); } return o; };
     var secs = [{ t: n === 18 ? nn[0] + (nn[0] === '전반' ? '' : ' · 전반') : '1~9홀', rows: rowsOf(0, Math.min(9, n)) }]; if (n === 18) secs.push({ t: nn[1] + (nn[1] === '후반' ? '' : ' · 후반'), rows: rowsOf(9, 18) });
     try { await document.fonts.load('700 40px "Noto Sans KR"'); } catch (e) { /* 기본 글꼴 */ }
     var rh = function (r) { return Math.max(76, 30 + (r.dir ? 44 : 0) + r.notes.length * 38); }, H = 190 + (d.cnote ? 90 : 0) + 70 + 190;
@@ -404,23 +437,24 @@
     var cv = document.createElement('canvas'); cv.width = W; cv.height = H; var g = cv.getContext('2d');
     g.fillStyle = '#F2F3F1'; g.fillRect(0, 0, W, H); g.fillStyle = '#0F766E'; g.fillRect(0, 0, W, 150);
     g.fillStyle = '#fff'; g.font = '700 54px ' + F; g.textBaseline = 'middle'; var nm = c.name; while (g.measureText(nm).width > W - 2 * P && nm.length > 4) nm = nm.slice(0, -1); g.fillText(nm, P, 66);
-    g.font = '500 28px ' + F; g.fillStyle = 'rgba(255,255,255,.9)'; g.fillText(LZ.nimE ? S.user.nick + '의 공략수첩' : '공략수첩', P, 118);
+    g.font = '500 28px ' + F; g.fillStyle = 'rgba(255,255,255,.9)'; var tot = 0; secs.forEach(function (x) { x.rows.forEach(function (r) { tot += r.m || 0; }); }); g.fillText((LZ.nimE ? S.user.nick + '의 공략수첩' : '공략수첩') + (tot ? ' · 전체 ' + Math.round(tot).toLocaleString('ko-KR') + 'm' : ''), P, 118);
     var y = 180;
-    if (d.cnote) { g.fillStyle = '#FFF1C9'; g.beginPath(); g.roundRect ? g.roundRect(P, y, W - 2 * P, 70, 18) : g.rect(P, y, W - 2 * P, 70); g.fill(); g.fillStyle = '#8A6400'; g.font = '700 26px ' + F; g.fillText('코스 전체', P + 24, y + 36); g.fillStyle = '#3D2C00'; g.font = '700 32px ' + F; var cn = d.cnote; while (g.measureText(cn).width > W - 2 * P - 190 && cn.length > 4) cn = cn.slice(0, -1); g.fillText(cn, P + 160, y + 36); y += 90; }
-    var X = [P, P + 100, P + 210, W - P - 190], PC = { 3: ['#E2F2EF', '#0B5D4B'], 4: ['#E7ECF8', '#27407A'], 5: ['#FBE7DA', '#9A3D06'], 6: ['#FBE7DA', '#9A3D06'] };
+    if (d.cnote) { g.fillStyle = '#FFF8C9'; g.beginPath(); g.roundRect ? g.roundRect(P, y, W - 2 * P, 70, 18) : g.rect(P, y, W - 2 * P, 70); g.fill(); g.fillStyle = '#8A6400'; g.font = '700 26px ' + F; g.fillText('코스 전체', P + 24, y + 36); g.fillStyle = '#3D2C00'; g.font = '700 32px ' + F; var cn = d.cnote; while (g.measureText(cn).width > W - 2 * P - 190 && cn.length > 4) cn = cn.slice(0, -1); g.fillText(cn, P + 160, y + 36); y += 90; }
+    var X = [P, P + 84, P + 172, P + 300, W - P - 190], PC = { 3: ['#E2F2EF', '#0B5D4B'], 4: ['#E7ECF8', '#27407A'], 5: ['#FBE7DA', '#9A3D06'], 6: ['#FBE7DA', '#9A3D06'] };
     secs.forEach(function (s) {
-      g.fillStyle = '#0B5D4B'; g.font = '700 36px ' + F; g.fillText(s.t, P, y + 36); y += 70;
+      g.fillStyle = '#0B5D4B'; g.font = '700 36px ' + F; g.fillText(s.t, P, y + 36); var sm = s.rows.reduce(function (a, r) { return a + (r.m || 0); }, 0); if (sm) { g.textAlign = 'right'; g.font = '700 32px ' + F; g.fillText(Math.round(sm).toLocaleString('ko-KR') + 'm', W - P, y + 36); g.textAlign = 'left'; } y += 70;
       var th = s.rows.reduce(function (a, r) { return a + rh(r); }, 0) + 56; g.fillStyle = '#fff'; g.beginPath(); g.roundRect ? g.roundRect(P, y, W - 2 * P, th, 22) : g.rect(P, y, W - 2 * P, th); g.fill();
-      g.fillStyle = '#5F6A66'; g.font = '500 24px ' + F; g.textAlign = 'center'; g.fillText('홀', X[0] + 50, y + 30); g.fillText('파', X[1] + 50, y + 30); g.textAlign = 'left'; g.fillText('방향 · 특이사항', X[2], y + 30); g.textAlign = 'center'; g.fillText('볼스피드', X[3] + 95, y + 30); y += 56;
-      s.rows.forEach(function (r) {
-        var hh = rh(r), cy = y + hh / 2; g.strokeStyle = '#E4E7E3'; g.lineWidth = 2; g.beginPath(); g.moveTo(P, y); g.lineTo(W - P, y); g.stroke();
-        g.textAlign = 'center'; g.fillStyle = '#0B5D4B'; g.font = '700 44px ' + F; g.fillText(String(r.h), X[0] + 50, cy);
-        if (r.par) { var pc = PC[r.par] || PC[4]; g.fillStyle = pc[0]; g.beginPath(); g.roundRect ? g.roundRect(X[1] + 20, cy - 30, 60, 60, 14) : g.rect(X[1] + 20, cy - 30, 60, 60); g.fill(); g.fillStyle = pc[1]; g.font = '700 34px ' + F; g.fillText(String(r.par), X[1] + 50, cy + 2); }
+      g.fillStyle = '#5F6A66'; g.font = '500 24px ' + F; g.textAlign = 'center'; g.fillText('홀', X[0] + 42, y + 30); g.fillText('파', X[1] + 42, y + 30); g.fillText('거리', X[2] + 56, y + 30); g.textAlign = 'left'; g.fillText('방향 · 특이사항', X[3], y + 30); g.textAlign = 'center'; g.fillText('볼스피드', X[4] + 95, y + 30); y += 56;
+      s.rows.forEach(function (r, ri) {
+        var hh = rh(r), cy = y + hh / 2; if (ri % 2) { g.fillStyle = '#EEF5F3'; g.fillRect(P, y, W - 2 * P, hh); } g.strokeStyle = '#E4E7E3'; g.lineWidth = 2; g.beginPath(); g.moveTo(P, y); g.lineTo(W - P, y); g.stroke();
+        g.textAlign = 'center'; g.fillStyle = '#0B5D4B'; g.font = '700 44px ' + F; g.fillText(String(r.h), X[0] + 42, cy);
+        if (r.par) { var pc = PC[r.par] || PC[4]; g.fillStyle = pc[0]; g.beginPath(); g.roundRect ? g.roundRect(X[1] + 12, cy - 30, 60, 60, 14) : g.rect(X[1] + 12, cy - 30, 60, 60); g.fill(); g.fillStyle = pc[1]; g.font = '700 34px ' + F; g.fillText(String(r.par), X[1] + 42, cy + 2); }
+        g.textAlign = 'center'; g.fillStyle = r.m ? '#3C4743' : '#B0B7B3'; g.font = '500 30px ' + F; g.fillText(r.m ? LZ.fmtM(r.m) + 'm' : '–', X[2] + 56, cy);
         g.textAlign = 'left'; var ty = y + 15 + (hh - 30 - ((r.dir ? 44 : 0) + r.notes.length * 38)) / 2;
-        if (r.dir) { g.fillStyle = '#1B211F'; g.font = '700 36px ' + F; g.fillText(r.dir, X[2], ty + 22); ty += 44; }
-        r.notes.forEach(function (t) { g.fillStyle = '#8A4B00'; g.font = '500 30px ' + F; var tx = t; while (g.measureText(tx).width > X[3] - X[2] - 16 && tx.length > 3) tx = tx.slice(0, -1); g.fillText(tx, X[2], ty + 19); ty += 38; });
-        if (!r.dir && !r.notes.length) { g.fillStyle = '#B0B7B3'; g.font = '500 28px ' + F; g.fillText('–', X[2], cy); }
-        g.textAlign = 'center'; g.fillStyle = r.sp ? '#1B211F' : '#B0B7B3'; g.font = '700 46px ' + F; g.fillText(r.sp || '–', X[3] + 95, cy);
+        if (r.dir) { g.fillStyle = '#1B211F'; g.font = '700 36px ' + F; g.fillText(r.dir, X[3], ty + 22); ty += 44; }
+        r.notes.forEach(function (t) { g.fillStyle = '#8A4B00'; g.font = '500 30px ' + F; var tx = t; while (g.measureText(tx).width > X[4] - X[3] - 16 && tx.length > 3) tx = tx.slice(0, -1); g.fillText(tx, X[3], ty + 19); ty += 38; });
+        if (!r.dir && !r.notes.length) { g.fillStyle = '#B0B7B3'; g.font = '500 28px ' + F; g.fillText('–', X[3], cy); }
+        g.textAlign = 'center'; g.fillStyle = r.sp ? '#1B211F' : '#B0B7B3'; g.font = '700 46px ' + F; g.fillText(r.sp || '–', X[4] + 95, cy);
         y += hh;
       });
       g.textAlign = 'left'; y += 30;
@@ -434,17 +468,83 @@
     g.fillStyle = '#8A938F'; g.font = '500 24px ' + F; g.fillText('파크골프 공략수첩 · ' + LZ.fmtDate(Date.now()), P, H - 36);
     return new Promise(function (r) { cv.toBlob(r, 'image/png'); });
   }
+  /** v9.18.1 공유하기: 그림(가입 QR · 링크) · 클럽/회원에게 보내기 · 초대 링크 */
+  LZ.act.cShareSheet = function () {
+    var d = CUR.d; if (!d) return; var c = d.course;
+    LZ.sheet('<h2>공유하기</h2><p class="muted" style="margin-top:0">' + esc(c.name) + '</p>' +
+      '<button type="button" class="opt" data-act="cShare">' + LZ.ic('kakao') + '<span><b>그림으로 보내기</b><span>수첩 그림 한 장 · 아래에 가입 QR</span></span></button>' +
+      '<button type="button" class="opt" data-act="cShareLink" data-v="' + esc(c.id) + '">' + LZ.ic('kakao') + '<span><b>카카오톡으로 수첩 보내기</b><span>링크 하나 · 받은 분이 눌러서 담아요</span></span></button>' +
+      '<button type="button" class="opt" data-act="cShareGift" data-v=\'' + esc(JSON.stringify({ id: c.id, name: c.name })) + '\'>' + LZ.ic('club') + '<span><b>클럽 · 회원에게 보내기</b><span>받은 분이 [담기]로 자기 수첩에 옮겨요</span></span></button>' +
+      '<button type="button" class="opt" data-act="cShareInvite">' + LZ.ic('plus') + '<span><b>가입 초대 링크 보내기</b><span>아직 앱이 없는 분께 · 무료 가입</span></span></button>');
+  };
+  LZ.act.cShareLink = function (el, v) { LZ.closeSheet(); LZ.giftLink([v]); };
+  LZ.act.cShareGift = function (el, v) { LZ.closeSheet(); LZ.go('giftSend', typeof v === 'string' ? JSON.parse(v) : v); };
+  LZ.act.cShareInvite = function () { LZ.closeSheet(); if (LZ.act.inviteKakao) LZ.act.inviteKakao(); };
   LZ.act.cShare = async function () {
     var d = CUR.d; if (!d) return; LZ.closeSheet(); LZ.busy(true, '그림 만드는 중…'); var blob = null;
     try { blob = await tableImage(d); } catch (e) { blob = null; } finally { LZ.busy(false); }
     if (!blob) { LZ.toast('그림을 만들지 못했어요', 3500); return; }
     var file = new File([blob], 'note-' + d.course.id + '.png', { type: 'image/png' });
-    try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: d.course.name, text: d.course.name + ' 공략수첩' }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+    try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file] }); return; }   /* v9.19 그림 한 장만(글을 붙이면 말풍선이 둘로 가요) */ } catch (e) { if (e && e.name === 'AbortError') return; }
     var u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = file.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 5000);
     LZ.toast('수첩 그림을 내려받았어요. 사진첩에서 카카오톡으로 보내세요', 4500);
   };
   LZ.tableImage = tableImage;
-  LZ.act.cInfoEdit = function () { LZ.closeSheet(); LZ.go('courseEdit', { id: CUR.d.course.id }); };
+  /* v9.20 코스 정보 고치기: 화면 안 창 · 파 기본(9홀에 파3 넷 · 파4 넷 · 파5 하나) · 하나 바꾸면 안 정한 홀이 따라 맞춰짐 · 내 수첩에만 저장 */
+  var CE = null, PAR9 = [4, 3, 4, 3, 5, 4, 3, 4, 3];
+  function ceBal(k) {
+    var b = k * 9, need = { 3: 4, 4: 4, 5: 1 }, i, U = [];
+    for (i = 0; i < 9; i++) { if (CE.fix[b + i]) need[CE.par[b + i]] = (need[CE.par[b + i]] || 0) - 1; else U.push(i); }
+    U.forEach(function (j) { var p = PAR9[j]; if (need[p] > 0) { CE.par[b + j] = p; need[p]--; } else CE.par[b + j] = 0; });
+    U.forEach(function (j) { if (CE.par[b + j]) return; var p = [4, 3, 5].filter(function (x) { return need[x] > 0; })[0] || 4; CE.par[b + j] = p; if (need[p] > 0) need[p]--; });
+  }
+  function ceCnt(k) { var o = { 3: 0, 4: 0, 5: 0, 6: 0 }; for (var i = 0; i < 9; i++) o[CE.par[k * 9 + i]]++; return o; }
+  function ceCntHtml(k) { var o = ceCnt(k), ok = o[3] === 4 && o[4] === 4 && o[5] === 1; return '<span class="' + (ok ? 'ok' : 'no') + '">파3 ' + o[3] + ' · 파4 ' + o[4] + ' · 파5 ' + o[5] + (o[6] ? ' · 파6 ' + o[6] : '') + (ok ? ' ✓' : ' (기준 4 · 4 · 1)') + '</span>'; }
+  function ceSegHtml(i) { var ps = [3, 4, 5]; if (CE.par[i] === 6) ps.push(6); return ps.map(function (p) { return '<button type="button" class="' + (CE.par[i] === p ? 'on' : '') + (CE.fix[i] ? '' : ' auto') + '" data-act="cePar2" data-v="' + i + ':' + p + '" aria-pressed="' + (CE.par[i] === p) + '">' + p + '</button>'; }).join(''); }
+  LZ.act.cInfoEdit = function () {
+    var c = CUR.d.course; LZ.closeSheet(); if (S.user.kind === 'admin') { LZ.go('courseEdit', { id: c.id }); return; }
+    var n = nOf(c); CE = { id: c.id, n: n, par: [], fix: [], m: [] };
+    for (var i = 0; i < 18; i++) { var h = c.holes[i] || [0, 0]; CE.par[i] = +h[0] || 0; CE.fix[i] = CE.par[i] > 0 ? 1 : 0; CE.m[i] = +h[1] || 0; }
+    for (var k = 0; k < n / 9; k++) ceBal(k);
+    var half = function (k) { var out = '<div class="ceh9"><b>' + (n === 18 ? (k ? '후반' : '전반') : '9홀') + '</b><span id="ceCnt' + k + '">' + ceCntHtml(k) + '</span></div>'; for (var j = 0; j < 9; j++) { var x = k * 9 + j; out += '<div class="cer9"><b>' + (j + 1) + '</b><div class="seg cep9" id="ceSeg' + x + '" role="group" aria-label="' + (j + 1) + '홀 파">' + ceSegHtml(x) + '</div><input type="text" inputmode="decimal" class="cem9" data-ch2="' + x + '" value="' + (CE.m[x] || '') + '" placeholder="거리" aria-label="' + (j + 1) + '홀 거리"><span class="u">m</span></div>'; } return out; };
+    LZ.sheet('<div class="ce9"><h2>코스 정보 고치기</h2><p class="muted">내 수첩에만 저장돼요. 다른 회원님 수첩은 그대로예요.</p><label class="lb" for="ceName2">코스 이름</label><input type="text" id="ceName2" class="nosp9" maxlength="30" value="' + esc(c.name) + '" autocomplete="off">' + half(0) + (n === 18 ? half(1) : '') + '</div><button type="button" class="btn" data-act="ceSave2">저장</button>');
+  };
+  LZ.act.cePar2 = function (el, v) {
+    var a = String(v).split(':'), i = +a[0], p = +a[1], k = Math.floor(i / 9); if (!CE) return; CE.par[i] = p; CE.fix[i] = 1; ceBal(k);
+    for (var j = 0; j < 9; j++) { var e = $('#ceSeg' + (k * 9 + j)); if (e) e.innerHTML = ceSegHtml(k * 9 + j); } var ce = $('#ceCnt' + k); if (ce) ce.innerHTML = ceCntHtml(k);
+  };
+  LZ.act.ceSave2 = async function () {
+    if (!CE) return; var nm = String(($('#ceName2') || {}).value || '').replace(/\s+/g, ''); if (nm.length < 2) { LZ.toast('코스 이름을 넣어 주세요', 3000); return; }
+    $$('[data-ch2]').forEach(function (e) { var v = parseFloat(e.value); CE.m[+e.dataset.ch2] = v > 0 ? Math.round(v * 10) / 10 : 0; });
+    var bad = []; for (var k = 0; k < CE.n / 9; k++) { var o = ceCnt(k); if (!(o[3] === 4 && o[4] === 4 && o[5] === 1)) bad.push((CE.n === 18 ? (k ? '후반' : '전반') : '9홀') + ': 파3 ' + o[3] + '개 · 파4 ' + o[4] + '개 · 파5 ' + o[5] + '개' + (o[6] ? ' · 파6 ' + o[6] + '개' : '')); }
+    if (bad.length && !(await LZ.dialog({ title: '파 개수가 기준과 달라요', html: '<p>기준은 9홀에 <b>파3 4개 · 파4 4개 · 파5 1개</b>예요.</p><p>' + bad.map(esc).join('<br>') + '</p>', cancel: false, buttons: [{ label: '다시 보기', kind: 'y', value: false }, { label: '이대로 저장', kind: 'g', value: true }] }))) return;
+    var hs = []; for (var i = 0; i < 18; i++) hs.push([CE.par[i] || (CUR.d.course.holes[i] || [0])[0] || 4, CE.m[i]]);
+    var body = { id: CE.id, name: nm, front: hs.slice(0, 9) }; if (CE.n === 18) body.back = hs.slice(9);
+    LZ.busy(true, '저장 중…');
+    try { var er = await LZ.api('editCourse', body, { retry: 0 }), eid = CE.id; LZ.busy(false); LZ.closeSheet(); CE = null; CUR.id = ''; CUR.key = ''; LZ.cacheSet('courses2', null); LZ.toast('내 수첩에 저장했어요', 2500); LZ.redraw(); LZ.sibAsk(er, eid); }
+    catch (e) { LZ.busy(false); LZ.toast(LZ.errText(e), 5000); }
+  };
+  LZ.dropCourse = function () { CUR.id = ''; CUR.key = ''; };
+  /** 같은 9홀을 쓰는 내 다른 코스: 알려 주고, 고르면 같이 바꿔요 */
+  LZ.sibAsk = async function (r, id) {
+    if (!r || !r.sib || !r.sib.length) return;
+    var y = await LZ.dialog({ title: '같은 9홀을 쓰는 코스가 있어요', html: '<p>' + r.sib.map(function (x) { return '· <b>' + esc(x.name) + '</b> ' + esc(x.L) + ' 코스 · 다른 홀 ' + x.n + '개'; }).join('<br>') + '</p><p>방금 고친 파 · 거리를 여기에도 넣을까요?</p>', cancel: false, buttons: [{ label: '같이 바꾸기', kind: 'y', value: true }, { label: '이 코스만', kind: 'g', value: false }] });
+    if (!y) return;
+    try { await LZ.api('nineCopy', { id: id, to: r.sib.map(function (x) { return x.id; }), idxs: r.idxs || [] }, { retry: 0 }); LZ.cacheSet('courses2', null); LZ.toast('같이 바꿨어요', 2500); } catch (e) { LZ.toast(LZ.errText(e), 4000); }
+  };
+  /* 코스 이름 칸: 띄어쓰기는 적는 대로 지워요 */
+  document.addEventListener('input', function (e) { var t = e.target; if (!t || !t.classList || !(t.classList.contains('nosp9') || t.id === 'scName' || t.id === 'rnBase' || t.id === 'rnOwn' || t.id === 'gaQ' || t.id === 'ceName')) return; if (/\s/.test(t.value)) { var p = t.selectionStart, cut = (t.value.slice(0, p).match(/\s/g) || []).length; t.value = t.value.replace(/\s+/g, ''); try { t.setSelectionRange(p - cut, p - cut); } catch (x) { /* 무시 */ } } });
+  /* 비슷한 이름 알림: 구장 이름(파크골프장 · AB 같은 조합 빼고)이 두 글자 넘게 겹치면 알려요. 돌려주는 값: '' 계속 · 'stop' 그만 */
+  function simCore(nm) { return String(nm || '').replace(/\s+/g, '').replace(/파크골프장|파크골프|골프장|구장/g, '').replace(/[A-Za-z]{1,2}$/, '').toLowerCase(); }
+  function simHit(a, b) { if (a.length < 2 || b.length < 2) return false; for (var i = 0; i + 2 <= a.length; i++) if (b.indexOf(a.substr(i, 2)) >= 0) return true; return false; }
+  LZ.simNames = function (nm, list) { var k = simCore(nm), full = String(nm || '').replace(/\s+/g, '').toLowerCase(); return (list || []).filter(function (c) { return String(c.name).toLowerCase() !== full && simHit(k, simCore(c.name)); }); };
+  LZ.simAsk = async function (nm) {
+    var list = []; try { var r = LZ.cacheGet('courses2'); if (!r || !r.courses) r = await LZ.api('courses', {}); list = (r.courses || []).filter(function (c) { return c.my === undefined || c.my; }); } catch (e) { return ''; }
+    var hit = LZ.simNames(nm, list); if (!hit.length) return '';
+    var v = await LZ.dialog({ title: '비슷한 이름이 있어요', html: '<p>내 수첩에 이름이 비슷한 코스가 있어요.</p><p>' + hit.slice(0, 4).map(function (c) { return '· <b>' + esc(c.name) + '</b>'; }).join('<br>') + (hit.length > 4 ? '<br>… 외 ' + (hit.length - 4) + '개' : '') + '</p><p>새로 적는 이름: <b>' + esc(nm) + '</b></p>', cancel: 'stop', buttons: [{ label: '새 코스로 등록', kind: 'y', value: 'new' }, { label: '“' + hit[0].name + '” 열기', kind: 'g', value: 'open' }, { label: '이름 고치기', kind: 'g', value: 'stop' }] });
+    if (v === 'open') { LZ.guard = null; LZ.go('holes', { id: hit[0].id }, { replace: true, skipGuard: true }); return 'stop'; }
+    return v === 'new' ? '' : 'stop';
+  };
   LZ.act.cEdit = function (el, v) { LZ.closeSheet(); EDIT = v === '1' ? CUR.d.course.id : ''; if (EDIT && CUR.d.course.stage === 'done' && (store.get('lz.half2.' + EDIT) || 'f') === 'f') { /* 그대로 */ } LZ.redraw(); };
   /** 끊는 거리·주의 바꾸기(코스에 하나): 다른 분 기록이 있으면 "n명의 기준이 바뀌어요" 확인 */
   async function layApply(i, ch) {
@@ -641,7 +741,7 @@
       var rows = ''; for (var k = 0; k < ns; k++) rows += row(k);
       aim = '<section class="aim lay" aria-label="방향, 좌우, 볼스피드"><div class="lbl" style="grid-area:1/1">' + dirI + '</div><div class="lbl r" style="grid-area:1/3">' + bsI + '</div><div class="shots n' + ns + '">' + rows + '</div></section>';
     } else {
-      var base = baseOf(c, i, 0, v), b = LZ.bsParts(ED.disp[0]);
+      if (OFFC !== c.id) { OFFC = c.id; OFF9 = 0; } var base = baseOf(c, i, 0, v), b = LZ.bsParts(ED.disp[0] + (r.r ? OFF9 : 0));
       /* 9.14 한 화면에: 맨 위 줄 = 방향 기준(첫화면 · 홀컵 · 직접)을 바로 고름 · 아래 줄 = 좌우 | 볼스피드 */
       aim = '<section class="aim aim9s" aria-label="방향, 좌우, 볼스피드"><div class="seg ref9" role="group" aria-label="방향 기준">' + [['f', '첫화면'], ['c', '홀컵'], ['u', r.r === 'u' && r.t ? r.t : '직접']].map(function (x) { return '<button type="button" class="' + (r.r === x[0] ? 'on' : '') + '" data-act="plRef" data-v="' + x[0] + '" aria-pressed="' + (r.r === x[0]) + '">' + esc(x[1]) + '</button>'; }).join('') + '</div>' +
         '<div class="a9row"><div class="a9c"><small>방향 · 좌우</small><div class="val lrb' + (dim ? ' dim' : '') + '" aria-live="polite">' + LZ.lrTxt(r) + '</div></div><span class="dvd" aria-hidden="true"></span>' +
@@ -663,8 +763,8 @@
       '<div class="hs"><span>' + (hs ? '지난 값 ' + hs : '지난 값 없음') + '</span>' + ((r.ohs && r.ohs.length) || (r.hs && r.hs.length) ? '<button type="button" data-act="plUndo">예전 값으로</button>' : '') + '</div></div>';
   }
   /** v9.6 특이사항 두 칸: 위 = 코스 전체(어느 홀에서나 같은 글, 강조) · 아래 = 이 홀(메모 + 주의 표시) */
-  var CN_Q = ['공이 많이 튐', '공이 잘 안 구름', '5~10m 적게 치기', '5~10m 더 치기', '그린이 빠름', '그린이 느림', '오르막 많음', '내리막 많음', '벽을 잘 써야 함', 'OB 많음', '러프 깊음', '바람 영향 큼'];
-  var HN_Q = ['끊어치기', '망치기', '홀컵 바로', '벽 맞히기', '짧게', '길게', '세게', '약하게', '오르막', '내리막', '왼쪽 OB', '오른쪽 OB', '러프 조심', '벙커 조심', '바람'];
+  var CN_Q = ['공이 많이 튐', '5~10m 적게 치기', '5~10m 크게 치기', '특이 홀이 많음'];   // v9.19 네 가지만
+  var HN_Q = ['끊어치기', '홀컵 바로가기', '망치기', '나무 조심', '바위 조심', '헤비러프', '말뚝 무시', '화단 통과됨'];   // v9.19 여덟 가지만
   function noteLines(o) { return String(o || '').split('\n').map(function (x) { return x.replace(/\s+/g, ' ').replace(/^\s+|\s+$/g, ''); }).filter(Boolean).slice(0, 3); }
   /** 줄 = 말머리 + 글. 말머리는 미리 만든 낱말 가운데 맨 앞에 온 것 */
   function lineParts(t) { for (var k = 0; k < HN_Q.length; k++) { var w = HN_Q[k]; if (t === w || t.indexOf(w + ' ') === 0) return { k: w, t: t.slice(w.length).replace(/^\s+/, '') }; } return { k: '', t: t }; }
@@ -721,7 +821,7 @@
     var d = ED.d, c = d.course, i = ED.i, n = nOf(c), ns = nSh(c, i), lay = !ED.empty && !!(layAt(c, i) && ED.r.r && ED.r.s2), sh = lay ? ED.shot : 0, sx = ED.empty ? null : curShot();
     var st = ED.empty ? '파 · 거리를 넣으면 기록할 수 있어요' : ED.dirty ? '● 고침 · “다음”을 누르면 저장' : ED.isNew ? '기준값 · “다음”을 누르면 수첩에 적혀요' : '내 수첩 기록이에요';
     var nxt = lay && sh < ns - 1 ? SHN[sh + 1] + ' ›' : (i >= n - 1 ? '끝내기 ›' : '다음 ›');
-    var nav = '<div class="pbar2"><div class="pst saved' + (ED.dirty ? ' no' : '') + '">' + (lay ? SHN[sh] + ' · ' : '') + st + '</div><div class="pbtns pnav"><button type="button" class="btn g" data-act="plNav" data-v="-1"' + (i <= 0 && !sh ? ' disabled' : '') + '>‹ ' + (sh ? SHN[sh - 1] : '이전') + '</button><button type="button" class="btn" data-act="plNext">' + nxt + '</button></div></div>';
+    var nav = '<div class="pbar2"><button type="button" class="offc9' + (OFF9 ? ' on' : '') + '" data-act="plOffSheet" aria-label="오늘 전체 볼스피드 높게 낮게 보기">전체 ' + (OFF9 ? (OFF9 > 0 ? '+' : '') + OFF9 : '그대로') + ' ▾</button><div class="pst saved' + (ED.dirty ? ' no' : '') + '">' + (lay ? SHN[sh] + ' · ' : '') + st + '</div><div class="pbtns pnav"><button type="button" class="btn g" data-act="plNav" data-v="-1"' + (i <= 0 && !sh ? ' disabled' : '') + '>‹ ' + (sh ? SHN[sh - 1] : '이전') + '</button><button type="button" class="btn" data-act="plNext">' + nxt + '</button></div></div>';
     if (ED.empty) return '<div class="pfix" id="pfix">' + nav + '</div>';
     return '<div class="pfix" id="pfix"><div class="ctlp"><div class="ctr2"><button type="button" class="stp tri" data-act="plLr" data-v="-1" aria-label="좌로 한 칸">' + LZ.ic('tl') + '<small>좌</small></button><button type="button" class="stp tri" data-act="plLr" data-v="1" aria-label="우로 한 칸">' + LZ.ic('tr') + '<small>우</small></button></div>' +
       '<span class="vd" aria-hidden="true"></span><div class="ctr2"><button type="button" class="stp tri" data-act="plP" data-v="-0.5" data-hold="1" aria-label="볼스피드 0.5 낮추기">' + LZ.ic('td') + '<small>낮게</small></button><button type="button" class="stp tri" data-act="plP" data-v="0.5" data-hold="1" aria-label="볼스피드 0.5 높이기">' + LZ.ic('tu') + '<small>높게</small></button></div>' +
@@ -747,7 +847,7 @@
   LZ.act.plTips = function () { if (!ED) return; var c = ED.d.course, h = c.holes && c.holes[ED.i]; LZ.tipSheet(c.id, ED.i, c.name, h ? +h[0] : 0); };
   LZ.tipCount = function (cid, h, n) { if (ED && ED.d && ED.d.course.id === cid && ED.d.tips) { ED.d.tips[h] = n; if (ED.i === h && LZ.cur().name === 'play') { var b = $('.tip9c'); if (b) b.innerHTML = LZ.ic('bulb') + '<b>클럽 팁</b>' + (n ? '<span>' + n + '</span>' : '<small>첫 팁 남기기</small>'); } } };
   function rep() { if (ED && ED.sheet) return rowPaint(); var w = $('.play3'), y = w ? w.scrollTop : 0; paintPlay(); w = $('.play3'); if (w) w.scrollTop = y; }
-  LZ.act.plP = function (el, v) {
+  LZ.act.plP = function (el, v) { if (OFF9 && !ED.sheet) { OFF9 = 0; rep(); LZ.toast('고칠 때는 적은 값 그대로 보여요', 2500); }
     if (!ED || ED.empty) return;
     var k = ED.shot && shotOf(ED.r, ED.shot) ? ED.shot : 0, x = ED.disp[k], st = +v, nx = LZ.clampP(LZ.r1(st > 0 ? Math.floor(x * 2 + 1e-6) / 2 + 0.5 : Math.ceil(x * 2 - 1e-6) / 2 - 0.5));   // 0.5 칸에 맞춰 움직임 · 7.5 = Min · 40.5 = Max
     if (nx === x) return;
@@ -852,7 +952,7 @@
     if (!(m >= 0 && m <= 999.9)) { LZ.toast('거리는 0.1~999.9m로 넣어 주세요'); return; }
     LZ.busy(true, '저장 중…');
     try {
-      var r = await LZ.api('holeSet', { id: c.id, i: i, par: HD.par, m: m });
+      var r = await LZ.api('holeSet', { id: c.id, i: i, par: HD.par, m: m }); if (r && r.sib && r.sib.length) setTimeout(function () { LZ.sibAsk(r, c.id); }, 600);
       LZ.busy(false); LZ.closeSheet();
       CUR.d.course = Object.assign(CUR.d.course, r.course); fixRecs(CUR.d); CUR.at = Date.now();
       var pw = parWarn(CUR.d.course);
@@ -1280,7 +1380,7 @@
         '<div id="rnDyn1">' + rnDyn1() + '</div>' +
         '<input type="text" id="rnOwn" class="reginp" maxlength="6" value="' + esc(RN.own) + '" placeholder="예: 가나" aria-label="조합 직접 적기" autocomplete="off"' + (RN.cb === 'own' ? '' : ' hidden') + '>' +
         '<div id="rnDyn2">' + rnDyn2() + '</div>' +
-        '<button type="button" class="lnk" data-go="cImport">다른 회원이 등록한 코스에서 고르기</button></div>';
+        '</div>';
     } else {
       body = '<div class="rn"><div class="rnprev"><span>코스 이름</span><b>' + esc(nm) + '</b></div>' +
         '<label class="lb">난이도 <span class="muted">스크린에 나오는 별 그대로</span></label><div class="seg s star" role="group" aria-label="난이도">' + [1, 2, 3, 4, 5].map(function (k) { return '<button type="button" class="' + (RN.stars === k ? 'on' : '') + '" data-act="rnStar" data-v="' + k + '">★' + k + '</button>'; }).join('') + '</div>' +
@@ -1346,6 +1446,7 @@
   };
   LZ.act.rnSave = async function () {
     var nm = rnName(); if (!nm || nm.length < 2) { LZ.toast('구장 이름을 넣어 주세요'); return; } if (RN.dupId) return LZ.act.rnTake(null, RN.dupId);
+    if ((await LZ.simAsk(nm)) === 'stop') return;
     LZ.busy(true, '등록 중…');
     try {
       var r = await LZ.api('regCourse', { name: nm, stars: RN.stars, g: RN.g, h: RN.h }, { retry: 0 });
@@ -1460,11 +1561,8 @@
     root = root || $('#app'); var body;
     if (SC.step === 1) {
       body = '<p class="sclead9">수첩의 표가 화면에 꽉 차게, 밝은 곳에서 반듯하게 찍어 주세요.</p>' +
-        '<button type="button" class="bb9 sccam9" data-act="scCamOpen">' + LZ.ic('cam') + '<b>카메라로 수첩 찍기</b><small>표를 틀에 맞추고 찍으면 바로 읽어요</small></button><input type="file" id="scCam" accept="image/*" capture="environment" hidden>' +
-        '<label class="btn g sclib9">사진첩에서 고르기<input type="file" id="scLib" accept="image/*" hidden></label>' +
-        '<div class="scg9"><div><i>1</i><b>찍기</b><small>한 장에 코스 둘(위 · 아래 표)까지</small></div><div><i>2</i><b>표로 확인</b><small>틀린 칸은 눌러서 고쳐요</small></div><div><i>3</i><b>저장</b><small>없는 칸은 비워 둬도 돼요</small></div></div>' +
-        (SC.txtOn ? '<textarea id="scTxt" class="in sctx9" rows="6" placeholder="읽은 글을 여기에 붙여 넣어요\n\n예)\n양산 황산 C/D\n1 3 망치기 14~15\n2 4 벽 맞히기 16" aria-label="수첩에서 읽은 글">' + esc(SC.txt) + '</textarea><button type="button" class="btn" data-act="scMake">표로 만들기</button>' : '') +
-        '<div class="scalt9">' + (SC.txtOn ? '' : '<button type="button" class="lnk" data-act="scTxtOn">글로 붙여 넣기</button>') + '<button type="button" class="lnk" data-act="scBlank">빈 표에 바로 적기</button></div>';
+        '<div class="big2 sc2b9"><button type="button" class="bb9 sccam9" data-act="scCamOpen">' + LZ.ic('cam') + '<b>카메라로 찍기</b><small>표를 틀에 맞추기</small></button><label class="bb9 sclib9">' + LZ.ic('book') + '<b>사진첩에서 고르기</b><small>찍어 둔 사진</small><input type="file" id="scLib" accept="image/*" hidden></label></div><input type="file" id="scCam" accept="image/*" capture="environment" hidden>' +
+        '<div class="scg9"><div><i>1</i><b>찍기</b><small>한 장에 코스 둘까지</small></div><div><i>2</i><b>표로 확인</b><small>틀린 칸은 눌러 고침</small></div><div><i>3</i><b>저장</b><small>빈 칸은 그대로</small></div></div>';
     } else {
       var n = SC.rows.filter(function (r) { return r.par || r.memo || r.sp; }).length, b2 = SC.rows.slice(9).some(function (r) { return r.par || r.memo || r.sp; }) || SC.show2;
       var cb = /([A-Za-z])([A-Za-z])$/.exec(SC.name || ''), n1 = cb ? cb[1].toUpperCase() + ' 코스 · 1~9홀' : '전반 · 1~9홀', n2 = cb ? cb[2].toUpperCase() + ' 코스 · 1~9홀' : '후반 · 1~9홀';
@@ -1496,13 +1594,13 @@
   LZ.scFromAi = scFromAi;
   async function scPhoto(file) {
     scRead(); LZ.busy(true, '사진을 줄이는 중…');
-    try { var img = await LZ.shrink(file, 1500, 0.78); if (img.length > 640000) img = await LZ.shrink(file, 1100, 0.72); if (img.length > 640000) img = await LZ.shrink(file, 900, 0.6); await scSend(img); }
+    try { var img = await LZ.shrink(file, 1150, 0.72); if (img.length > 420000) img = await LZ.shrink(file, 950, 0.66); await scSend(img); }   // v9.19 작게 보내야 빨리 읽어요
     catch (e) { LZ.busy(false); scFail({ err: 'photo', why: LZ.errText(e) }, 0, 0); }
   }
   /** 줄인 사진(data:…)을 서버로 보내 읽기. 어떤 경우든 왜 안 됐는지 보여 줘요(v9.17) */
   async function scSend(img) {
     var t0 = Date.now(), kb = Math.round(img.length * 0.75 / 1024);
-    LZ.busy(true, '사진을 읽는 중… 길면 1분쯤 걸려요');
+    LZ.busy(true, '사진을 읽는 중… 보통 10~20초');
     try {
       var r = await LZ.api('scanRead', { img: img }, { retry: 0, timeout: 135000 }), sc = r.scan || { err: 'old' };
       LZ.busy(false);
@@ -1516,9 +1614,8 @@
   }
   var SCMSG = { nokey: '사진 읽기가 아직 켜져 있지 않아요(관리자가 Supabase 에 읽기 열쇠 GEMINI_API_KEY 를 넣어야 해요).', old: '서버가 옛 판이에요. Supabase 의 index.ts 를 새 판으로 다시 올려야 해요(관리자 확인 필요).', key: '읽기 열쇠가 맞지 않아요(관리자 확인 필요).', model: '읽기 모델 이름이 맞지 않아요(관리자 확인 필요).', slow: '읽는 데 시간이 너무 오래 걸렸어요. 표만 틀에 꽉 차게, 밝은 곳에서 다시 찍어 주세요.', busy: '무료로 쓸 수 있는 횟수가 잠깐 다 찼어요. 조금 뒤에 다시 해 주세요.', empty: '사진에서 표를 찾지 못했어요. 표가 틀에 꽉 차게 다시 찍어 주세요.', bad: '사진 모양이 맞지 않아요. 다시 찍어 주세요.', photo: '휴대폰에서 사진을 열지 못했어요.', net: '서버와 주고받다가 끊겼어요.' };
   async function scFail(sc, kb, t0) {
-    SC.txtOn = true; if (LZ.cur().name === 'scan') scPaint();
     var info = '코드 ' + (sc.err || '-') + (kb ? ' · 사진 ' + kb + 'KB' : '') + (t0 ? ' · ' + Math.round((Date.now() - t0) / 1000) + '초' : '') + ' · 앱 ' + (window.LZ_VER || '');
-    var v = await LZ.dialog({ title: sc.err === 'busy' ? '지금은 사진 읽기가 붐벼요' : '사진을 읽지 못했어요', html: '<p>' + (SCMSG[sc.err] || '잠시 뒤 다시 찍어 주세요.') + '</p><p class="muted">그동안은 [빈 표에 바로 적기]나 [글로 붙여 넣기]로 넣을 수 있어요.</p><p class="muted why9">까닭(관리자에게 이 글을 보여 주세요)<br>' + LZ.esc(info) + (sc.why ? '<br>' + LZ.esc(sc.why) : '') + '</p>', buttons: [{ label: '확인', kind: 'y', value: 'ok' }, { label: '읽기 점검', kind: 'g', value: 'ping' }] });
+    var v = await LZ.dialog({ title: sc.err === 'busy' ? '지금은 사진 읽기가 붐벼요' : '사진을 읽지 못했어요', html: '<p>' + (SCMSG[sc.err] || '잠시 뒤 다시 찍어 주세요.') + '</p><p class="muted">다시 찍거나, [직접 등록]으로 넣을 수 있어요.</p><p class="muted why9">까닭(관리자에게 이 글을 보여 주세요)<br>' + LZ.esc(info) + (sc.why ? '<br>' + LZ.esc(sc.why) : '') + '</p>', buttons: [{ label: '확인', kind: 'y', value: 'ok' }, { label: '읽기 점검', kind: 'g', value: 'ping' }] });
     if (v === 'ping') LZ.act.scPing();
   }
   /** 읽기 점검: 사진 없이 열쇠 · 모델만 확인 */
@@ -1556,7 +1653,7 @@
     var vr = v.getBoundingClientRect(), r = fr.getBoundingClientRect(), k = Math.max(vr.width / iw, vr.height / ih), ox = (iw * k - vr.width) / 2, oy = (ih * k - vr.height) / 2, pad = r.width * 0.03;
     var sx = Math.max(0, (r.left - vr.left - pad + ox) / k), sy = Math.max(0, (r.top - vr.top - pad + oy) / k), sw = Math.min(iw - sx, (r.width + pad * 2) / k), sh = Math.min(ih - sy, (r.height + pad * 2) / k);
     var mk = function (max, q) { var z = Math.min(1, max / Math.max(sw, sh)), cv = document.createElement('canvas'); cv.width = Math.round(sw * z); cv.height = Math.round(sh * z); cv.getContext('2d').drawImage(v, sx, sy, sw, sh, 0, 0, cv.width, cv.height); return cv.toDataURL('image/jpeg', q); };
-    var img = mk(1500, 0.8); if (img.length > 640000) img = mk(1200, 0.72); if (img.length > 640000) img = mk(900, 0.6);
+    var img = mk(1150, 0.74); if (img.length > 420000) img = mk(950, 0.66);
     camClose(); scSend(img);
   }
   LZ.act.scTxtOn = function () { scRead(); SC.txtOn = true; scPaint(); var t = $('#scTxt'); if (t) t.focus(); };
@@ -1564,6 +1661,8 @@
     tab: 'courses',
     show: async function (p, root) { if (!SC || SC.saved) SC = { step: 1, txt: '', name: '', rows: scEmpty(), hit: 0, more: false, show2: false, saved: false, txtOn: false, ai: false }; scPaint(root); LZ.guard = { dirty: function () { return !!SC && !SC.saved && SC.step === 2 && (scRead(), SC.rows.some(function (r) { return r.par || r.memo || r.sp; })); }, ask: async function () { var y = await LZ.confirm('저장하지 않고 나갈까요?', '표에 적은 내용이 없어져요.', '나가기', 'r'); if (y) SC = null; return y; } }; }
   };
+  /* 글로 표 만들기(화면 단추는 없앰 · 점검용으로만 남김) */
+  LZ.scText = function (t) { SC.txt = String(t || ''); var e = $('#scTxt'); if (e) e.value = SC.txt; LZ.act.scMake(); };
   LZ.act.scMake = function () { scRead(); if (!SC.txt.replace(/\s/g, '')) { LZ.toast('읽은 글이 없어요 · 칸을 길게 눌러 [텍스트 스캔]을 골라 주세요', 4000); return; } var r = scanParse(SC.txt); SC.ai = false; SC.rows = r.rows; SC.hit = r.hit; SC.more = r.more; if (r.name && !SC.name) SC.name = r.name; SC.step = 2; scPaint(); LZ.sto(0); };
   LZ.act.scBlank = function () { scRead(); SC.txt = ''; SC.hit = 0; SC.ai = false; SC.step = 2; scPaint(); LZ.sto(0); };
   LZ.act.scBack = function () { scRead(); SC.step = 1; scPaint(); LZ.sto(0); };
@@ -1573,7 +1672,8 @@
     scRead(); var nm = String(SC.name || '').replace(/\s+/g, ''), rows = SC.rows;
     if (nm.length < 2) { LZ.toast('코스 이름을 넣어 주세요 (예: 황산파크골프장CD)', 3500); var ne = $('#scName'); if (ne) ne.focus(); return; }
     if (!rows.some(function (r) { return r.par || r.memo || r.sp; })) { LZ.toast('표가 비어 있어요 · 아는 칸을 적어 주세요', 3500); return; }
-    var id = '', how = 'new', made = null;
+    if ((await LZ.simAsk(nm)) === 'stop') return;
+    var id = '', how = 'new', made = null, sibI = [], sibM = {};
     LZ.busy(true, '저장 중…');
     try {
       try { made = await LZ.api('regCourse', { name: nm, stars: 3, g: 'p', h: 'm' }, { retry: 0 }); id = made.id; }
@@ -1587,7 +1687,7 @@
       var d = fixRecs(await LZ.api('course', { id: id }, { retry: 0 })), c = d.course, nPar = 0, nRec = 0, skip = 0, items = [];
       for (var i = 0; i < 18; i++) {
         var r = rows[i], h = c.holes[i] || [0, 0], mine = d.mine[i];
-        if (r.par && +h[0] !== r.par) { if (how === 'fill' && +h[0]) skip++; else { await LZ.api('holeSet', { id: id, i: i, par: r.par, m: 0 }, { retry: 0 }); nPar++; } }
+        if (r.par && +h[0] !== r.par) { if (how === 'fill' && +h[0]) skip++; else { var hr = await LZ.api('holeSet', { id: id, i: i, par: r.par, m: 0 }, { retry: 0 }); nPar++; if (hr && hr.sib && hr.sib.length) { sibI.push(i); hr.sib.forEach(function (x) { if (sibM[x.id]) sibM[x.id].n += x.n; else sibM[x.id] = x; }); } } }
         if (!r.sp && !r.memo) continue;
         var has = !!(mine.r || mine.o); if (how === 'fill' && has) { skip++; continue; }
         var rec = mine.r ? Object.assign({}, mine) : { r: '', d: 'R', n: 0, p: 17, o: mine.o || '' };
@@ -1601,6 +1701,11 @@
       var fr = made && made.from && made.from.length ? ' · 같은 9홀은 “' + made.from[0].name + '”에서 가져왔어요' : '';
       LZ.toast((how === 'new' ? '“' + (made.name || nm) + '” 등록 · ' : '') + '파 ' + nPar + '홀 · 기록 ' + nRec + '홀을 넣었어요' + (skip ? ' · 이미 있던 ' + skip + '칸은 그대로' : '') + fr, 6000);
       LZ.go('holes', { id: id, fresh: 1 }, { replace: true, skipGuard: true });
+      if (sibI.length) setTimeout(function () { LZ.sibAsk({ sib: Object.keys(sibM).map(function (k) { return sibM[k]; }), idxs: sibI }, id); }, 900);
     } catch (e2) { LZ.busy(false); LZ.toast(LZ.errText(e2), 5000); }
   };
+  LZ.act.plOffSheet = function () {
+    LZ.sheet('<h2>오늘 전체 볼스피드</h2><p class="muted">오늘 스크린이 세거나 약하면 골라요. 보기만 바뀌고 적은 값은 그대로예요.</p><div class="seg off9" role="group" aria-label="전체 높게 낮게 보기">' + [-2, -1, 0, 1, 2].map(function (o) { return '<button type="button" class="' + (OFF9 === o ? 'on' : '') + '" data-act="plOff" data-v="' + o + '" aria-pressed="' + (OFF9 === o) + '">' + (o ? (o > 0 ? '+' : '') + o : '그대로') + '</button>'; }).join('') + '</div>');
+  };
+  LZ.act.plOff = function (el, v) { OFF9 = +v || 0; LZ.closeSheet(); rep(); if (OFF9) LZ.toast('모든 홀 볼스피드를 ' + (OFF9 > 0 ? '+' : '') + OFF9 + ' 해서 보여요 · 적은 값은 그대로', 3000); };
 })();
