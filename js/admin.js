@@ -17,13 +17,13 @@
       var t = d.total, row = function (label, n, attr, su) { return '<button type="button" class="li tdr9" ' + attr + '><span class="t"><b>' + label + '</b>' + (su ? '<span class="su">' + su + '</span>' : '') + '</span><span class="n9' + (n ? ' on' : '') + '">' + n + '</span>' + LZ.ic('chev') + '</button>'; };
       root.innerHTML = LZ.hdr('관리자', { back: true }) + '<div class="wrap">' +
         '<p class="fn9 adm9n">관리자에게만 보여요 · 회원님께는 모두 “관리자” 이름으로 나가요</p>' +
-        '<div class="hdr9">지금 처리할 일</div><div class="grp9 todo9">' + row('결제 확인', d.pending, 'data-go="pays"') + (d.refundReq ? row('환불(예전 신청)', d.refundReq, 'data-go="refunds"') : '') + row('비밀번호 찾기', d.pwReq, 'data-go="pwreqs"') + row('문의', d.qnaOpen, 'data-go="qnaList"') +
+        '<div class="hdr9">지금 처리할 일</div><div class="grp9 todo9">' + row('결제 확인 · 클럽 만들기 승인', d.pending, 'data-go="pays"') + (d.refundReq ? row('환불(예전 신청)', d.refundReq, 'data-go="refunds"') : '') + row('비밀번호 찾기', d.pwReq, 'data-go="pwreqs"') + row('문의', d.qnaOpen, 'data-go="qnaList"') +
           (d.goldSoon ? row('골드 만기', d.goldSoon, 'data-go="goldList"', '만기 30 · 14 · 7일 전 알려 드려요') : '') + (d.goldCand ? row('골드 후보', d.goldCand, 'data-go="goldCand"') : '') + (d.blackSoon ? row('블랙 삭제 예정', d.blackSoon, 'data-act="mbGo" data-v="_black"') : '') + (d.ptOwe ? row('포인트 회수 부족', d.ptOwe, 'data-go="ptOwe"') : '') + (d.soon.length ? row('곧 끝나는 회원', d.soon.length, 'data-go="adminGroup" data-p=\'{"g":"log"}\'') : '') + '</div>' +
         '<div class="kv dkv"><div><b>' + t.all + '</b><span>회원</span></div><div><b>' + d.moims.length + '</b><span>클럽</span></div><div><b>' + d.today + '</b><span>오늘</span></div></div>' +
         (d.hard && d.hard.length ? '<div class="hdr9">어려워요 · 최근 30일 <span>회원님이 누른 곳(이름 없이)</span></div><div class="grp9 todo9">' + d.hard.map(function (x) { return '<div class="li tdr9"><span class="t"><b>' + esc(x.what) + '</b></span><span class="n9 on">' + x.n + '</span></div>'; }).join('') + '</div>' : '') +
         '<div class="hdr9">관리</div><div class="card tight groups">' +
-        gli('user', '회원', '만들기 · 회원권 지급 · 블랙 · 테스트 계정' + (d.tests ? ' ' + d.tests : ''), 'data-go="members"') +
-        gli('check', '결제·환불·포인트', '입금 확인 ' + d.pending + ' · 환불 ' + d.refundReq + ' · 포인트 주기 · 이달 ' + won(d.month.amount), 'data-go="adminGroup" data-p=\'{"g":"pay"}\'') +
+        gli('user', '회원', '무료로 주기(클럽 · 자리) · 블랙 · 테스트 계정' + (d.tests ? ' ' + d.tests : ''), 'data-go="members"') +
+        gli('check', '결제', '입금 확인 ' + d.pending + ' · 이달 ' + won(d.month.amount), 'data-go="adminGroup" data-p=\'{"g":"pay"}\'') +
         gli('seat', '클럽 · 자리', '클럽별 자리 · 자리 넣어 주기', 'data-go="adminSeats"') +
         gli('gear', '설정', '금액 · 볼스피드 기준 · 포인트·레벨·블랙 · 카카오', 'data-go="adminCfg"') +
         gli('chat', '공지·홍보', '공지 · 홍보 안내문 · 자주 묻는 질문', 'data-go="adminGroup" data-p=\'{"g":"promo"}\'') +
@@ -40,7 +40,7 @@
       root.innerHTML = LZ.hdr(G[g] || '관리자', { back: true }) + LZ.skeleton(4);
       var d = DASH; if (!d || g !== 'promo') { d = await LZ.api('dash', {}); if (!alive()) return; DASH = d; }
       var t = d.total, badge = function (n) { return n ? ' <i class="bdg">' + n + '</i>' : ''; }, body = '';
-      if (g === 'pay') body = '<div class="card tight groups">' + gli('check', '결제 승인' + badge(d.pending), '입금 확인 후 승인 · 비밀번호 재확인', 'data-go="pays"') + (d.refundReq ? gli('back', '환불(예전 신청)' + badge(d.refundReq), '9.21부터 새 환불 신청은 받지 않아요', 'data-go="refunds"') : '') + '</div>' +
+      if (g === 'pay') body = '<div class="card tight groups">' + gli('check', '결제 확인' + badge(d.pending), '클럽 만들기 · 자리 추가 승인', 'data-go="pays"') + (d.refundReq ? gli('back', '환불(예전 신청)' + badge(d.refundReq), '9.21부터 새 환불 신청은 받지 않아요', 'data-go="refunds"') : '') + '</div>' +
         '<div class="card"><h3>이달 결제 (' + esc(d.month.label) + ')</h3><div class="kv"><div><b>' + d.month.count + '</b><span>건</span></div><div><b>' + won(d.month.amount) + '</b><span>결제</span></div><div><b>' + won(d.month.net) + '</b><span>환불 뺀 금액</span></div></div></div>';
       else if (g === 'promo') body = '<div class="card tight groups">' + gli('note', '공지 관리', '모든 회원님께 보이는 공지', 'data-go="notices" data-p=\'{"manage":1}\'') + gli('chat', '홍보 안내문', '카카오톡·문자로 보낼 가입 안내 글 · QR', 'data-go="promo"') + gli('help', '자주 묻는 질문', '문의 화면 위에 보이는 질문과 답', 'data-go="faqAdmin"') + gli('ball', '파크골프 첫걸음', '처음 오신 분께 보이는 안내 카드 6장', 'data-go="firstAdmin"') + gli('trophy', '시상식 안내', '상 종류·차례를 알려 주는 안내 카드 6장', 'data-go="firstAdmin" data-p=\'{"g":"awards"}\'') + gli('lock', '비밀번호 찾기 신청' + badge(d.pwReq), '임시 번호 24시간', 'data-go="pwreqs"') + '</div>';
       else body = '<div class="card"><h3>오늘</h3><div class="kv"><div><b>' + d.today + '</b><span>오늘 사용</span></div><div><b>' + d.joinsToday + '</b><span>오늘 가입</span></div><div><b>' + t.all + '</b><span>회원 전체</span></div></div><div class="kv" style="margin-top:6px"><div><b>' + (t.blue || 0) + '</b><span>블루</span></div><div><b>' + (t.red || 0) + '</b><span>레드</span></div><div><b>' + (t.gold || 0) + '</b><span>골드</span></div></div><p class="muted" style="margin:8px 0 0">최근 30일 가입 ' + d.conv.joined + '명 중 결제 ' + d.conv.paid + '명 · 직접 가입 ' + d.conv.self + '명</p></div>' +
@@ -216,7 +216,7 @@
     var u = MB.d.members.filter(function (x) { return x.uid === uid; })[0]; if (!u) return;
     var isMe = u.uid === S.user.uid, adm = u.kind === 'admin';
     LZ.sheet('<h2>' + esc(u.nick) + LZ.dot(u) + ' <span class="chip">' + esc(u.tierName || u.kindName) + '</span></h2><p class="muted" style="margin:0 0 8px">' + (u.start ? LZ.fmtYmd(u.start) + ' ~ ' : '') + (u.end ? LZ.fmtYmd(u.end) : '기간 없음') + (u.left !== null && u.left !== undefined ? ' (' + (u.left < 0 ? '끝남' : u.left + '일 남음') + ')' : '') + ' · 가입 ' + LZ.fmtDate(u.created) + ' · 마지막 ' + (u.seenAt ? LZ.fmtDate(u.seenAt) : '—') + '<br>코스 ' + u.courses + ' · ' + LZ.lvBadge(u.pts) + ' 레벨 점수 ' + Number(u.pts || 0).toLocaleString('ko-KR') + '점 · 적립 포인트 ' + Number(u.bal || 0).toLocaleString('ko-KR') + 'P(모은 ' + Number(u.tot || 0).toLocaleString('ko-KR') + 'P) · 카카오 ' + (u.kid ? '확인' + (u.kadm ? '(관리자 카카오)' : '') : '안 함') + (u.black ? '<br><b>블랙</b>(' + (u.black.why === 'dorm' ? '휴면' : '이용 정지') + ') ' + LZ.fmtYmd(u.black.since) + ' · 삭제 예정 ' + LZ.fmtYmd(u.black.del) : '') + ' · ' + (u.moims.length ? u.moims.join(', ') : '클럽 없음') + (u.refNick ? ' · 추천인 ' + esc(u.refNick) : '') + (u.src === 'self' ? ' · 직접 가입' : '') + '</p>' +
-      (u.img ? '<button type="button" class="sm2 g" data-act="mOp" data-v="' + uid + ':avatar">사진 지우기</button>' : '') + (isMe || adm ? '<p class="muted">관리자 계정은 여기서 바꾸지 않아요.</p>' : '<p class="su" style="margin:0 0 6px">' + (u.pass ? '블루 ' + u.pass.blue.total + '장(남음 ' + u.pass.blue.left + ') · 레드 ' + u.pass.red.n + '장 · 골드 ' + u.pass.gold.n + '장' : '') + ' · 운영 클럽 ' + (u.ownClubs || 0) + '개' + '</p><div class="row"><button type="button" class="btn o sm" data-act="mGrant" data-v="' + uid + '">' + LZ.ic('plus') + '회원권 지급</button><button type="button" class="btn o sm" data-go="adminPacks" data-p=\'' + esc(JSON.stringify({ uid: uid })) + '\'>회원권 보기</button></div>' +
+      (u.img ? '<button type="button" class="sm2 g" data-act="mOp" data-v="' + uid + ':avatar">사진 지우기</button>' : '') + (isMe || adm ? '<p class="muted">관리자 계정은 여기서 바꾸지 않아요.</p>' : '<p class="su" style="margin:0 0 6px">' + (u.pass ? '블루 ' + u.pass.blue.total + '장(남음 ' + u.pass.blue.left + ') · 레드 ' + u.pass.red.n + '장 · 골드 ' + u.pass.gold.n + '장' : '') + ' · 운영 클럽 ' + (u.ownClubs || 0) + '개' + '</p><div class="row"><button type="button" class="btn o sm" data-act="mGrant" data-v="' + uid + '">' + LZ.ic('plus') + '무료로 주기(클럽 · 자리)</button><button type="button" class="btn o sm" data-go="adminPacks" data-p=\'' + esc(JSON.stringify({ uid: uid })) + '\'>회원권 보기</button></div>' +
         '<div class="row"><button type="button" class="btn o sm" data-go="ptGive" data-p=\'' + esc(JSON.stringify({ uid: uid })) + '\'>포인트 주기·회수</button></div>' +
         '<div class="row"><button type="button" class="btn o sm" data-act="mOp" data-v="' + uid + ':pin">임시 번호</button><button type="button" class="btn o sm" data-act="mOp" data-v="' + uid + ':rename">닉네임 정리</button>' + (u.kind !== 'admin' ? '<button type="button" class="btn o sm" data-act="mOp" data-v="' + uid + ':ref">추천인</button>' : '') + '</div>' +
         /* v7.1.0 §14 카카오 연결 풀기(언제든) · 카카오 확인 면제(카카오 없는 어르신) */
@@ -228,17 +228,18 @@
   /* v7.1.0 회원권 지급(관리자): 레드(기간 고름)·골드(지급일부터 365일), 장수, 넣을 곳(회원의 클럽 또는 보관) */
   LZ.act.mGrant = function (el, uid) {
     var u = MB.d.members.filter(function (x) { return x.uid === uid; })[0]; if (!u) return;
-    LZ.sheet('<h2>회원권 지급 · ' + esc(u.nick) + '</h2><p class="muted">관리자가 무료로 드려요. 레드는 기간을 고르고, 골드는 늘 지급일부터 365일이에요(만기 30·14·7일 전에 관리자에게 연장 승인 알림).</p>' +
-      '<label class="lb" style="margin-top:0">종류</label>' + LZ.seg([['red', '레드회원권'], ['gold', '골드회원권']], 'red', 'mgKind') + '<input type="hidden" id="mgk" value="red">' +
-      '<label class="lb">장수</label>' + LZ.seg([['1', '1장'], ['2', '2장'], ['5', '5장'], ['10', '10장']], '1', 'mgN') + '<input type="hidden" id="mgn" value="1">' +
-      '<div id="mgDays"><label class="lb">기간(레드)</label>' + LZ.seg(EXTS.map(function (x) { return [String(x), x + '일']; }), '365', 'mgD', 's') + '<input type="hidden" id="mgd" value="365"></div>' +
-      '<label class="lb" for="mgm">넣을 곳</label><select id="mgm" class="in"><option value="">보관(회원이 나중에 클럽에 넣기)</option>' + (u.mids || []).map(function (m, i) { var id = m && m.id ? m.id : m, nm = m && m.name ? m.name : (u.moims || [])[i] || ''; return '<option value="' + esc(id) + '">' + esc(nm) + '</option>'; }).join('') + '</select>' +
-      '<button type="button" class="btn" data-act="mGrantGo" data-v="' + esc(uid) + '">' + LZ.ic('check') + '지급하기</button>');
+    var clubs = (u.mids || []).map(function (m, i) { var id = m && m.id ? m.id : m, nm = m && m.name ? m.name : (u.moims || [])[i] || ''; return '<option value="' + esc(id) + '">' + esc(nm) + '</option>'; }).join('');
+    LZ.sheet('<h2>무료로 주기 · ' + esc(u.nick) + '</h2>' +
+      '<div class="card tight"><b>클럽 만들기 1번</b><p class="muted" style="margin:4px 0 8px">무료 2개를 다 쓴 회원도 돈을 내지 않고 클럽을 하나 더 만들 수 있어요.</p><input type="hidden" id="mgk" value="red"><input type="hidden" id="mgd" value="365"><button type="button" class="btn" data-act="mGrantGo" data-v="' + esc(uid) + ':club">' + LZ.ic('check') + '클럽 만들기 1번 주기</button></div>' +
+      (clubs ? '<div class="card tight"><b>클럽에 자리 넣기</b><label class="lb" for="mgm">클럽</label><select id="mgm" class="in">' + clubs + '</select><label class="lb">몇 자리</label>' + LZ.seg([['1', '10자리'], ['2', '20자리'], ['5', '50자리'], ['10', '100자리']], '1', 'mgN') + '<input type="hidden" id="mgn" value="1"><button type="button" class="btn" data-act="mGrantGo" data-v="' + esc(uid) + ':seat">' + LZ.ic('check') + '자리 넣기</button></div>' : '<p class="muted">이 회원이 든 클럽이 없어 자리는 넣을 수 없어요.</p>'));
   };
   LZ.act.mgKind = function (el, v) { $('#mgk').value = v; $$('[data-act="mgKind"]').forEach(function (b) { b.classList.toggle('on', b.dataset.v === v); }); var dz = $('#mgDays'); if (dz) dz.hidden = v === 'gold'; };
   LZ.act.mgN = function (el, v) { $('#mgn').value = v; $$('[data-act="mgN"]').forEach(function (b) { b.classList.toggle('on', b.dataset.v === v); }); };
   LZ.act.mgD = function (el, v) { $('#mgd').value = v; $$('[data-act="mgD"]').forEach(function (b) { b.classList.toggle('on', b.dataset.v === v); }); };
-  LZ.act.mGrantGo = async function (el, uid) { var k = $('#mgk').value, n = +$('#mgn').value; try { await LZ.api('packAdmin', { op: 'grant', uid: uid, kind: k, n: n, mid: $('#mgm').value, days: +$('#mgd').value }); LZ.closeSheet(); LZ.toast((k === 'gold' ? '골드' : '레드') + '회원권 ' + n + '장을 드렸어요', 3500); LZ.redraw(); } catch (e) { LZ.toast(LZ.errText(e), 5000); } };
+  LZ.act.mGrantGo = async function (el, v) {
+    var a = String(v).split(':'), uid = a[0], club = a[1] === 'club', n = club ? 1 : +($('#mgn') || {}).value || 1, mid = club ? '' : ($('#mgm') || {}).value || '';
+    try { await LZ.api('packAdmin', { op: 'grant', uid: uid, kind: 'red', n: n, mid: mid, days: 365 }); LZ.closeSheet(); LZ.toast(club ? '클럽 만들기 1번을 드렸어요 · 회원의 클럽 만들기 화면에 바로 나와요' : (n * 10) + '자리를 넣었어요', 4000); LZ.redraw(); } catch (e) { LZ.toast(LZ.errText(e), 5000); }
+  };
   LZ.act.mOp = async function (el, v) {
     var p = v.split(':'), uid = p[0], op = p[1], u = MB.d.members.filter(function (x) { return x.uid === uid; })[0], body = { uid: uid, op: op };
     if (op === 'extend') { var d = await LZ.dialog({ title: '관리자 지급 골드 늘리기', body: '끝나는 날에 더해요.', cancel: false, buttons: [30, 60, 90, 180, 365].map(function (x) { return { label: x + '일', kind: 'o', value: x }; }).concat([{ label: '취소', kind: 'g', value: null }]) }); if (!d) return; body.days = d; }
@@ -260,7 +261,7 @@
     tab: 'me',
     show: async function (p, root, alive) {
       if (!needAdmin()) return;
-      root.innerHTML = LZ.hdr('결제 승인', { back: true }) + LZ.skeleton(4);
+      root.innerHTML = LZ.hdr('결제 확인', { back: true }) + LZ.skeleton(4);
       var d = await LZ.api('payList', {}); if (!alive()) return;
       PAYS = {}; d.pending.forEach(function (x) { PAYS[x.id] = x; });
       var row = function (x, pend) {   /* v7.1.0: "레드회원권 2장(20자리) · 오일클럽" / "보낸 돈 2,770원 · 포인트 1,230P · 김영희 (영희짱)" */
@@ -268,10 +269,10 @@
         return '<div class="card tight payrow"><b class="pn">' + esc(x.planName) + '</b>' +
           '<div class="pl">' + (cashP ? '보낸 돈 <b>' + won(x.cash) + '</b>' : '포인트로 냄') + (x.pts ? ' · 포인트 <b>' + Number(x.pts).toLocaleString() + 'P</b>' : '') + ' · <b class="depl">' + esc(who) + '</b></div>' +
           (pend && x.unsent ? '<div class="su warnt">예전 앱에서 신청 · 보냈는지 표시 안 함. 입금 내역을 꼭 확인해 주세요</div>' : '') +
-          '<div class="muted">' + (cashP ? (x.method === 'bank' ? '계좌' : '카카오페이') + ' · ' : '') + LZ.fmtDate(x.created, true) + (pend ? '' : ' → ' + (x.status === 'ok' ? '확인됨 ' + esc(x.start) + '~' + esc(x.end) + (x.earn ? ' · 적립 ' + x.earn + 'P' : '') : x.status === 'refunded' ? '환불됨 ' + won(x.refund) : esc(x.stName || x.status))) + (x.refNick ? ' · 추천인 ' + esc(x.refNick) : '') + '</div>' +
-          (pend ? '<p class="su" style="margin:6px 0 0">' + (x.method === 'bank' ? '통장' : '카카오페이') + ' 내역에서 <b>' + esc(x.depositor) + '</b> 이름으로 <b>' + won(x.cash) + '</b>이 들어왔는지 보고 눌러 주세요. 확인하면 적립 ' + Number(x.earnPre || 0).toLocaleString() + 'P도 함께 들어가요.</p><div class="row"><button type="button" class="btn sm" data-act="payOk" data-v="' + esc(x.id) + '">입금 확인</button><button type="button" class="btn g sm" data-act="payNo" data-v="' + esc(x.id) + '">반려</button></div>' : '') + '</div>';
+          '<div class="muted">' + (cashP ? (x.method === 'bank' ? '계좌' : '카카오페이') + ' · ' : '') + LZ.fmtDate(x.created, true) + (pend ? '' : ' → ' + (x.status === 'ok' ? '확인됨' : x.status === 'refunded' ? '환불됨 ' + won(x.refund) : esc(x.stName || x.status))) + (x.refNick ? ' · 추천인 ' + esc(x.refNick) : '') + '</div>' +
+          (pend ? '<p class="su" style="margin:6px 0 0">' + (x.method === 'bank' ? '통장' : '카카오페이') + ' 내역에서 <b>' + esc(x.depositor) + '</b> 이름으로 <b>' + won(x.cash) + '</b>이 들어왔는지 보고 눌러 주세요. 돈을 안 받고 무료로 해 줄 때도 이 단추를 누르면 돼요.</p><div class="row"><button type="button" class="btn sm" data-act="payOk" data-v="' + esc(x.id) + '">' + (/클럽 만들기/.test(x.planName) ? '입금 확인 · 클럽 열기' : '입금 확인 · 자리 늘리기') + '</button><button type="button" class="btn g sm" data-act="payNo" data-v="' + esc(x.id) + '">반려</button></div>' : '') + '</div>';
       };
-      root.innerHTML = LZ.hdr('결제 승인', { back: true }) + '<div class="wrap"><h3>기다리는 결제 ' + d.pending.length + '건</h3>' + (d.pending.length ? d.pending.map(function (x) { return row(x, true); }).join('') : '<div class="empty">없어요.</div>') + '<h3>최근 처리</h3>' + d.recent.map(function (x) { return row(x, false); }).join('') + '</div>';
+      root.innerHTML = LZ.hdr('결제 확인', { back: true }) + '<div class="wrap"><h3>기다리는 결제 ' + d.pending.length + '건</h3>' + (d.pending.length ? d.pending.map(function (x) { return row(x, true); }).join('') : '<div class="empty">없어요.</div>') + '<h3>최근 처리</h3>' + d.recent.map(function (x) { return row(x, false); }).join('') + '</div>';
     }
   };
   var PAYS = {};

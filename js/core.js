@@ -753,7 +753,7 @@
   document.addEventListener('focusin', function (e) { if (isField(e.target)) kb(true); });
   document.addEventListener('focusout', function () { setTimeout(function () { if (!isField(document.activeElement)) kb(false); }, 120); });
   if (window.visualViewport) window.visualViewport.addEventListener('resize', function () { var vv = window.visualViewport; if (vv.height < window.innerHeight * 0.75 && isField(document.activeElement)) kb(true); });   // 켜기만(끄기는 focusout) — 안드로이드는 화면 높이가 같이 줄어 이 조건에 안 걸림
-  LZ.paintBell = function () { var n = S.me && S.me.noti ? S.me.noti : 0; $$('.top .bell').forEach(function (b) { b.innerHTML = LZ.ic('bell') + (n ? '<i>' + (n > 99 ? '99+' : n) + '</i>' : ''); b.setAttribute('aria-label', '알림' + (n ? ' ' + n + '개' : '')); }); };
+  LZ.paintBell = function () { var n = S.me && S.me.noti ? S.me.noti : 0; $$('.top .bell').forEach(function (b) { b.innerHTML = '<span class="gat9">알림</span>' + (n ? '<i>' + (n > 99 ? '99+' : n) + '</i>' : ''); b.setAttribute('aria-label', '알림' + (n ? ' ' + n + '개' : '')); }); };
 
   /* ───── 시작 ───── */
   LZ.boot = async function () {

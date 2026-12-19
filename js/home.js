@@ -154,10 +154,10 @@
         (staff ? '<div class="list cstaff">' +
           li('user', '가입 신청', nReq ? (m.staffClub ? '승인 / 보류' : (s.n || 0) >= (s.eff || 0) ? '자리가 다 찼어요 · 회원권을 넣어 ' + (s.size || 10) + '자리를 늘려 주세요' : '승인 / 보류 · 빈자리 ' + ((s.eff || 0) - (s.n || 0)) + '자리') : '새 신청이 없어요', 'data-act="clubReqs"', nReq ? '<span class="cnt" aria-label="가입 신청 ' + nReq + '건">' + nReq + '</span>' : '') +
           (cap && (s.need || s.locked) ? li('lock', '남길 회원 고르기', '자리가 모자라면 고른 분이 먼저 남아요(매니저는 늘 남음)', 'data-go="clubKeep" data-p=\'' + esc(JSON.stringify({ id: m.id })) + '\'') : '') + '</div>' : '') +
-        (d.me ? '<div class="sec">' + LZ.kw('회원 ' + mem.length, '코스 = 수첩에 있는 코스 수 · 완료 = 다 적음 · 파거리 = 파 · 거리만 남음 · 볼속도 = 볼스피드만 남음 · 둘 다 = 둘 다 남음') + '</div><div class="list cmem">' + mem.map(function (x) {
+        (d.me ? '<div class="sec">' + LZ.kw('회원 ' + mem.length, '코스 = 수첩에 있는 코스 수 · 완료 = 다 적음 · 파거리 = 파 · 거리가 덜 된 코스 · 볼속도 = 볼스피드가 덜 된 코스') + '</div><div class="list cmem">' + mem.map(function (x) {
           var nx = LZ.lvNext(x.pts);
           var me9 = x.uid === S.user.uid, cs = x.cs || { a: 0, d: 0, p: 0, s: 0, z: 0 };
-          return '<' + (me9 ? 'div' : 'button type="button" data-act="memTap" data-v=\'' + esc(JSON.stringify({ uid: x.uid, nick: x.nick })) + '\'') + ' class="li mrow">' + LZ.avatar(x) + '<div class="t"><b>' + LZ.nm(x.nick) + (x.cap ? ' <span class="pill cap">캡틴</span>' : x.mgr ? ' <span class="pill mgr">매니저</span>' : '') + (x.live ? ' <span class="pill">기록 중</span>' : '') + (x.lock ? ' <span class="pill">보기만</span>' : x.keep && staff ? ' <span class="pill">남길 회원</span>' : '') + (x.test && S.user.kind === 'admin' ? ' <span class="pill">' + LZ.ic('flask') + '테스트</span>' : '') + '</b><span class="su mcs9">코스 <b>' + cs.a + '</b> · 완료 ' + cs.d + ' · 파거리 ' + (cs.p || 0) + ' · 볼속도 ' + (cs.s || 0) + ' · 둘 다 ' + cs.z + '</span></div>' + (me9 ? '</div>' : LZ.ic('chev') + '</button>');
+          return '<' + (me9 ? 'div' : 'button type="button" data-act="memTap" data-v=\'' + esc(JSON.stringify({ uid: x.uid, nick: x.nick })) + '\'') + ' class="li mrow">' + LZ.avatar(x) + '<div class="t"><b>' + LZ.nm(x.nick) + (x.cap ? ' <span class="pill cap">캡틴</span>' : x.mgr ? ' <span class="pill mgr">매니저</span>' : '') + (x.live ? ' <span class="pill">기록 중</span>' : '') + (x.lock ? ' <span class="pill">보기만</span>' : x.keep && staff ? ' <span class="pill">남길 회원</span>' : '') + (x.test && S.user.kind === 'admin' ? ' <span class="pill">' + LZ.ic('flask') + '테스트</span>' : '') + '</b><span class="su mcs9">코스 <b>' + cs.a + '</b> · 완료 ' + cs.d + ' · 파거리 ' + (cs.p || 0) + ' · 볼속도 ' + (cs.s || 0) + '</span></div>' + (me9 ? '</div>' : LZ.ic('chev') + '</button>');
         }).join('') + '</div>' : '') +
         (d.me && d.seat ? LZ.seatCard(m, d, staff) : '') +
         (d.me ? '<div class="cinv9"><span class="lb9">클럽 코드</span><button type="button" class="code9" data-act="copy" data-v="' + esc(m.code) + '" aria-label="클럽 코드 ' + esc(m.code) + ' 복사">' + esc(m.code.slice(0, 3) + ' ' + m.code.slice(3)) + '</button><small class="cp9">눌러서 복사</small>' +
@@ -412,7 +412,7 @@
           var left = adm ? 99 : (ps.blue.left || 0), free = sc.free_clubs || 2, stored = mine[0];
           MK.mode = left > 0 ? 'free' : stored ? 'stored' : 'buy';
           return '<div class="card mkc9">' + (MK.mode === 'free' ? '<p class="mkfree9"><b>무료</b> · 회원 ' + sc.seat_size + '자리' + (adm ? '' : ' · 무료 만들기 ' + left + '번 남음') + '</p>'
-            : MK.mode === 'stored' ? '<p class="mkfree9"><b>사 둔 것으로 만들기</b> · 회원 ' + sc.seat_size + '자리</p>'
+            : MK.mode === 'stored' ? '<p class="mkfree9"><b>무료</b> · 회원 ' + sc.seat_size + '자리 · 받아 둔 만들기 1번을 써요</p>'
             : '<p class="mkfree9"><b>' + LZ.won(sc.club_price) + '</b> · 회원 ' + sc.seat_size + '자리</p><ul class="rule9"><li>무료 ' + free + '개는 다 만들었어요</li><li>' + (free + 1) + '번째부터 ' + LZ.won(sc.club_price) + '</li><li>환불되지 않아요</li></ul>') +
             '<button type="button" class="btn" data-act="makeOk" id="mkGo">' + LZ.ic('plus') + (MK.mode === 'buy' ? LZ.won(sc.club_price) + ' 내고 만들기' : '클럽 만들기') + '</button></div></div>';
         })();
