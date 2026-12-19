@@ -327,15 +327,15 @@
      단추는 34~36px 고정이라 알림 숫자가 잘리지 않고, 제목만 줄어요. 긴 제목(코스·클럽 이름)과 동작 단추는 막대 아래 줄(.subh)로 내려요 */
   /* v8 위 막대: ‹ · 정해진 제목 · 그 화면 단추 묶음(가+ · 🔔(홈만) · 화면 단추). ◐ · ? 는 없앰(설정 · ⓘ 로).
      사용자가 정한 이름(코스·클럽·라운드·질문 제목)은 위 막대에 쓰지 않고 본문 제목(.ttl, 두 줄까지)으로 */
-  var BAR = { gifts: '받은 수첩', giftSend: '수첩 보내기', giftAsk: '코스 요청', clubBook: '클럽 수첩', chatBox: '채팅방 서랍', albumNew: '사진 올리기', scan: '사진으로 등록', play: '플레이', edit: '플레이', courseEdit: '코스 정보', courses: '내 수첩', club: '클럽', events: '단체 라운드', evMake: '단체 만들기', goldList: '골드회원권', goldCand: '골드 후보', moimAll: '클럽 전체', fieldMng: '구장 관리', round: '점수판', rall: '전체 점수', rres: '라운드 결과', event: '상황판', evInvite: '초대', evEnter: '단체 입장', awards: '시상식', members: '회원', notices: '공지·소식', faqAdmin: '자주 묻는 질문', reg: '새 코스 등록', capDash: '캡틴 대시보드', tv: 'TV', qnaGet: '문의', adminPacks: '회원권', clubKeep: '남길 회원', home: '홈', me: '내 정보', field: '필드' };
+  var BAR = { gifts: '받은 수첩', giftSend: '수첩 보내기', giftAsk: '코스 요청', clubBook: '클럽 수첩', chatBox: '채팅방 서랍', albumNew: '사진 올리기', scan: '사진으로 등록', play: '플레이', edit: '플레이', courseEdit: '코스 정보', courses: '내 수첩', club: '클럽', events: '단체 라운드', evMake: '단체 만들기', goldList: '골드회원권', goldCand: '골드 후보', moimAll: '클럽 전체', fieldMng: '구장 관리', round: '점수판', rall: '전체 점수', rres: '라운드 결과', event: '상황판', evInvite: '초대', evEnter: '단체 입장', awards: '시상식', members: '회원', notices: '공지·소식', faqAdmin: '자주 묻는 질문', reg: '새 코스 등록', capDash: '캡틴 대시보드', tv: 'TV', qnaGet: '문의', adminPacks: '회원권', clubKeep: '남길 회원', home: '클럽', me: '내 정보', field: '필드' };
   LZ.BAR = BAR;
   LZ.topBtns = function (o) {
     o = o || {}; var big = LZ.big.get(), name = LZ.cur().name, n = S.me && S.me.noti ? S.me.noti : 0;
     var rf = '';   /* v9.19 새로 고침 단추는 뺐어요(화면을 당기면 새로 고쳐져요) */
     return '<div class="tbr">' + (o.sound || '') + rf + (o.noGa ? '' : '<button type="button" class="tb ga' + (big ? ' on' : '') + '" data-act="big" aria-pressed="' + (big ? 'true' : 'false') + '" aria-label="' + (big ? '글씨 작게' : '글씨 크게') + '"><span class="gat9">' + (big ? '작게' : '크게') + '</span></button>') +
-      (S.user && (name === 'home' || name === 'courses') && !o.noBell ? '<button type="button" class="tb bell" data-go="noti" aria-label="알림' + (n ? ' ' + n + '개' : '') + '" title="알림">' + LZ.ic('bell') + (n ? '<i>' + (n > 99 ? '99+' : n) + '</i>' : '') + '</button>' : '') +
-      (o.btns || '') +
-      (S.user && o.logout ? '<button type="button" class="tb" data-act="logout" aria-label="로그아웃" title="로그아웃">' + LZ.ic('logout') + '</button>' : '') + '</div>';
+      (S.user && (name === 'home' || name === 'courses') && !o.noBell ? '<button type="button" class="tb bell" data-go="noti" aria-label="알림' + (n ? ' ' + n + '개' : '') + '" title="알림"><span class="gat9">알림</span>' + (n ? '<i>' + (n > 99 ? '99+' : n) + '</i>' : '') + '</button>' : '') +
+      String(o.btns || '').split(LZ.ic('more')).join('<span class="gat9">메뉴</span>') +
+      (S.user && o.logout ? '<button type="button" class="tb" data-act="logout" aria-label="로그아웃" title="로그아웃"><span class="gat9">나가기</span></button>' : '') + '</div>';
   };
   LZ.titleOf = {}; LZ.ROOT9 = ['courses', 'home', 'me'];
   /** v9.17 첫 화면: 회원은 내 수첩, 관리자는 예전처럼 홈 */
@@ -698,7 +698,7 @@
     LZ.sheet('<h2>' + esc(title) + '</h2><div class="box" style="white-space:pre-wrap;font-size:var(--t1);margin-top:0">' + esc(full) + '</div>' +
       '<button type="button" class="btn kakao" data-act="share" data-v=\'' + esc(JSON.stringify({ title: title, text: full })) + '\'>카카오톡으로 보내기</button>' +
       '<div class="row" style="margin-top:8px"><a class="btn o" style="margin:0" href="sms:?&body=' + encodeURIComponent(full) + '">문자로</a><button type="button" class="btn o" style="margin:0" data-act="inviteQrShow" data-v="' + esc(url) + '">QR 보기</button></div>' +
-      '<button type="button" class="btn g sm" data-act="copy" data-v="' + esc(full) + '">글 복사</button>' + (extra || ''));
+      (extra || ''));
   };
   LZ.act.inviteQrShow = function (el, url) { LZ.sheet('<h2>QR</h2><p class="muted center">휴대폰 카메라로 찍으면 바로 열려요.</p><div class="qr" id="qrbox"></div><p class="center muted small">' + esc(url) + '</p>'); LZ.qr($('#qrbox'), url); };
   LZ.kakaoShare = function (text, url) { return LZ.act.share(null, JSON.stringify({ title: '파크골프 공략수첩', text: text, url: url })); };

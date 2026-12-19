@@ -17,14 +17,14 @@
       var t = d.total, row = function (label, n, attr, su) { return '<button type="button" class="li tdr9" ' + attr + '><span class="t"><b>' + label + '</b>' + (su ? '<span class="su">' + su + '</span>' : '') + '</span><span class="n9' + (n ? ' on' : '') + '">' + n + '</span>' + LZ.ic('chev') + '</button>'; };
       root.innerHTML = LZ.hdr('관리자', { back: true }) + '<div class="wrap">' +
         '<p class="fn9 adm9n">관리자에게만 보여요 · 회원님께는 모두 “관리자” 이름으로 나가요</p>' +
-        '<div class="hdr9">지금 처리할 일</div><div class="grp9 todo9">' + row('결제 확인', d.pending, 'data-go="pays"') + row('환불', d.refundReq, 'data-go="refunds"') + row('비밀번호 찾기', d.pwReq, 'data-go="pwreqs"') + row('문의', d.qnaOpen, 'data-go="qnaList"') +
+        '<div class="hdr9">지금 처리할 일</div><div class="grp9 todo9">' + row('결제 확인', d.pending, 'data-go="pays"') + (d.refundReq ? row('환불(예전 신청)', d.refundReq, 'data-go="refunds"') : '') + row('비밀번호 찾기', d.pwReq, 'data-go="pwreqs"') + row('문의', d.qnaOpen, 'data-go="qnaList"') +
           (d.goldSoon ? row('골드 만기', d.goldSoon, 'data-go="goldList"', '만기 30 · 14 · 7일 전 알려 드려요') : '') + (d.goldCand ? row('골드 후보', d.goldCand, 'data-go="goldCand"') : '') + (d.blackSoon ? row('블랙 삭제 예정', d.blackSoon, 'data-act="mbGo" data-v="_black"') : '') + (d.ptOwe ? row('포인트 회수 부족', d.ptOwe, 'data-go="ptOwe"') : '') + (d.soon.length ? row('곧 끝나는 회원', d.soon.length, 'data-go="adminGroup" data-p=\'{"g":"log"}\'') : '') + '</div>' +
         '<div class="kv dkv"><div><b>' + t.all + '</b><span>회원</span></div><div><b>' + d.moims.length + '</b><span>클럽</span></div><div><b>' + d.today + '</b><span>오늘</span></div></div>' +
         (d.hard && d.hard.length ? '<div class="hdr9">어려워요 · 최근 30일 <span>회원님이 누른 곳(이름 없이)</span></div><div class="grp9 todo9">' + d.hard.map(function (x) { return '<div class="li tdr9"><span class="t"><b>' + esc(x.what) + '</b></span><span class="n9 on">' + x.n + '</span></div>'; }).join('') + '</div>' : '') +
         '<div class="hdr9">관리</div><div class="card tight groups">' +
         gli('user', '회원', '만들기 · 회원권 지급 · 블랙 · 테스트 계정' + (d.tests ? ' ' + d.tests : ''), 'data-go="members"') +
         gli('check', '결제·환불·포인트', '입금 확인 ' + d.pending + ' · 환불 ' + d.refundReq + ' · 포인트 주기 · 이달 ' + won(d.month.amount), 'data-go="adminGroup" data-p=\'{"g":"pay"}\'') +
-        gli('seat', '클럽·회원권', '클럽별 자리 · 무료 연장 · 골드 회수 · 골드 만기' + (d.goldSoon ? ' ' + d.goldSoon : ''), 'data-go="adminSeats"') +
+        gli('seat', '클럽 · 자리', '클럽별 자리 · 자리 넣어 주기', 'data-go="adminSeats"') +
         gli('gear', '설정', '금액 · 볼스피드 기준 · 포인트·레벨·블랙 · 카카오', 'data-go="adminCfg"') +
         gli('chat', '공지·홍보', '공지 · 홍보 안내문 · 자주 묻는 질문', 'data-go="adminGroup" data-p=\'{"g":"promo"}\'') +
         gli('book', '기록·현황', '오늘 · 이달 결제 · 곧 끝나는 회원 · 활동 기록', 'data-go="adminGroup" data-p=\'{"g":"log"}\'') +
@@ -40,7 +40,7 @@
       root.innerHTML = LZ.hdr(G[g] || '관리자', { back: true }) + LZ.skeleton(4);
       var d = DASH; if (!d || g !== 'promo') { d = await LZ.api('dash', {}); if (!alive()) return; DASH = d; }
       var t = d.total, badge = function (n) { return n ? ' <i class="bdg">' + n + '</i>' : ''; }, body = '';
-      if (g === 'pay') body = '<div class="card tight groups">' + gli('check', '결제 승인' + badge(d.pending), '입금 확인 후 승인 · 비밀번호 재확인', 'data-go="pays"') + gli('back', '환불 신청' + badge(d.refundReq), '확인 후 환불 처리', 'data-go="refunds"') + gli('coin', '포인트 주기·회수', '회원 찾기 · 사유 적기 · 회원님께 알림', 'data-go="ptGive"') + (d.ptOwe ? gli('coin', '포인트 회수 부족' + badge(d.ptOwe), '환불 때 다 거두지 못한 적립 포인트', 'data-go="ptOwe"') : '') + '</div>' +
+      if (g === 'pay') body = '<div class="card tight groups">' + gli('check', '결제 승인' + badge(d.pending), '입금 확인 후 승인 · 비밀번호 재확인', 'data-go="pays"') + (d.refundReq ? gli('back', '환불(예전 신청)' + badge(d.refundReq), '9.21부터 새 환불 신청은 받지 않아요', 'data-go="refunds"') : '') + '</div>' +
         '<div class="card"><h3>이달 결제 (' + esc(d.month.label) + ')</h3><div class="kv"><div><b>' + d.month.count + '</b><span>건</span></div><div><b>' + won(d.month.amount) + '</b><span>결제</span></div><div><b>' + won(d.month.net) + '</b><span>환불 뺀 금액</span></div></div></div>';
       else if (g === 'promo') body = '<div class="card tight groups">' + gli('note', '공지 관리', '모든 회원님께 보이는 공지', 'data-go="notices" data-p=\'{"manage":1}\'') + gli('chat', '홍보 안내문', '카카오톡·문자로 보낼 가입 안내 글 · QR', 'data-go="promo"') + gli('help', '자주 묻는 질문', '문의 화면 위에 보이는 질문과 답', 'data-go="faqAdmin"') + gli('ball', '파크골프 첫걸음', '처음 오신 분께 보이는 안내 카드 6장', 'data-go="firstAdmin"') + gli('trophy', '시상식 안내', '상 종류·차례를 알려 주는 안내 카드 6장', 'data-go="firstAdmin" data-p=\'{"g":"awards"}\'') + gli('lock', '비밀번호 찾기 신청' + badge(d.pwReq), '임시 번호 24시간', 'data-go="pwreqs"') + '</div>';
       else body = '<div class="card"><h3>오늘</h3><div class="kv"><div><b>' + d.today + '</b><span>오늘 사용</span></div><div><b>' + d.joinsToday + '</b><span>오늘 가입</span></div><div><b>' + t.all + '</b><span>회원 전체</span></div></div><div class="kv" style="margin-top:6px"><div><b>' + (t.blue || 0) + '</b><span>블루</span></div><div><b>' + (t.red || 0) + '</b><span>레드</span></div><div><b>' + (t.gold || 0) + '</b><span>골드</span></div></div><p class="muted" style="margin:8px 0 0">최근 30일 가입 ' + d.conv.joined + '명 중 결제 ' + d.conv.paid + '명 · 직접 가입 ' + d.conv.self + '명</p></div>' +
@@ -461,12 +461,11 @@
         }
         return LZ.packLine(x, { club: !!p.uid, who: 1, btns: (x.inUse && x.live ? '<span class="su">쓰는 중</span>' : '') + (x.note ? '<span class="su">' + esc(x.note) + '</span>' : '') + btn });
       }).join('');
-      var grant = function (to, mids) { return '<div class="card"><h3>' + LZ.ic('plus') + ' 회원권 지급(무료)' + (to ? ' · ' + esc(to) : '') + '</h3><p class="muted" style="margin:0 0 8px">' + sc.seat_size + '자리 회원권을 무료로 드려요. 최대 ' + sc.seat_max + '자리를 넘어도 돼요. 받는 분께 알림이 가요.</p>' +
-        '<label class="lb" style="margin-top:0">종류</label>' + LZ.seg([['red', '레드'], ['gold', '골드(365일)']], 'red', 'pkK') + '<input type="hidden" id="pkk" value="red">' +
-        '<label class="lb">장수</label>' + LZ.seg([['1', '1장'], ['2', '2장'], ['5', '5장'], ['10', '10장']], '1', 'pkN') + '<input type="hidden" id="pkn" value="1">' +
-        '<div id="pkDays"><label class="lb">기간(레드)</label>' + LZ.seg(EXTS.map(function (x) { return [String(x), x + '일']; }), '365', 'pkD', 's') + '<input type="hidden" id="pkd" value="365"></div>' +
-        (mids ? '<label class="lb" for="pkm">넣을 곳</label><select id="pkm" class="in"><option value="">보관</option>' + mids.map(function (m) { return '<option value="' + esc(m.id) + '">' + esc(m.name) + '</option>'; }).join('') + '</select>' : '') +
-        '<button type="button" class="btn" data-act="pkGrant">' + LZ.ic('check') + '회원권 지급</button></div>'; };
+      var grant = function (to, mids) { return '<div class="card"><h3>' + LZ.ic('plus') + ' 자리 넣어 주기(무료)' + (to ? ' · ' + esc(to) : '') + '</h3><p class="muted" style="margin:0 0 8px">' + sc.seat_size + '자리씩 · 기간 없이 그 클럽에 남아요. 입금을 따로 받았거나 무료로 드릴 때 써요.</p>' +
+        '<input type="hidden" id="pkk" value="red"><input type="hidden" id="pkd" value="365">' +
+        '<label class="lb" style="margin-top:0">몇 자리</label>' + LZ.seg([['1', sc.seat_size + '자리'], ['2', (sc.seat_size * 2) + '자리'], ['5', (sc.seat_size * 5) + '자리'], ['10', (sc.seat_size * 10) + '자리']], '1', 'pkN') + '<input type="hidden" id="pkn" value="1">' +
+        (mids ? '<label class="lb" for="pkm">넣을 클럽</label><select id="pkm" class="in">' + mids.map(function (m) { return '<option value="' + esc(m.id) + '">' + esc(m.name) + '</option>'; }).join('') + '<option value="">아직 안 넣음(회원이 나중에 넣기)</option></select>' : '') +
+        '<button type="button" class="btn" data-act="pkGrant">' + LZ.ic('check') + '자리 넣기</button></div>'; };
       root.innerHTML = LZ.hdr(c ? c.name : mb ? mb.nick + ' 회원권' : '회원 회원권', { back: true }) + '<div class="wrap">' +
         (c ? '<div class="card seatc"><div class="seath"><h3>' + LZ.ic('seat') + ' 자리</h3><span><b>' + c.n + '</b>명 / ' + (c.staffClub ? '제한 없음' : c.seats + '자리 (' + c.passes + '장)') + '</span></div><p class="su" style="margin:4px 0 0">캡틴 ' + esc(c.captainNick) + ' · 개설 ' + LZ.fmtDate(c.created) + ' · 함께한 지 ' + LZ.daysSince(c.created) + '일 · 캡틴은 자리 밖</p></div>' : '') +
         (mb ? '<div class="card"><p style="margin:0"><b>' + esc(mb.nick) + '</b> · ' + esc(mb.tierName) + '</p><p class="su" style="margin:4px 0 0">블루 ' + mb.pass.blue.total + '장(남음 ' + mb.pass.blue.left + ') · 레드 ' + mb.pass.red.n + '장(보관 ' + mb.pass.red.stored + ') · 골드 ' + mb.pass.gold.n + '장(보관 ' + mb.pass.gold.stored + ')</p></div>' : '') +

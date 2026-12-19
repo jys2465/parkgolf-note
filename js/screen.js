@@ -14,7 +14,8 @@
   };
 
   /* ═════════ 내 수첩 코스 목록(#23) ═════════ */
-  var FLT = [['all', '전체'], ['done', '완료'], ['ing', '기록 중'], ['no', '안 함']];
+  var FLT = [['all', '전체'], ['done', '완료'], ['par', '파거리'], ['spd', '볼속도'], ['both', '둘 다']];   // v9.21 완료 = 파 · 거리와 볼스피드를 다 적음 / 남은 것: 파거리만 · 볼속도만 · 둘 다
+  var CSORT = 'name';
   var SORTS = [['name', '이름'], ['len', '거리'], ['p5', '파5'], ['rec', '기록'], ['new', '최근']];   // v9.19 두 글자 · 누를 때마다 차례가 뒤집혀요
   var SEL = null, LPX = 0;   // 여러 코스 고르기
   var CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
@@ -22,13 +23,15 @@
   var SORT_REV = { new: 'old', old: 'new', name: 'namez', namez: 'name', diff: 'easy', easy: 'diff' };
   function sortFn(sort, dir) {
     return function (a, b) {
-      var v = sort === 'name' ? a.name.localeCompare(b.name, 'ko') : sort === 'len' ? lenOf(a).t - lenOf(b).t : sort === 'p5' ? lenOf(a).p5 - lenOf(b).p5 : sort === 'rec' ? a.mine - b.mine : (a.mineAt || a.created || 0) - (b.mineAt || b.created || 0);
+      var v = sort === 'name' ? a.name.localeCompare(b.name, 'ko') : sort === 'len' ? lenOf(a).t - lenOf(b).t : sort === 'p5' ? lenOf(a).p5 - lenOf(b).p5 : sort === 'rec' ? a.mine - b.mine : (a.created || 0) - (b.created || 0);
       return v * dir || a.name.localeCompare(b.name, 'ko');
     };
   }
   /** 숫자로 찾기: 전장 · 전반 · 후반 · 파5 최장 거리 가운데 하나와 5m 안쪽이거나 앞자리가 같으면 */
   function lenHit(q, lens) { q = String(q).replace(/,/g, '').replace(/m$/, ''); if (!/^\d+(\.\d*)?$/.test(q)) return false; var x = parseFloat(q); return String(lens || '').split(' ').some(function (s) { var n = parseFloat(s); return n > 0 && (Math.abs(n - x) <= 5 || String(Math.round(n)).indexOf(q.split('.')[0]) === 0 && q.length >= 2); }); }
   function cStat(c) { return c.mine >= c.n ? 'done' : c.mine > 0 ? 'ing' : 'no'; }
+  function infoN(c) { if (c.infoN !== undefined) return c.infoN; var k = 0; (c.holes || []).slice(0, c.n).forEach(function (h) { if (h && +h[0] > 0 && +h[1] > 0) k++; }); return k; }
+  function fStat(c) { var i = infoN(c) >= c.n, r = c.mine >= c.n; return i && r ? 'done' : !i && r ? 'par' : i && !r ? 'spd' : 'both'; }
   function cCard(c) {
     var st = cStat(c), pct = Math.round(Math.min(1, c.mine / c.n) * 100);
     var chip = st === 'done' ? '<span class="st done">' + LZ.ic('check') + '완료</span>' : st === 'ing' ? '<span class="st ing">기록 중</span>' : '<span class="st no">안 함</span>';
@@ -52,13 +55,13 @@
         if (!SORTS.some(function (x) { return x[0] === sort; })) sort = 'name';
         if (!FLT.some(function (x) { return x[0] === flt; })) flt = 'all';
         var all = r.courses.filter(function (c) { return (c.my === undefined || c.my) && c.id !== LZ.delPend; }).map(function (c) { c.n = c.n || nOf(c); if (c.pub === undefined) c.pub = 1; return c; });   // v9 내 수첩 = 내가 등록 · 가져옴 · 기록한 코스
-        var list = all.filter(function (c) { return flt === 'all' || cStat(c) === flt; });
+        CSORT = sort; var list = all.filter(function (c) { return flt === 'all' || fStat(c) === flt; });
         var dir = store.get('lz.cdir') === '-1' ? -1 : 1; list.sort(sortFn(sort, dir)); if (SEL) Object.keys(SEL).forEach(function (k) { if (!all.some(function (c) { return c.id === k; })) delete SEL[k]; });
         var sortName = SORTS.filter(function (x) { return x[0] === sort; })[0][1], fName = FLT.filter(function (x) { return x[0] === flt; })[0][1];
         /* v9 설계안: 큰 제목 · 코스 찾기 칸 · [＋ 새 코스 등록] [정렬] · 한 묶음 목록(진행 고리 · 이름 · 상태 · 자물쇠) */
         var nsel = SEL ? Object.keys(SEL).length : 0, gn = S.me && S.me.gift ? S.me.gift : 0;
         root.innerHTML = LZ.hdr('내 수첩', { btns: '<button type="button" class="tb selb9' + (SEL ? ' on' : '') + '" data-act="cSelOn" aria-pressed="' + !!SEL + '"><span class="gat9">' + (SEL ? '끝' : '선택') + '</span></button>' }) + '<div id="syncbar" class="sync wait" hidden></div><div class="wrap clist v9list">' + (LZ.admNote ? LZ.admNote('홀 기록(내 수첩)·클럽 가입·라운드 기록') : '') +
-          '<div class="stk9"><div class="flt9" role="tablist">' + FLT.map(function (x) { var cn = x[0] === 'all' ? all.length : all.filter(function (c) { return cStat(c) === x[0]; }).length; return '<button type="button" role="tab" aria-selected="' + (flt === x[0]) + '" class="' + (flt === x[0] ? 'on' : '') + '" data-act="cFltSet" data-v="' + x[0] + '">' + x[1] + ' <b>' + cn + '</b></button>'; }).join('') + '</div>' +
+          '<div class="stk9"><div class="flt9" role="tablist">' + FLT.map(function (x) { var cn = x[0] === 'all' ? all.length : all.filter(function (c) { return fStat(c) === x[0]; }).length; return (x[0] === 'par' ? '<span class="fbr9"></span><span class="fsep9">남은 것</span>' : '') + '<button type="button" role="tab" aria-selected="' + (flt === x[0]) + '" class="' + (flt === x[0] ? 'on' : '') + '" data-act="cFltSet" data-v="' + x[0] + '">' + x[1] + ' <b>' + cn + '</b></button>'; }).join('') + '</div>' +
           '<label class="srch9">' + LZ.ic('search') + '<input type="search" id="cq" value="' + esc(q) + '" placeholder="코스 이름 찾기 · 초성도 돼요(ㅇㅅ)" aria-label="코스 이름이나 전장 거리로 찾기"></label>' +
           '<div class="srt9" role="group" aria-label="정렬">' + SORTS.map(function (x) { var on = sort === x[0]; return '<button type="button" class="' + (on ? 'on' : '') + '" data-act="cSortSet" data-v="' + x[0] + '" aria-pressed="' + on + '">' + x[1] + (on ? (dir > 0 ? ' ↑' : ' ↓') : '') + '</button>'; }).join('') + '</div></div>' +
           (SEL ? '' : '<div class="big2"><button type="button" class="bb9' + (r.canReg ? '' : ' off') + '" ' + (r.canReg ? 'data-go="scan"' : 'data-act="cNoReg"') + '>' + LZ.ic('cam') + '<b>사진으로 등록</b><small>수첩을 찍어 표로</small></button><button type="button" class="bb9 g' + (r.canReg ? '' : ' off') + '" ' + (r.canReg ? 'data-go="reg"' : 'data-act="cNoReg"') + '>' + LZ.ic('edit') + '<b>직접 등록</b><small>이름부터 적기</small></button></div>' +
@@ -80,11 +83,20 @@
     return '<span class="ring" aria-label="' + c.mine + '/' + c.n + '홀"><svg viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="12" class="rb"/>' + (p > 0 ? '<circle cx="15" cy="15" r="12" class="rf" stroke-dasharray="' + (C * p).toFixed(1) + ' ' + C.toFixed(1) + '" transform="rotate(-90 15 15)"/>' : '') + '</svg>' + (c.mine ? '<b>' + c.mine + '</b>' : '') + '</span>';
   }
   function hbar9(t, n, m) { return '<span class="hb9' + (n >= 9 ? ' full' : '') + '"><span class="hl9"><b>' + t + ' ' + n + '/9</b>' + (m ? '<em>' + Number(m).toLocaleString('ko-KR') + 'm</em>' : '') + '</span><i><u style="width:' + Math.round(Math.min(9, n) / 9 * 100) + '%"></u></i></span>'; }
+  /** 고른 정렬 기준의 값을 이름 아래에 보여 줘요(파5 거리 · 등록한 지 며칠 · 전체 거리 · 적은 홀) */
+  function sortTag(c, L9) {
+    var t = '';
+    if (CSORT === 'p5') t = L9.p5 ? '파5 ' + LZ.fmtM(L9.p5) + 'm' : '파5 거리 없음';
+    else if (CSORT === 'new') { var at = c.created || 0, d = at ? Math.floor((Date.now() - at) / 86400000) : -1; t = !at ? '' : d <= 0 ? '오늘 등록' : '등록 ' + d + '일'; }
+    else if (CSORT === 'len') t = L9.t ? '전체 ' + Number(L9.t).toLocaleString('ko-KR') + 'm' : '거리 없음';
+    else if (CSORT === 'rec') t = '기록 ' + c.mine + '/' + c.n;
+    return t ? '<em class="stag9">' + t + '</em>' : '';
+  }
   function cRow(c) {
     var L9 = lenOf(c), on = SEL && SEL[c.id], f = c.mf !== undefined ? c.mf : Math.min(9, c.mine), b = c.mb !== undefined ? c.mb : Math.max(0, c.mine - 9);
     return '<div class="crow9 r19' + (on ? ' on' : '') + '" data-nm="' + esc(String(c.name).toLowerCase().replace(/\s+/g, '')) + '" data-cho="' + esc(cho9(c.name)) + '" data-len="' + [L9.t, L9.f, L9.b, L9.p5].join(' ') + '">' +
       (SEL ? '<button type="button" class="ckb9' + (on ? ' on' : '') + '" data-act="cSelTg" data-v="' + esc(c.id) + '" aria-pressed="' + !!on + '" aria-label="' + esc(c.name) + ' 고르기"></button>' : '') +
-      '<button type="button" class="l" data-act="' + (SEL ? 'cSelTg' : 'openC') + '" data-v="' + esc(c.id) + '"><b class="v9one">' + esc(c.name) + '</b><span class="hbw9">' + hbar9('전반', f, L9.f) + (c.n === 18 ? hbar9('후반', b, L9.b) : '') + '</span></button>' +
+      '<button type="button" class="l" data-act="' + (SEL ? 'cSelTg' : 'openC') + '" data-v="' + esc(c.id) + '"><b class="v9one">' + esc(c.name) + '</b>' + sortTag(c, L9) + '<span class="hbw9">' + hbar9('전반', f, L9.f) + (c.n === 18 ? hbar9('후반', b, L9.b) : '') + '</span></button>' +
       (SEL ? '' : '<button type="button" class="dots9" data-act="cRowMenu" data-v=\'' + esc(JSON.stringify({ id: c.id, name: c.name })) + '\' aria-label="' + esc(c.name) + ' 더보기">' + LZ.ic('more') + '</button>') + '</div>';
   }
   /* v9.19 여러 코스 고르기 · 줄의 ⋯ */
@@ -652,7 +664,7 @@
   function plKeep() { if (PL) { PL.at = Date.now(); store.setJSON('lz.pl.' + PL.cid, PL); } }
   function plReset(cid) { PL = { cid: cid, orig: {}, pts: 0, at: Date.now() }; plKeep(); }
   function sayOn() { return store.get('lz.say') === '1'; }
-  function sayBtns() { var on = sayOn(); return '<span class="sndw"><button type="button" class="tb snd' + (on ? ' on' : '') + '" data-act="say" aria-pressed="' + on + '" aria-label="홀 안내 ' + (on ? '켜짐 · 누르면 끔' : '꺼짐 · 누르면 켬') + '" title="홀 안내">' + LZ.ic(on ? 'sound' : 'mute') + '</button><button type="button" class="tb sagain" data-act="sayNow" aria-label="홀 안내 다시 듣기" title="다시 듣기"' + (on ? '' : ' disabled') + '>' + LZ.ic('again') + '</button></span>'; }
+  function sayBtns() { var on = sayOn(); return '<span class="sndw"><button type="button" class="tb snd' + (on ? ' on' : '') + '" data-act="say" aria-pressed="' + on + '" aria-label="홀 안내 ' + (on ? '켜짐 · 누르면 끔' : '꺼짐 · 누르면 켬') + '" title="홀 안내"><span class="gat9">' + (on ? '소리 켬' : '소리 끔') + '</span></button><button type="button" class="tb sagain" data-act="sayNow" aria-label="홀 안내 다시 듣기" title="다시 듣기"' + (on ? '' : ' disabled hidden') + '><span class="gat9">다시</span></button></span>'; }
   function playHdr() { return LZ.hdr('플레이', { back: true, nosub: 1, sound: sayBtns(), noRf: 1 }); }
   /** v9.1.3 쉬운 기록: 좌우 · 볼스피드만 크게(처음엔 켜짐 — 기록이 아직 없는 분) */
   function easyOn() { return store.get('lz.easy') !== '0'; }   // v9.5 누구나 기본은 간단히(좌우 · 볼스피드 · 다음) — 설정에서 끌 수 있어요
@@ -1560,9 +1572,9 @@
   function scPaint(root) {
     root = root || $('#app'); var body;
     if (SC.step === 1) {
-      body = '<p class="sclead9">수첩의 표가 화면에 꽉 차게, 밝은 곳에서 반듯하게 찍어 주세요.</p>' +
+      body = '<p class="sclead9">표가 화면에 꽉 차게 · 밝은 곳에서</p>' +
         '<div class="big2 sc2b9"><button type="button" class="bb9 sccam9" data-act="scCamOpen">' + LZ.ic('cam') + '<b>카메라로 찍기</b><small>표를 틀에 맞추기</small></button><label class="bb9 sclib9">' + LZ.ic('book') + '<b>사진첩에서 고르기</b><small>찍어 둔 사진</small><input type="file" id="scLib" accept="image/*" hidden></label></div><input type="file" id="scCam" accept="image/*" capture="environment" hidden>' +
-        '<div class="scg9"><div><i>1</i><b>찍기</b><small>한 장에 코스 둘까지</small></div><div><i>2</i><b>표로 확인</b><small>틀린 칸은 눌러 고침</small></div><div><i>3</i><b>저장</b><small>빈 칸은 그대로</small></div></div>';
+        '<div class="scf9" aria-label="차례"><div><i>1</i><b>찍기</b></div><span>›</span><div><i>2</i><b>표 확인</b></div><span>›</span><div><i>3</i><b>저장</b></div></div><ul class="rule9 sct9"><li>한 장에 코스 둘까지</li><li>틀린 칸은 눌러서 고쳐요</li><li>보통 5~15초</li></ul>';
     } else {
       var n = SC.rows.filter(function (r) { return r.par || r.memo || r.sp; }).length, b2 = SC.rows.slice(9).some(function (r) { return r.par || r.memo || r.sp; }) || SC.show2;
       var cb = /([A-Za-z])([A-Za-z])$/.exec(SC.name || ''), n1 = cb ? cb[1].toUpperCase() + ' 코스 · 1~9홀' : '전반 · 1~9홀', n2 = cb ? cb[2].toUpperCase() + ' 코스 · 1~9홀' : '후반 · 1~9홀';
@@ -1594,20 +1606,20 @@
   LZ.scFromAi = scFromAi;
   async function scPhoto(file) {
     scRead(); LZ.busy(true, '사진을 줄이는 중…');
-    try { var img = await LZ.shrink(file, 1150, 0.72); if (img.length > 420000) img = await LZ.shrink(file, 950, 0.66); await scSend(img); }   // v9.19 작게 보내야 빨리 읽어요
+    try { var img = await LZ.shrink(file, 1024, 0.7); if (img.length > 330000) img = await LZ.shrink(file, 900, 0.62); await scSend(img); }   // v9.19 작게 보내야 빨리 읽어요
     catch (e) { LZ.busy(false); scFail({ err: 'photo', why: LZ.errText(e) }, 0, 0); }
   }
   /** 줄인 사진(data:…)을 서버로 보내 읽기. 어떤 경우든 왜 안 됐는지 보여 줘요(v9.17) */
   async function scSend(img) {
     var t0 = Date.now(), kb = Math.round(img.length * 0.75 / 1024);
-    LZ.busy(true, '사진을 읽는 중… 보통 10~20초');
+    LZ.busy(true, '사진을 읽는 중… 보통 5~15초'); var tk = setInterval(function () { var b = document.querySelector('#busy div:last-child'); if (!b) { clearInterval(tk); return; } b.textContent = '사진을 읽는 중… ' + Math.round((Date.now() - t0) / 1000) + '초'; }, 1000);
     try {
       var r = await LZ.api('scanRead', { img: img }, { retry: 0, timeout: 135000 }), sc = r.scan || { err: 'old' };
       LZ.busy(false);
       if (sc.data) {
         var x = scFromAi(sc.data);
         if (!x.hit) { scFail({ err: 'empty' }, kb, t0); return; }
-        SC.rows = x.rows; SC.hit = x.hit; SC.more = false; SC.ai = true; SC.txt = ''; SC.show2 = x.two; if (x.name) SC.name = x.name; SC.step = 2; scPaint(); LZ.sto(0); return;
+        SC.rows = x.rows; SC.hit = x.hit; SC.more = false; SC.ai = true; SC.txt = ''; SC.show2 = x.two; if (x.name) SC.name = x.name; SC.step = 2; scPaint(); LZ.sto(0); LZ.toast('읽었어요 · ' + Math.round((Date.now() - t0) / 1000) + '초 걸림', 3500); return;
       }
       scFail(sc, kb, t0);
     } catch (e) { LZ.busy(false); scFail({ err: 'net', why: LZ.errText(e) + (e && e.code ? ' [' + e.code + ']' : '') }, kb, t0); }
@@ -1653,7 +1665,7 @@
     var vr = v.getBoundingClientRect(), r = fr.getBoundingClientRect(), k = Math.max(vr.width / iw, vr.height / ih), ox = (iw * k - vr.width) / 2, oy = (ih * k - vr.height) / 2, pad = r.width * 0.03;
     var sx = Math.max(0, (r.left - vr.left - pad + ox) / k), sy = Math.max(0, (r.top - vr.top - pad + oy) / k), sw = Math.min(iw - sx, (r.width + pad * 2) / k), sh = Math.min(ih - sy, (r.height + pad * 2) / k);
     var mk = function (max, q) { var z = Math.min(1, max / Math.max(sw, sh)), cv = document.createElement('canvas'); cv.width = Math.round(sw * z); cv.height = Math.round(sh * z); cv.getContext('2d').drawImage(v, sx, sy, sw, sh, 0, 0, cv.width, cv.height); return cv.toDataURL('image/jpeg', q); };
-    var img = mk(1150, 0.74); if (img.length > 420000) img = mk(950, 0.66);
+    var img = mk(1024, 0.7); if (img.length > 330000) img = mk(900, 0.62);
     camClose(); scSend(img);
   }
   LZ.act.scTxtOn = function () { scRead(); SC.txtOn = true; scPaint(); var t = $('#scTxt'); if (t) t.focus(); };

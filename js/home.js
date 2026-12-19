@@ -26,11 +26,11 @@
   function homeAlerts(me, m) {
     var moims = m.moims || [], left = me.left, L = [];
     var lockedClubs = moims.filter(function (x) { return x.locked && (x.role === 'cap' || x.role === 'mgr'); }), handClubs = moims.filter(function (x) { return x.hand && x.hand.mine; });
-    if (0 && me.tier === 'red' && left !== null && left <= 30) L.push({ t: '레드회원권이 ' + (left === 0 ? '오늘' : left + '일 뒤에') + ' 끝나요', d: '연장하면 끝나는 날부터 이어져요', a: 'data-go="meTier"' });
+    if (0 && me.tier === 'red' && left !== null && left <= 30) L.push({ t: '자리 추가이 ' + (left === 0 ? '오늘' : left + '일 뒤에') + ' 끝나요', d: '연장하면 끝나는 날부터 이어져요', a: 'data-go="meTier"' });
     else if (0 && me.tier === 'gold' && left !== null && left <= 30) L.push({ t: '골드회원권이 ' + (left === 0 ? '오늘' : left + '일 뒤') + ' 끝나요', d: '산 골드는 연장하고, 관리자가 드린 골드는 관리자가 정해요', a: 'data-go="meTier"' });
     else if (0 && me.wasRed && me.tier === 'blue') L.push({ t: '레드·골드회원권 기간이 끝났어요', d: '블루회원으로 쓰고 있어요 · 회원권을 다시 사면 바로 바뀌어요', a: 'data-go="meTier"' });
     if (lockedClubs.length) L.push({ t: '잠긴 클럽 ' + lockedClubs.length + '개', d: lockedClubs[0].lockWhy || '', a: 'data-go="club" data-p=\'' + esc(JSON.stringify({ id: lockedClubs[0].id })) + '\'' });
-    if (handClubs.length) L.push({ t: handClubs[0].name + ' 캡틴 넘겨받기', d: '블루회원권을 확보하거나 레드회원권을 사서 인수해요', a: 'data-go="club" data-p=\'' + esc(JSON.stringify({ id: handClubs[0].id })) + '\'' });
+    if (handClubs.length) L.push({ t: handClubs[0].name + ' 캡틴 넘겨받기', d: '무료 만들기을 확보하거나 자리 추가을 사서 인수해요', a: 'data-go="club" data-p=\'' + esc(JSON.stringify({ id: handClubs[0].id })) + '\'' });
     if (me.tier === 'black') L.push({ t: '이용 정지 상태예요', d: '관리자에게 문의해 주세요', a: '' });
     if (m.reqs) L.push({ t: '가입 신청 ' + m.reqs + '건이 기다려요', d: '클럽 관리에서 승인 / 보류', a: 'data-act="homeReqs"' });
     if (!L.length) return '';
@@ -59,7 +59,7 @@
         '<div class="mk9 mk9t"><button type="button" data-go="find">' + LZ.ic('search') + '클럽 찾기</button><button type="button" data-go="make">' + LZ.ic('plus') + '클럽 만들기</button></div>' +
         '<div class="hdrr9"><span>내 클럽' + (moims.length ? ' ' + moims.length : '') + '</span>' + (moims.length ? '<button type="button" data-go="myclubs">모두 보기' + LZ.ic('chev') + '</button>' : '') + '</div>' +
         (moims.length ? '<div class="list clubs clubs9">' + moims.slice(0, 2).map(clubRow).join('') + '</div>' + (moims.length > 2 ? '<button type="button" class="lnk more9" data-go="myclubs">' + (moims.length - 2) + '개 더 보기</button>' : '')
-          : '<div class="list clubs clubs9"><p class="muted" style="margin:0;padding:16px">아직 함께하는 클럽이 없어요. 위에서 클럽을 찾거나 만들어 보세요.</p></div>')) + (adm ? '' : (function () { var n = 0, ch = m.chat || {}; Object.keys(ch).forEach(function (k) { if (k.indexOf('dm_') === 0) n += ch[k]; }); return '<button type="button" class="inv9s dm9" data-go="dmList">' + LZ.ic('chat') + '<span><b>1:1 대화' + (n ? '<em class="cnt">새 글 ' + (n > 99 ? '99+' : n) + '</em>' : '') + '</b><small>같은 클럽 회원님과 둘이서</small></span>' + LZ.ic('chev') + '</button>'; })()) + (adm ? '' : '<button type="button" class="inv9s" data-act="inviteKakao">' + LZ.ic('club') + '<span><b>친구 초대</b><small>링크로 내 클럽에 바로 들어와요</small></span>' + LZ.ic('chev') + '</button>') + '</div>';
+          : '<div class="list clubs clubs9"><p class="muted" style="margin:0;padding:16px">아직 함께하는 클럽이 없어요. 위에서 클럽을 찾거나 만들어 보세요.</p></div>')) + (adm ? '' : (function () { var n = 0, ch = m.chat || {}; Object.keys(ch).forEach(function (k) { if (k.indexOf('dm_') === 0) n += ch[k]; }); return '<button type="button" class="inv9s dm9" data-go="dmList">' + LZ.ic('chat') + '<span><b>1:1 대화' + (n ? '<em class="cnt">새 글 ' + (n > 99 ? '99+' : n) + '</em>' : '') + '</b><small>같은 클럽 회원님과 둘이서</small></span>' + LZ.ic('chev') + '</button>'; })()) + '' + '</div>';
       LZ.paintSync(); LZ.fillImgs && LZ.fillImgs(root); bannerRun();
       setTimeout(function () { if (!LZ.cacheGet('courses:' + S.br)) LZ.api('courses', {}).then(function (r) { LZ.cacheSet('courses:' + S.br, r); }).catch(function () {}); }, 600);
       if ((adm || m.own) && !LZ.warmedA && LZ.need) { LZ.warmedA = 1; setTimeout(function () { LZ.need('admin').catch(function () {}); }, 1800); }
@@ -70,9 +70,9 @@
   /* ───── v9 색이 흐르는 배너: 첫 장 사용법 · 5초마다 넘어가고 밀어서 넘겨요 ───── */
   function banner(me, m, book) {
     var sl = [], one = (m.moims || [])[0];
-    sl.push({ c: 'b1', k: '처음이세요?', t: '그림 3장으로 바로 시작', s: '코스 등록 · 가져오기 · 홀 적기', a: 'data-go="howto"' });
+    sl.push({ c: 'b1', k: '처음이세요?', t: '그림 3장으로 바로 시작', s: '코스 등록 · 수첩 받기 · 홀 적기', a: 'data-go="howto"' });
     sl.push({ c: 'b2', k: '내 수첩', t: book, s: '코스를 열고 홀마다 적어요', a: 'data-act="openMyBook"' });
-    sl.push({ c: 'b3', k: '코스 등록', t: '수첩을 찍거나 이름만 넣어요', s: '사진으로 등록 · 직접 등록 · 가져오기', a: 'data-tabgo="courses"' });
+    sl.push({ c: 'b3', k: '코스 등록', t: '수첩을 찍거나 이름만 넣어요', s: '사진으로 등록 · 직접 등록', a: 'data-tabgo="courses"' });
     sl.push(one ? { c: 'b5', k: '클럽', t: '수첩 나누기 · 채팅 · 사진첩', s: esc(one.name) + '에서 함께해요', a: 'data-go="club" data-p=\'' + esc(JSON.stringify({ id: one.id })) + '\'' } : { c: 'b5', k: '클럽', t: '클럽에서 함께 기록해요', s: '찾기 · 만들기 · 초대 링크', a: 'data-go="find"' });
     return '<div class="hbn" role="region" aria-roledescription="배너" aria-label="안내 배너"><div class="hbn-t">' + sl.map(function (x, i) { return '<button type="button" class="hbn-s ' + x.c + '" ' + x.a + ' aria-label="' + esc(x.k + ' · ' + x.t) + '"><span class="k">' + esc(x.k) + '</span><b class="v9one">' + esc(x.t) + '</b><span class="s v9one">' + x.s + '</span></button>'; }).join('') + '</div>' +
       '<div class="hbn-d" aria-hidden="true">' + sl.map(function (x, i) { return '<i class="' + (i ? '' : 'on') + '"></i>'; }).join('') + '</div></div>';
@@ -113,7 +113,7 @@
       if (!S.me) { root.innerHTML = LZ.hdr('내 클럽', { back: true }) + LZ.skeleton(4); await LZ.refreshMe(); if (!alive()) return; }
       var me = S.user, moims = S.me.moims || [], capN = moims.filter(function (x) { return x.role === 'cap'; }).length, sc = S.me.seat || {};
       root.innerHTML = LZ.hdr('내 클럽', { back: true }) + '<div class="wrap">' +
-        '<h1 class="ct9">내 클럽 ' + moims.length + '개</h1><p class="cap9">운영 ' + capN + '개 · 만들기는 ' + (sc.free_clubs || 2) + '개까지 무료' + (me.pass ? (me.pass.blue.unl ? ' · 클럽 개설 제한 없음' : ' · 블루회원권 남음 ' + me.pass.blue.left + '장') : '') + '</p>' +
+        '<h1 class="ct9">내 클럽 ' + moims.length + '개</h1><p class="cap9">운영 ' + capN + '개' + (me.pass && !me.pass.blue.unl ? ' · 무료 만들기 ' + me.pass.blue.left + '번 남음' : '') + '</p>' +
         (moims.length ? '<div class="list clubs clubs9">' + moims.map(clubRow).join('') + '</div>' : '<div class="list"><p class="muted" style="margin:0;padding:16px">아직 함께하는 클럽이 없어요. 아래에서 찾거나 만들어 보세요.</p></div>') +
         '<div class="mk9"><button type="button" data-go="find">' + LZ.ic('search') + '클럽 찾기</button><button type="button" data-go="make">' + LZ.ic('plus') + '클럽 만들기</button></div></div>';
     }
@@ -131,10 +131,10 @@
       var li = function (icon, t, su, attr, end) { return '<button type="button" class="li" ' + attr + '>' + (icon ? LZ.ic(icon, 'gi') : '') + '<div class="t"><b>' + t + '</b>' + (su ? '<span class="su">' + su + '</span>' : '') + '</div>' + (end || '') + LZ.ic('chev') + '</button>'; };
       var info = [];
       if (m.meet) info.push(LZ.ic('pin') + ' ' + esc(m.meet)); if (m.chal) info.push(LZ.ic('star') + ' ' + esc(m.chal.name) + ' ' + m.chal.goal + '홀 · ' + m.chal.done + '/' + m.chal.members + '명 달성 · 나 ' + m.chal.mine); if ((d.news || []).length) info.push(LZ.ic('note') + ' ' + esc(d.news[0].title));
-      var hand = m.hand ? (m.hand.mine ? '<div class="card handc">' + LZ.ic('star') + '<div><b>캡틴을 넘겨받으시려면</b><p class="muted">이 클럽은 블루회원권으로 열린 클럽이라 받는 분의 블루회원권이 필요해요. 둘 중 하나를 해 주시면 바로 넘어와요.</p>' +
-          '<div class="col">' + (me.pass && me.pass.blue.left > 0 ? '<button type="button" class="btn sm" data-act="handTake">' + LZ.ic('check') + '블루회원권으로 받기</button>' : '<button type="button" class="btn o sm" data-act="handBlue">블루 확보하기(내 클럽 닫기 안내)</button>') +
-          '<button type="button" class="btn sm" data-go="pay" data-p=\'' + esc(JSON.stringify({ plan: 'red', take: m.id })) + '\'>레드회원권 사서 인수하기</button></div></div></div>'
-        : cap ? '<div class="card handc">' + LZ.ic('clock') + '<div><b>' + LZ.nimE(m.hand.toNick) + '께 캡틴 넘기기를 기다려요</b><p class="muted">이 클럽은 블루회원권으로 열린 클럽이에요. 받는 분이 내 클럽 하나를 닫아 블루회원권을 확보하거나 레드회원권 1장을 사서 인수하면 넘어가요. 넘어가면 내 블루회원권 1장이 돌아와요.</p><div class="row"><button type="button" class="btn o sm" data-act="handRemind" style="margin:0">안내 다시 보내기</button><button type="button" class="btn g sm" data-act="handCancel" style="margin:0">넘기기 멈추기</button></div></div></div>' : '') : '';
+      var hand = m.hand ? (m.hand.mine ? '<div class="card handc">' + LZ.ic('star') + '<div><b>캡틴을 넘겨받으시려면</b><p class="muted">이 클럽은 무료 만들기으로 열린 클럽이라 받는 분의 무료 만들기이 필요해요. 둘 중 하나를 해 주시면 바로 넘어와요.</p>' +
+          '<div class="col">' + (me.pass && me.pass.blue.left > 0 ? '<button type="button" class="btn sm" data-act="handTake">' + LZ.ic('check') + '무료 만들기으로 받기</button>' : '<button type="button" class="btn o sm" data-act="handBlue">블루 확보하기(내 클럽 닫기 안내)</button>') +
+          '<button type="button" class="btn sm" data-go="pay" data-p=\'' + esc(JSON.stringify({ plan: 'red', take: m.id })) + '\'>자리 추가 사서 인수하기</button></div></div></div>'
+        : cap ? '<div class="card handc">' + LZ.ic('clock') + '<div><b>' + LZ.nimE(m.hand.toNick) + '께 캡틴 넘기기를 기다려요</b><p class="muted">이 클럽은 무료 만들기으로 열린 클럽이에요. 받는 분이 내 클럽 하나를 닫아 무료 만들기을 확보하거나 자리 추가 1장을 사서 인수하면 넘어가요. 넘어가면 내 무료 만들기 1장이 돌아와요.</p><div class="row"><button type="button" class="btn o sm" data-act="handRemind" style="margin:0">안내 다시 보내기</button><button type="button" class="btn g sm" data-act="handCancel" style="margin:0">넘기기 멈추기</button></div></div></div>' : '') : '';
       var mem = (d.members || []).slice().sort(function (a, b) { return (b.cap - a.cap) || (b.mgr - a.mgr) || ((b.pts || 0) - (a.pts || 0)) || (a.joined - b.joined); });   // 캡틴·매니저 다음은 레벨 점수 순
       var seatLine = m.staffClub || s.staffClub ? '회원 ' + (m.members || mem.length) + '명 · 자리 제한 없음' : '회원 ' + (s.n !== undefined ? s.n : m.members) + '명 / ' + (s.live !== undefined ? s.live : m.seats) + '자리';
       root.innerHTML = LZ.hdr('클럽', { back: true, btns: staff ? '<button type="button" class="tb" data-act="capToggle" aria-label="클럽 관리 메뉴">' + LZ.ic('more') + '</button>' : '' }) + '<div class="wrap v8 clubv8"' + LZ.clubCol(m) + '>' +
@@ -154,16 +154,14 @@
         (staff ? '<div class="list cstaff">' +
           li('user', '가입 신청', nReq ? (m.staffClub ? '승인 / 보류' : (s.n || 0) >= (s.eff || 0) ? '자리가 다 찼어요 · 회원권을 넣어 ' + (s.size || 10) + '자리를 늘려 주세요' : '승인 / 보류 · 빈자리 ' + ((s.eff || 0) - (s.n || 0)) + '자리') : '새 신청이 없어요', 'data-act="clubReqs"', nReq ? '<span class="cnt" aria-label="가입 신청 ' + nReq + '건">' + nReq + '</span>' : '') +
           (cap && (s.need || s.locked) ? li('lock', '남길 회원 고르기', '자리가 모자라면 고른 분이 먼저 남아요(매니저는 늘 남음)', 'data-go="clubKeep" data-p=\'' + esc(JSON.stringify({ id: m.id })) + '\'') : '') + '</div>' : '') +
-        (d.me ? '<div class="sec">' + LZ.kw('회원 ' + mem.length, '캡틴 · 매니저가 먼저 나와요. “잠길 회원”은 회원권이 끝나면 자리가 모자라 잠기는 분, “보기만”은 지금 잠긴 분이에요.') + '</div><div class="list cmem">' + mem.map(function (x) {
+        (d.me ? '<div class="sec">' + LZ.kw('회원 ' + mem.length, '코스 = 수첩에 있는 코스 수 · 완료 = 다 적음 · 파거리 = 파 · 거리만 남음 · 볼속도 = 볼스피드만 남음 · 둘 다 = 둘 다 남음') + '</div><div class="list cmem">' + mem.map(function (x) {
           var nx = LZ.lvNext(x.pts);
-          var me9 = x.uid === S.user.uid, cs = x.cs || { a: 0, d: 0, i: 0, z: 0 };
-          return '<' + (me9 ? 'div' : 'button type="button" data-act="memTap" data-v=\'' + esc(JSON.stringify({ uid: x.uid, nick: x.nick })) + '\'') + ' class="li mrow">' + LZ.avatar(x) + '<div class="t"><b>' + LZ.nm(x.nick) + (x.cap ? ' <span class="pill cap">캡틴</span>' : x.mgr ? ' <span class="pill mgr">매니저</span>' : '') + (x.live ? ' <span class="pill">기록 중</span>' : '') + (x.lock ? ' <span class="pill">보기만</span>' : x.keep && staff ? ' <span class="pill">남길 회원</span>' : '') + (x.test && S.user.kind === 'admin' ? ' <span class="pill">' + LZ.ic('flask') + '테스트</span>' : '') + '</b><span class="su">코스 ' + cs.a + ' · 완료 ' + cs.d + ' · 기록 중 ' + cs.i + ' · 안 함 ' + cs.z + '</span></div>' + (me9 ? '</div>' : LZ.ic('chev') + '</button>');
+          var me9 = x.uid === S.user.uid, cs = x.cs || { a: 0, d: 0, p: 0, s: 0, z: 0 };
+          return '<' + (me9 ? 'div' : 'button type="button" data-act="memTap" data-v=\'' + esc(JSON.stringify({ uid: x.uid, nick: x.nick })) + '\'') + ' class="li mrow">' + LZ.avatar(x) + '<div class="t"><b>' + LZ.nm(x.nick) + (x.cap ? ' <span class="pill cap">캡틴</span>' : x.mgr ? ' <span class="pill mgr">매니저</span>' : '') + (x.live ? ' <span class="pill">기록 중</span>' : '') + (x.lock ? ' <span class="pill">보기만</span>' : x.keep && staff ? ' <span class="pill">남길 회원</span>' : '') + (x.test && S.user.kind === 'admin' ? ' <span class="pill">' + LZ.ic('flask') + '테스트</span>' : '') + '</b><span class="su mcs9">코스 <b>' + cs.a + '</b> · 완료 ' + cs.d + ' · 파거리 ' + (cs.p || 0) + ' · 볼속도 ' + (cs.s || 0) + ' · 둘 다 ' + cs.z + '</span></div>' + (me9 ? '</div>' : LZ.ic('chev') + '</button>');
         }).join('') + '</div>' : '') +
-        '' +
+        (d.me && d.seat ? LZ.seatCard(m, d, staff) : '') +
         (d.me ? '<div class="cinv9"><span class="lb9">클럽 코드</span><button type="button" class="code9" data-act="copy" data-v="' + esc(m.code) + '" aria-label="클럽 코드 ' + esc(m.code) + ' 복사">' + esc(m.code.slice(0, 3) + ' ' + m.code.slice(3)) + '</button><small class="cp9">눌러서 복사</small>' +
-          '<button type="button" class="btn kakao" data-act="clubKakao">' + LZ.ic('kakao') + '카카오톡으로 초대하기</button>' +
-          '<div class="row2"><button type="button" class="btn g" data-act="clubQr">QR 보기</button><button type="button" class="btn g" data-act="clubInvite">문자 · 글 복사</button></div>' +
-          '<p class="hint">초대 링크를 누르면 가입하고 바로 클럽 가입 신청이 돼요</p></div>' : '') +
+          '<button type="button" class="btn kakao" data-act="clubInvSheet">' + LZ.ic('kakao') + '회원 초대하기</button></div>' : '') +
         (d.me ? '<button type="button" class="btn g cexit9" data-act="clubExit">클럽 나가기</button>' : '') +
         (d.me && d.me !== 'cap' ? '<button type="button" class="lnk cquit9" data-act="clubLeave">클럽 탈퇴하기</button>' : '') + '</div>';
       if (LZ.fillImgs) LZ.fillImgs(root);
@@ -177,16 +175,15 @@
     var mineMv = (s.packs || []).filter(function (p) { return p.owner === S.user.uid && (p.kind === 'red' || p.kind === 'gold'); });
     var o = function (t, su, attr) { return '<button type="button" class="opt" ' + attr + '><b>' + t + '</b>' + (su ? '<span>' + su + '</span>' : '') + '</button>'; };
     LZ.sheet('<h2 id="clubMenu">' + esc(m.name) + '</h2>' + (isMgr ? '<p class="muted" style="margin:0 0 8px">매니저로 캡틴 일을 함께 해요 · 내보내기·캡틴 넘기기·클럽 닫기는 캡틴만</p>' : '') +
-      (cap ? o('매니저 정하기', '캡틴을 돕는 분 · ' + mgrN + '/' + (s.mgrMax || 10) + '명', 'data-act="clubMgr"') + o('캡틴 넘기기', '받는 분 회원권으로 · 전 캡틴은 매니저로', 'data-act="clubHand"') + o('내보내기', '회원님 고르기', 'data-act="clubKickList"') : '') +
-      '' +
+      (cap ? o('매니저 정하기', '캡틴을 돕는 분 · ' + mgrN + '/' + (s.mgrMax || 10) + '명', 'data-act="clubMgr"') + o('캡틴 넘기기', '전 캡틴은 매니저로', 'data-act="clubHand"') + o('내보내기', '회원님 고르기', 'data-act="clubKickList"') : '') +
+      (m.staffClub ? '' : o('자리 늘리기', LZ.seatTxt(m) + ' · 10자리 추가', 'data-act="clubGrow"')) +
       (mineMv.length ? o('회원권 옮기기', '내가 넣은 회원권 ' + mineMv.length + '장', 'data-act="clubPackMove"') : '') +
       (cap && (s.need || s.locked) ? o('남길 회원 고르기', '자리가 모자라면 고른 분이 먼저 남아요', 'data-go="clubKeep" data-p=\'' + esc(JSON.stringify({ id: m.id })) + '\'') : '') +
       o('공지 쓰기', '클럽 회원님께 알림', 'data-go="noticeEdit" data-p=\'' + esc(JSON.stringify({ br: m.id })) + '\'') +
       o('이달의 챌린지', m.chal ? esc(m.chal.name) + ' ' + m.chal.goal + '홀' : '예: 양주1구장CD 18홀 채우기', 'data-act="clubChal"') +
-      o('캡틴 대시보드', '이달 활동 · 안 오신 분 · 이달의 시상식', 'data-go="capDash" data-p=\'' + esc(JSON.stringify({ id: m.id })) + '\'') +
-      o('이름·지역·색', '클럽 정보 바꾸기', 'data-act="clubSet"') + o('매장 QR 포스터', '코스별 QR', 'data-act="clubQrPoster"') + o('가입 신청 알림', '앱 푸시 · 카카오톡', 'data-go="notiCfg"') +
+      o('이름·지역·색', '클럽 정보 바꾸기', 'data-act="clubSet"') +
       '<div class="tgl"><span>클럽 찾기에 보이기<span class="muted">끄면 비공개 · 클럽 코드·초대 링크로만 가입</span></span>' + LZ.sw(m.pub, 'clubPub') + '</div><div class="tgl"><span>초대 링크로는 바로 가입<span class="muted">캡틴 승인 없이 들어와요</span></span>' + LZ.sw(m.auto, 'clubAuto') + '</div>' +
-      (cap ? o('클럽 닫기', '혼자일 때만 · 회원권은 돌려받아요 · 내 기록은 내 수첩으로', 'data-act="clubClose"') : '') +
+      (cap ? o('클럽 닫기', '혼자일 때만', 'data-act="clubClose"') : '') +
       (isMgr ? o('매니저 그만두기', '회원으로 남아요', 'data-act="mgrQuit"') : ''));
   };
   LZ.act.clubKickList = function () {
@@ -198,20 +195,21 @@
     var s = d.seat;
     if (s.staffClub) return '<div class="card seatc"><div class="seath"><h3>' + LZ.ic('seat') + ' 자리</h3><span><b>' + m.members + '</b>명 · 자리 제한 없음</span></div><p class="muted" style="margin:4px 0 0">관리자가 운영하는 클럽이에요.</p></div>';
     var pct = Math.min(100, Math.round(s.n / Math.max(1, s.live) * 100));
-    return '<div class="card seatc"><div class="seath"><h3>' + LZ.ic('seat') + ' 자리</h3><span><b>' + s.n + '</b>명 / ' + s.live + '자리 <span class="nw">(회원권 ' + (s.passes || 0) + '장)</span></span></div><div class="bar seatbar' + (s.n > s.live ? ' over' : '') + '"><i style="width:' + pct + '%"></i></div>' +
-      '<p class="hint" style="margin:4px 0 0">캡틴은 자리에 들어가지 않아요 · 회원권 1장 = ' + s.size + '자리</p>' +
-      (s.locked ? '<p class="box err" style="margin:8px 0 0">' + LZ.ic('lock') + ' 자리가 모자라 ' + s.locked + '명이 보기만 하고 있어요. 회원권을 넣으면 바로 풀려요.</p>' : '') +
-      (s.packs || []).map(function (p) { return LZ.packLine(p, { who: staff }); }).join('') +
+    return '<div class="card seatc"><div class="seath"><h3>' + LZ.ic('seat') + ' 자리</h3><span><b>' + s.n + '</b>명 / ' + s.live + '자리</span></div><div class="bar seatbar' + (s.n > s.live ? ' over' : '') + '"><i style="width:' + pct + '%"></i></div>' +
+      '<p class="hint" style="margin:4px 0 0">기본 ' + s.size + '자리 무료 · 캡틴은 자리에 안 들어가요</p>' +
+      (s.locked ? '<p class="box err" style="margin:8px 0 0">' + LZ.ic('lock') + ' 자리가 모자라 ' + s.locked + '명이 보기만 하고 있어요. 자리를 늘리면 바로 풀려요.</p>' : '') +
       '</div>';   /* v8.1 자리 늘리기·회원권 옮기기는 ⋯ 한 곳에만(자리 카드는 자리 줄만) */
   };
   /* 자리 늘리기(v7.1.0): 레드·골드회원권 사서 넣기 또는 내 보관 회원권 넣기 */
+  LZ.act.clubInvSheet = function () {
+    LZ.sheet('<h2>회원 초대하기</h2><button type="button" class="opt" data-act="clubKakao"><b>카카오톡으로 보내기</b><span>링크를 누르면 가입 신청까지</span></button><button type="button" class="opt" data-act="clubQr"><b>QR 보여 주기</b><span>옆에 있는 분께</span></button><button type="button" class="opt" data-act="clubInvite"><b>문자로 보내기</b><span>초대 글 복사</span></button>');
+  };
   LZ.act.clubGrow = function () {
-    var d = CL.d, m = d.moim, s = d.seat || {}, sc = (S.me && S.me.seat) || {}, mine = s.mine || [];
-    LZ.sheet('<h2>' + LZ.ic('seat') + ' 자리 늘리기</h2><p class="muted">' + esc(LZ.seatTxt(m)) + ' · 회원권 1장 = ' + (s.size || 10) + '자리</p>' +
-      (mine.length ? '<p class="lb" style="margin-top:0">보관 중인 내 회원권 넣기</p>' + mine.map(function (p) { return '<button type="button" class="opt" data-act="packMoveTo" data-v=\'' + esc(JSON.stringify({ id: p.id, mid: m.id, name: m.name })) + '\'><b>' + (LZ.PKN[p.kind] || '회원권') + ' 넣기</b><span>' + LZ.fmtYmd(p.end) + '까지 · ' + (p.seats || 10) + '자리</span></button>'; }).join('') : '') +
-      '<p class="lb"' + (mine.length ? '' : ' style="margin-top:0"') + '>사서 넣기</p>' +
-      '<button type="button" class="opt" data-go="pay" data-p=\'' + esc(JSON.stringify({ plan: 'red', mid: m.id })) + '\'><b>레드회원권 사기</b><span>1장 ' + LZ.won(sc.seat_price || 2000) + ' · ' + (sc.seat_days && sc.seat_days % 365 !== 0 ? sc.seat_days + '일' : ((sc.seat_days || 365) / 365) + '년') + ' · 여러 장 한 번에</span></button>' +
-      '<button type="button" class="opt" data-go="pay" data-p=\'' + esc(JSON.stringify({ plan: 'gold', mid: m.id })) + '\'><b>골드회원권 사기</b><span>1장 ' + LZ.won(sc.gold_price || 5000) + ' · ' + (sc.gold_years || 3) + '년</span></button>');
+    var d = CL.d, m = d.moim, s = d.seat || {}, sc = (S.me && S.me.seat) || {}, mine = s.mine || [], sz = s.size || 10;
+    LZ.sheet('<h2>' + LZ.ic('seat') + ' 자리 늘리기</h2><p class="muted">지금 회원 ' + (s.n || 0) + '명 / ' + (s.live || sz) + '자리</p>' +
+      (mine.length ? mine.map(function (p) { return '<button type="button" class="opt" data-act="packMoveTo" data-v=\'' + esc(JSON.stringify({ id: p.id, mid: m.id, name: m.name })) + '\'><b>사 둔 ' + (p.seats || sz) + '자리 넣기</b><span>이미 산 것 · 돈이 더 들지 않아요</span></button>'; }).join('') : '') +
+      '<button type="button" class="opt" data-go="pay" data-p=\'' + esc(JSON.stringify({ plan: 'red', mid: m.id })) + '\'><b>' + sz + '자리 추가 · ' + LZ.won(sc.seat_price || 2000) + '</b><span>여러 번 살 수 있어요</span></button>' +
+      '<ul class="rule9"><li>이 클럽에만 써요</li><li>기간 없이 계속 써요</li><li>환불되지 않아요</li></ul>');
   };
   LZ.act.clubPackMove = function () {
     var d = CL.d, mine = (d.seat.packs || []).filter(function (p) { return p.owner === S.user.uid && (p.kind === 'red' || p.kind === 'gold'); });
@@ -222,9 +220,9 @@
   LZ.act.handTake = async function () { try { CL.d = await LZ.api('moimTake', { id: CL.d.moim.id }); await LZ.refreshMe(); LZ.redraw(); LZ.toast('캡틴이 되셨어요', 3500); } catch (e) { LZ.toast(LZ.errText(e), 5000); } };
   LZ.act.handBlue = function () {
     var own = (S.me && S.me.moims || []).filter(function (x) { return x.role === 'cap' && !x.staffClub; });
-    LZ.sheet('<h2>블루회원권 확보하기</h2><p class="muted">블루회원권은 ' + ((S.me && S.me.seat && S.me.seat.free_clubs) || 2) + '장이에요. 내가 만든 클럽 하나를 닫으면 그 클럽의 블루회원권이 돌아오고, 기다리던 캡틴 넘기기가 바로 마무리돼요. 클럽은 혼자일 때만 닫을 수 있어요(다른 회원님이 계시면 먼저 캡틴을 넘겨 주세요).</p>' +
+    LZ.sheet('<h2>무료 만들기 확보하기</h2><p class="muted">무료 만들기은 ' + ((S.me && S.me.seat && S.me.seat.free_clubs) || 2) + '장이에요. 내가 만든 클럽 하나를 닫으면 그 클럽의 무료 만들기이 돌아오고, 기다리던 캡틴 넘기기가 바로 마무리돼요. 클럽은 혼자일 때만 닫을 수 있어요(다른 회원님이 계시면 먼저 캡틴을 넘겨 주세요).</p>' +
       (own.length ? own.map(function (x) { return '<button type="button" class="opt" data-go="club" data-p=\'' + esc(JSON.stringify({ id: x.id, manage: 1 })) + '\'><b>' + esc(x.name) + '</b><span>' + esc(LZ.seatTxt(x)) + ' · 열어서 관리 → 클럽 닫기</span></button>'; }).join('') : '<div class="empty">내가 만든 클럽이 없어요.</div>') +
-      '<button type="button" class="btn o" data-go="pay" data-p=\'' + esc(JSON.stringify({ plan: 'red', take: CL.d.moim.id })) + '\'>대신 레드회원권 사서 인수하기</button>');
+      '<button type="button" class="btn o" data-go="pay" data-p=\'' + esc(JSON.stringify({ plan: 'red', take: CL.d.moim.id })) + '\'>대신 자리 추가 사서 인수하기</button>');
   };
   LZ.act.handRemind = async function () { try { CL.d = await LZ.api('moimHand', { id: CL.d.moim.id, remind: 1 }); LZ.redraw(); LZ.toast('받는 분께 안내를 다시 보냈어요', 3500); } catch (e) { LZ.toast(LZ.errText(e), 4500); } };
   LZ.act.leaveAsk = async function () { try { await LZ.api('moimLeave', { id: CL.d.moim.id, ask: 1 }); LZ.closeSheet(); LZ.toast('캡틴께 부탁을 보냈어요. 자리가 채워지면 탈퇴하실 수 있어요', 4500); } catch (e) { LZ.toast(LZ.errText(e), 4500); } };
@@ -251,14 +249,15 @@
   LZ.act.keepSave = async function () { var uids = $$('.kk:checked').map(function (c) { return c.value; }); try { CL.d = await LZ.api('moimKeep', { id: CL.d.moim.id, uids: uids }); LZ.toast('남길 회원을 정했어요', 3000); LZ.back(); } catch (e) { LZ.toast(LZ.errText(e), 5000); } };
   function inviteUrl(m) { return LZ.APP_URL + '?inv=' + m.code; }
   LZ.act.joinGuide = function () {
-    var url = LZ.APP_URL + '?join=1', text = '⛳ 파크골프 공략수첩\n스크린 파크골프 칠 때 홀마다 어디로 얼마나 칠지 적어 두는 수첩이에요. 가입은 무료, 닉네임과 비밀번호 4자리면 끝!\n필드에서는 파크골프·일반골프 스코어도 기록해요.\n아래 링크를 누르면 가입 화면이 바로 열려요.';
+    var url = LZ.APP_URL + '?join=1', text = '⛳ 파크골프 공략수첩\n홀마다 방향 · 볼스피드를 적어 두는 내 수첩\n무료 · 1분이면 가입';
     LZ.inviteSheet('공략수첩 가입 초대', text, url);
   };
-  LZ.act.clubKakao = function () { var m = CL.d.moim; LZ.kakaoShare('⛳ 파크골프 공략수첩 "' + m.name + '" 클럽에 초대해요 🏌\n가입은 무료예요. 클럽 코드 ' + m.code + '\n👇 아래 링크를 누르면 바로 가입하고 클럽 가입 신청이 돼요.', inviteUrl(m)); };
+  function clubInvText(m) { return '⛳ “' + m.name + '” 클럽에 초대해요\n파크골프 공략수첩 · 홀마다 방향 · 볼스피드를 적는 수첩\n무료 · 링크를 누르면 가입 신청까지'; }
+  LZ.act.clubKakao = function () { LZ.closeSheet(); var m = CL.d.moim; LZ.kakaoShare(clubInvText(m), inviteUrl(m)); };
   LZ.act.clubQr = function () { LZ.act.inviteQrShow(null, inviteUrl(CL.d.moim)); };
   /** 클럽 나가기 = 이 화면만 닫기(탈퇴 아님) */
   LZ.act.clubExit = function () { if (LZ.stack.length > 1) LZ.back(); else LZ.go('home', {}, { reset: true }); };
-  LZ.act.clubInvite = function () { var m = CL.d.moim; LZ.inviteSheet('"' + m.name + '" 클럽 초대', '⛳ 파크골프 공략수첩 "' + m.name + '" 클럽에 초대해요 🏌\n가입은 무료예요. 클럽 코드 ' + m.code + '\n필드에서는 파크골프·일반골프 스코어도 기록해요.\n👇 아래 링크를 누르면 바로 가입하고 클럽 가입 신청이 돼요.', inviteUrl(m)); };
+  LZ.act.clubInvite = function () { var m = CL.d.moim; LZ.inviteSheet('“' + m.name + '” 클럽 초대', clubInvText(m) + '\n클럽 코드 ' + m.code, inviteUrl(m)); };
   /* ───── 안내장 이미지(1080×1350): 가입 안내 · 클럽 초대 · (단체 초대는 event.js 편성표 그림) ───── */
   /** QR을 캔버스에 그림(vendor/qrcode.js = kazuhikoarase qrcode-generator) */
   function qrCanvas(text, size) {
@@ -297,7 +296,7 @@
     var u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = file.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 5000);
     LZ.toast('안내장 그림을 내려받았어요. 사진첩에서 카카오톡으로 보내세요', 4500);
   };
-  LZ.act.posterJoin = function () { LZ.posterShare('join', { title: '홀마다 내 공략을 적는 파크골프 수첩', sub: '스크린 파크골프, 어디로 얼마나 칠지 더는 헷갈리지 마세요.', bullets: ['홀별 좌우·볼스피드 기록, 클럽 회원 평균과 비교', '필드 점수판 · 2~5명도 시상식 · 단체 라운드', '가입 무료 · 닉네임과 비밀번호 4자리면 끝'], url: LZ.APP_URL + '?join=1', cta: 'QR을 찍으면 가입 화면이 바로 열려요', note: '휴대폰 카메라로 찍어 주세요. 앱 설치 없이 바로 써요.' }, '⛳ 파크골프 공략수첩 가입 안내\n' + LZ.APP_URL + '?join=1'); };
+  LZ.act.posterJoin = function () { LZ.posterShare('join', { title: '홀마다 내 공략을 적는 파크골프 수첩', sub: '스크린 파크골프, 어디로 얼마나 칠지 더는 헷갈리지 마세요.', bullets: ['홀마다 방향 · 볼스피드 기록', '종이 수첩은 사진 한 장으로 옮기기', '무료 · 닉네임과 비밀번호 4자리면 끝'], url: LZ.APP_URL + '?join=1', cta: 'QR을 찍으면 가입 화면이 바로 열려요', note: '휴대폰 카메라로 찍어 주세요. 앱 설치 없이 바로 써요.' }, '⛳ 파크골프 공략수첩 가입 안내\n' + LZ.APP_URL + '?join=1'); };
   LZ.qr = function (box, text) { if (!LZ.loaded('qr')) { box.innerHTML = '<p class="muted center">QR 만드는 중…</p>'; LZ.need('qr').then(function () { LZ.qr(box, text); }).catch(function () { box.innerHTML = '<p class="muted">' + esc(text) + '</p>'; }); return; } var cv = qrCanvas(text, 220); if (cv) { box.innerHTML = ''; cv.style.width = '220px'; cv.style.height = '220px'; box.appendChild(cv); return; } box.innerHTML = '<p class="muted">' + esc(text) + '</p>'; };
   LZ.act.clubQrPoster = function () {
     var m = CL.d.moim, cs = CL.d.courses || [];
@@ -339,9 +338,9 @@
   LZ.act.clubKick = async function (el, v) { var o = JSON.parse(v); if (!(await LZ.confirm(LZ.nim(o.nick) + '을 내보낼까요?', '그분의 이 클럽 기록은 그분의 내 수첩으로 옮겨져요. 다시 가입 신청할 수 있어요.', '탈퇴 처리', 'r'))) return; try { CL.d = await LZ.api('moimKick', { id: CL.d.moim.id, uid: o.uid }); LZ.closeSheet(); LZ.redraw(); LZ.toast('탈퇴 처리했어요'); } catch (e) { LZ.toast(e.message, 4500); } };
   LZ.act.clubHand = function () {
     var d = CL.d, list = (d.members || []).filter(function (x) { return !x.cap && !x.off; });
-    LZ.sheet('<h2>캡틴 바꾸기</h2><p class="muted">' + (((d.seat || {}).packs || []).some(function (p) { return p.kind === 'blue'; }) ? '이 클럽은 블루회원권으로 열린 클럽이라 받는 분의 블루회원권으로 바꿔 넣고, 넘기는 분은 블루회원권을 돌려받아요. 받는 분께 남은 블루가 없으면 받는 분이 블루를 확보하거나 레드회원권을 사서 인수할 때 넘어가요.' : '받는 분 누구에게나 넘길 수 있어요.') + ' 넣어 둔 레드·골드회원권은 그대로 남고, 넘긴 뒤에는 매니저로 남아요.</p>' + (list.length ? list.map(function (x) { return '<button type="button" class="opt" data-act="handTo" data-v=\'' + esc(JSON.stringify({ uid: x.uid, nick: x.nick })) + '\'><b>' + LZ.nm(x.nick) + '</b><span>' + ({ red: '레드회원', gold: '골드회원', blue: '블루회원' }[x.tier] || '') + ' · ' + LZ.lvPts(x.pts) + ' · 기록 ' + x.holes + '홀</span></button>'; }).join('') : '<div class="empty">넘길 수 있는 회원님이 없어요.</div>'));
+    LZ.sheet('<h2>캡틴 바꾸기</h2><p class="muted">' + (((d.seat || {}).packs || []).some(function (p) { return p.kind === 'blue'; }) ? '이 클럽은 무료 만들기으로 열린 클럽이라 받는 분의 무료 만들기으로 바꿔 넣고, 넘기는 분은 무료 만들기을 돌려받아요. 받는 분께 남은 블루가 없으면 받는 분이 블루를 확보하거나 자리 추가을 사서 인수할 때 넘어가요.' : '받는 분 누구에게나 넘길 수 있어요.') + ' 넣어 둔 레드·골드회원권은 그대로 남고, 넘긴 뒤에는 매니저로 남아요.</p>' + (list.length ? list.map(function (x) { return '<button type="button" class="opt" data-act="handTo" data-v=\'' + esc(JSON.stringify({ uid: x.uid, nick: x.nick })) + '\'><b>' + LZ.nm(x.nick) + '</b><span>' + ({ red: '레드회원', gold: '골드회원', blue: '블루회원' }[x.tier] || '') + ' · ' + LZ.lvPts(x.pts) + ' · 기록 ' + x.holes + '홀</span></button>'; }).join('') : '<div class="empty">넘길 수 있는 회원님이 없어요.</div>'));
   };
-  LZ.act.handTo = async function (el, v) { var o = JSON.parse(v); if (!(await LZ.confirm(LZ.nim(o.nick) + '께 캡틴을 넘길까요?', '넘기면 되돌릴 수 없어요(새 캡틴이 다시 넘겨 줘야 해요). 전 캡틴은 매니저로 남아요.', '넘기기'))) return; try { var r = await LZ.api('moimHand', { id: CL.d.moim.id, uid: o.uid }); CL.d = r; LZ.closeSheet(); LZ.refreshMe().catch(function () {}); LZ.redraw(); if (r.wait) LZ.dialog({ title: '넘기기를 기다려요', body: LZ.nim(o.nick) + '께 남은 블루회원권이 없어요. ' + LZ.nim(o.nick) + '이 내 클럽 하나를 닫아 블루회원권을 확보하거나 레드회원권 1장을 사서 인수하면 그때 캡틴이 넘어가요. 알림을 보냈어요.', cancel: false, buttons: [{ label: '확인', kind: 'y', value: 1 }] }); else LZ.toast('캡틴을 넘겼어요'); } catch (e) { LZ.toast(e.message, 4500); } };
+  LZ.act.handTo = async function (el, v) { var o = JSON.parse(v); if (!(await LZ.confirm(LZ.nim(o.nick) + '께 캡틴을 넘길까요?', '넘기면 되돌릴 수 없어요(새 캡틴이 다시 넘겨 줘야 해요). 전 캡틴은 매니저로 남아요.', '넘기기'))) return; try { var r = await LZ.api('moimHand', { id: CL.d.moim.id, uid: o.uid }); CL.d = r; LZ.closeSheet(); LZ.refreshMe().catch(function () {}); LZ.redraw(); if (r.wait) LZ.dialog({ title: '넘기기를 기다려요', body: LZ.nim(o.nick) + '께 남은 무료 만들기이 없어요. ' + LZ.nim(o.nick) + '이 내 클럽 하나를 닫아 무료 만들기을 확보하거나 자리 추가 1장을 사서 인수하면 그때 캡틴이 넘어가요. 알림을 보냈어요.', cancel: false, buttons: [{ label: '확인', kind: 'y', value: 1 }] }); else LZ.toast('캡틴을 넘겼어요'); } catch (e) { LZ.toast(e.message, 4500); } };
   /* 매니저 정하기(캡틴): 회원 목록에 스위치 */
   LZ.act.clubMgr = function () {
     var d = CL.d, list = (d.members || []).filter(function (x) { return !x.cap; }), n = list.filter(function (x) { return x.mgr; }).length;
@@ -351,7 +350,7 @@
   };
   LZ.act.mgrTgl = async function (el, uid) { var on = el.classList.contains('on') ? 0 : 1; try { CL.d = await LZ.api('moimMgr', { id: CL.d.moim.id, uid: uid, on: on }); LZ.redraw(); LZ.act.clubMgr(); LZ.toast(on ? '매니저로 정했어요' : '매니저를 해제했어요'); } catch (e) { LZ.toast(e.message, 4500); } };
   LZ.act.mgrQuit = async function () { if (!(await LZ.confirm('매니저를 그만둘까요?', '회원으로 남고, 캡틴이 다시 정하면 매니저가 돼요.', '그만두기', 'r'))) return; try { await LZ.api('moimMgrQuit', { id: CL.d.moim.id }); await LZ.refreshMe(); LZ.go('club', { id: CL.d.moim.id }, { replace: true }); LZ.toast('매니저를 그만뒀어요'); } catch (e) { LZ.toast(e.message, 4500); } };
-  LZ.act.clubClose = async function () { if (!(await LZ.confirm('클럽을 닫을까요?', '다른 회원님이 없을 때만 닫을 수 있어요. 블루회원권은 돌아오고, 넣었던 레드·골드회원권은 각 주인의 보관함으로 가요. 내 기록은 내 수첩으로 옮겨져요.', '클럽 닫기', 'r'))) return; try { var r = await LZ.api('moimClose', { id: CL.d.moim.id }); await LZ.refreshMe(); LZ.go('home', {}, { reset: true }); LZ.toast('클럽을 닫았어요' + (r.back ? ' · 회원권 ' + r.back + '장을 돌려받았어요' : ''), 4000); } catch (e) { LZ.toast(e.message, 4500); } };
+  LZ.act.clubClose = async function () { if (!(await LZ.confirm('클럽을 닫을까요?', '다른 회원님이 없을 때만 닫을 수 있어요. 무료 만들기은 돌아오고, 넣었던 레드·골드회원권은 각 주인의 보관함으로 가요. 내 기록은 내 수첩으로 옮겨져요.', '클럽 닫기', 'r'))) return; try { var r = await LZ.api('moimClose', { id: CL.d.moim.id }); await LZ.refreshMe(); LZ.go('home', {}, { reset: true }); LZ.toast('클럽을 닫았어요' + (r.back ? ' · 회원권 ' + r.back + '장을 돌려받았어요' : ''), 4000); } catch (e) { LZ.toast(e.message, 4500); } };
   /* 탈퇴하기(v7.1.0 §7 · v9.1 이름을 '탈퇴'로): 이 클럽에 넣은 내 회원권이 있으면 먼저 보여 주고 고르게 */
   /** 탈퇴 확인: 무엇이 바뀌는지 · 회원권 */
   function quitAsk(pass) {
@@ -366,16 +365,16 @@
     var h = '<h2>' + LZ.ic('seat') + ' 탈퇴 전에 · 내 회원권을 어떻게 할까요?</h2><p class="muted">이 클럽에 넣은 내 회원권 ' + li.mine.length + '장 · 회원 ' + li.n + '명(캡틴 빼고) / ' + li.seats + '자리</p>' + li.mine.map(function (p) { return LZ.packLine(p, {}); }).join('');
     if (li.shortAll === 0) {
       h += opt({ give: '' }, '회원권 가지고 탈퇴하기', '내 보관함으로 옮겨져요(기간 그대로)');
-      if (li.reds) h += opt({ give: 'reds' }, '레드회원권은 캡틴에게 양도하고 탈퇴하기', LZ.nim(li.captainNick) + '의 회원권이 되어 클럽에 남아요' + (li.golds ? ' · 골드회원권은 가지고 탈퇴해요' : ''), 'g');
+      if (li.reds) h += opt({ give: 'reds' }, '자리 추가은 캡틴에게 양도하고 탈퇴하기', LZ.nim(li.captainNick) + '의 회원권이 되어 클럽에 남아요' + (li.golds ? ' · 골드회원권은 가지고 탈퇴해요' : ''), 'g');
     } else {
       h += '<div class="box warn">가지고 탈퇴하면 자리가 <b>' + li.shortAll + '자리</b> 모자라요. 그냥은 가지고 탈퇴할 수 없어요.</div>';
-      if (li.reds && li.shortGive === 0) h += opt({ give: 'reds' }, '캡틴에게 양도하고 탈퇴하기', '레드회원권 ' + li.reds + '장이 ' + LZ.nim(li.captainNick) + '의 회원권이 돼요' + (li.golds ? ' · 골드회원권은 가지고 탈퇴해요' : ''));
-      if (li.golds) h += '<button type="button" class="opt" data-go="pay" data-p=\'' + esc(JSON.stringify({ plan: 'red', give: mid, leave: 1, n: li.needAll })) + '\'><b>레드 사서 양도하고 골드 가지고 탈퇴하기</b><span>레드회원권 ' + li.needAll + '장을 사서 캡틴에게 양도하면, 확인될 때 골드회원권을 가지고 탈퇴할 수 있어요</span></button><button type="button" class="opt" data-act="leaveAsk"><b>캡틴이 레드를 사서 채우기</b><span>' + LZ.nim(li.captainNick) + '께 부탁을 보내요. 자리가 채워지면 골드회원권을 가지고 탈퇴할 수 있어요</span></button><p class="hint">골드회원권은 양도할 수 없어요.</p>';
+      if (li.reds && li.shortGive === 0) h += opt({ give: 'reds' }, '캡틴에게 양도하고 탈퇴하기', '자리 추가 ' + li.reds + '장이 ' + LZ.nim(li.captainNick) + '의 회원권이 돼요' + (li.golds ? ' · 골드회원권은 가지고 탈퇴해요' : ''));
+      if (li.golds) h += '<button type="button" class="opt" data-go="pay" data-p=\'' + esc(JSON.stringify({ plan: 'red', give: mid, leave: 1, n: li.needAll })) + '\'><b>레드 사서 양도하고 골드 가지고 탈퇴하기</b><span>자리 추가 ' + li.needAll + '장을 사서 캡틴에게 양도하면, 확인될 때 골드회원권을 가지고 탈퇴할 수 있어요</span></button><button type="button" class="opt" data-act="leaveAsk"><b>캡틴이 레드를 사서 채우기</b><span>' + LZ.nim(li.captainNick) + '께 부탁을 보내요. 자리가 채워지면 골드회원권을 가지고 탈퇴할 수 있어요</span></button><p class="hint">골드회원권은 양도할 수 없어요.</p>';
       else if (!li.reds || li.shortGive > 0) h += '<p class="hint">캡틴이 회원권을 넣어 자리를 늘리면 탈퇴할 수 있어요.</p>';
     }
     LZ.sheet(h);
   };
-  LZ.act.leaveGo = async function (el, v) { var o = JSON.parse(v); if (!(await quitAsk(o.give ? '레드회원권은 캡틴에게 양도돼요.' : '회원권은 내 보관함으로 옮겨져요(기간 그대로).'))) return; LZ.closeSheet(); leaveGo(CL.d.moim.id, o.give || null); };
+  LZ.act.leaveGo = async function (el, v) { var o = JSON.parse(v); if (!(await quitAsk(o.give ? '자리 추가은 캡틴에게 양도돼요.' : '회원권은 내 보관함으로 옮겨져요(기간 그대로).'))) return; LZ.closeSheet(); leaveGo(CL.d.moim.id, o.give || null); };
   async function leaveGo(mid, give) { try { var r = await LZ.api('moimLeave', give ? { id: mid, give: give } : { id: mid }); await LZ.refreshMe(); var nm = (CL.d && CL.d.moim && CL.d.moim.name) || '클럽'; LZ.go('home', {}, { reset: true }); LZ.toast(nm + (/클럽$/.test(nm) ? '' : ' 클럽') + '을 탈퇴했어요' + (r.took ? ' · 회원권 ' + r.took + '장을 가지고' : '') + (r.gave ? ' · 레드 ' + r.gave + '장을 캡틴에게' : '') + (r.moved ? ' · 기록 ' + r.moved + '개를 내 수첩으로 옮겼어요' : ''), 4500); } catch (e) { LZ.toast(LZ.errText(e), 5000); } }
 
   /* ───── 클럽 찾기 · 만들기 ───── */
@@ -399,7 +398,7 @@
     } catch (e) { LZ.toast(e.message, 4500); }
   };
   LZ.act.applyCode = async function (el, v) { var o = JSON.parse(v); try { var r = await LZ.api('moimApply', { code: o.code, inv: o.inv, msg: ($('#amsg') || {}).value || '' }); await LZ.refreshMe(); LZ.closeSheet(); LZ.toast(r.res.joined ? '클럽에 들어왔어요' : r.res.full ? '가입 신청했어요. 지금은 자리가 다 차서(' + r.res.full + '자리) 캡틴이 자리를 늘리면 승인돼요' : '가입 신청했어요. 캡틴이 승인하면 홈에 생겨요', 5000); LZ.go('home', {}, { reset: true }); } catch (e) { LZ.toast(e.message, 5000); } };
-  /* 클럽 만들기(v7.1.0 §3): 넣을 회원권 고르기 — 남은 블루(1장까지) · 보관 중인 레드·골드 · 레드회원권 사기(첫 장 클럽 금액) · 골드회원권 사기 */
+  /* 클럽 만들기(v7.1.0 §3): 넣을 회원권 고르기 — 남은 블루(1장까지) · 보관 중인 레드·골드 · 자리 추가 사기(첫 장 클럽 금액) · 골드회원권 사기 */
   var MK = { mine: [] };
   LZ.screens.make = {
     show: async function (p, root, alive) {
@@ -409,13 +408,21 @@
       var ps = u.pass || { blue: { left: 0, total: 2 } }, adm = u.kind === 'admin', mine = MK.mine = ((d && d.mine) || []).filter(function (x) { return (x.kind === 'red' || x.kind === 'gold') && x.live && !x.mid; });
       var colors = ['', '#0B5D4B', '#1E3A8A', '#7C2D12', '#6B21A8', '#0E7490', '#374151'], blueOk = adm || ps.blue.left > 0;
       root.innerHTML = LZ.hdr('클럽 만들기', { back: true }) + '<div class="wrap"><div class="card"><label class="lb" style="margin-top:0">클럽 이름</label><input type="text" id="mname" maxlength="15" placeholder="예: 우리 수요클럽"><label class="lb">지역</label><input type="text" id="marea" maxlength="15" placeholder="예: 경기 양주"><label class="lb">클럽 색</label><div class="seg">' + colors.map(function (c, i) { return '<button type="button" class="' + (i === 0 ? 'on' : '') + '" data-act="pickColor" data-v="' + c + '" style="' + (c ? 'background:' + c + ';border-color:' + c : '') + ';height:40px;flex:' + (c ? '1' : '0 0 56px') + '">' + (c ? '' : '기본') + '</button>'; }).join('') + '</div><input type="hidden" id="ccolor" value=""><div class="tgl"><span>클럽 찾기에 보이기</span>' + LZ.sw(true, 'tglPub') + '</div><input type="hidden" id="mpub" value="1"></div>' +
-        '<div class="card"><p class="mkfree9"><b>무료</b> · 회원 50명까지</p><button type="button" class="btn" data-act="makeOk" id="mkGo">' + LZ.ic('plus') + '클럽 만들기</button></div></div>';
+        (function () {
+          var left = adm ? 99 : (ps.blue.left || 0), free = sc.free_clubs || 2, stored = mine[0];
+          MK.mode = left > 0 ? 'free' : stored ? 'stored' : 'buy';
+          return '<div class="card mkc9">' + (MK.mode === 'free' ? '<p class="mkfree9"><b>무료</b> · 회원 ' + sc.seat_size + '자리' + (adm ? '' : ' · 무료 만들기 ' + left + '번 남음') + '</p>'
+            : MK.mode === 'stored' ? '<p class="mkfree9"><b>사 둔 것으로 만들기</b> · 회원 ' + sc.seat_size + '자리</p>'
+            : '<p class="mkfree9"><b>' + LZ.won(sc.club_price) + '</b> · 회원 ' + sc.seat_size + '자리</p><ul class="rule9"><li>무료 ' + free + '개는 다 만들었어요</li><li>' + (free + 1) + '번째부터 ' + LZ.won(sc.club_price) + '</li><li>환불되지 않아요</li></ul>') +
+            '<button type="button" class="btn" data-act="makeOk" id="mkGo">' + LZ.ic('plus') + (MK.mode === 'buy' ? LZ.won(sc.club_price) + ' 내고 만들기' : '클럽 만들기') + '</button></div></div>';
+        })();
     }
   };
   LZ.act.tglPub = function (el) { el.classList.toggle('on'); $('#mpub').value = el.classList.contains('on') ? '1' : '0'; };
   LZ.act.makeOk = async function () {
-    var blue = 0, packs = [];
-    if (String($('#mname').value || '').trim().length < 2) { LZ.toast('클럽 이름을 적어 주세요', 3000); return; }
+    var nm0 = String($('#mname').value || '').trim(); if (nm0.length < 2) { LZ.toast('클럽 이름을 적어 주세요', 3000); return; }
+    if (MK.mode === 'buy') { LZ.go('pay', { plan: 'red', newClub: 1, n: 1, name: nm0, area: $('#marea').value, meet: '', color: $('#ccolor').value, pub: $('#mpub').value === '1' ? 1 : 0 }); return; }
+    var blue = MK.mode === 'free' ? 1 : 0, packs = MK.mode === 'stored' && MK.mine[0] ? [MK.mine[0].id] : [];
     LZ.busy(true, '만드는 중…');
     try { var r = await LZ.api('moimCreate', { name: $('#mname').value, area: $('#marea').value, meet: '', color: $('#ccolor').value, pub: $('#mpub').value === '1' ? 1 : 0, blue: blue, packs: packs }); LZ.busy(false); await LZ.refreshMe(); LZ.go('club', { id: r.id }, { replace: true }); LZ.toast('클럽을 만들었어요. 회원님을 초대해 보세요'); }
     catch (e) { LZ.busy(false); if (e.code === 'needpass' || e.code === 'noblue') { await LZ.refreshMe(); LZ.redraw(); } LZ.toast(e.message, 5000); }
@@ -458,7 +465,7 @@
       var ym = d.ym, y = +ym.slice(0, 4), mo = +ym.slice(5, 7), prev = mo === 1 ? (y - 1) + '-12' : y + '-' + (mo - 1 < 10 ? '0' : '') + (mo - 1), next = mo === 12 ? (y + 1) + '-01' : y + '-' + (mo + 1 < 10 ? '0' : '') + (mo + 1), isNow = ym === new Date().toISOString().slice(0, 7);
       root.innerHTML = LZ.hdr('캡틴 대시보드', { back: true }) + '<div class="wrap"><p class="lb" style="margin:0 0 8px">' + esc(d.name) + '</p>' +
         '<div class="card tight"><div style="display:flex;align-items:center;gap:8px"><button type="button" class="sm2 g" data-go="capDash" data-p=\'' + esc(JSON.stringify({ id: p.id, ym: prev })) + '\'>‹</button><b style="flex:1;text-align:center;font-size:var(--t3)">' + d.ym + '</b><button type="button" class="sm2 g" data-go="capDash" data-p=\'' + esc(JSON.stringify({ id: p.id, ym: next })) + '\'' + (isNow ? ' disabled' : '') + '>›</button></div></div>' +
-        '<div class="card"><div class="kv"><div><b>' + (d.n !== undefined ? d.n : d.members.length) + (d.cap < 1000 ? '/' + d.cap : '') + '</b><span>회원/자리<br>(캡틴 빼고)</span></div><div><b>' + d.totalRounds + '</b><span>라운드</span></div><div><b>' + d.totalHoles + '</b><span>공략 기록(홀)</span></div></div>' + (d.reqs ? '<button type="button" class="btn o sm" data-go="club" data-p=\'' + esc(JSON.stringify({ id: p.id, reqs: 1 })) + '\'>가입 신청 ' + d.reqs + '건 보기</button>' : '') + (d.locked ? '<div class="box err" style="margin-top:8px">' + LZ.ic('lock') + ' ' + esc(d.lockWhy) + '</div>' : ((d.n !== undefined ? d.n : d.members.length) >= d.cap && d.cap < 1000 ? '<div class="box" style="margin-top:8px">' + ((d.n !== undefined ? d.n : d.members.length) > d.cap ? '자리가 모자라요(' + ((d.n !== undefined ? d.n : d.members.length) - d.cap) + '명 넘음)' : '자리가 다 찼어요') + ' · <button type="button" class="sm2" data-go="pay" data-p=\'' + esc(JSON.stringify({ plan: 'red', mid: p.id })) + '\'>레드회원권 사기</button></div>' : '')) + '</div>' +
+        '<div class="card"><div class="kv"><div><b>' + (d.n !== undefined ? d.n : d.members.length) + (d.cap < 1000 ? '/' + d.cap : '') + '</b><span>회원/자리<br>(캡틴 빼고)</span></div><div><b>' + d.totalRounds + '</b><span>라운드</span></div><div><b>' + d.totalHoles + '</b><span>공략 기록(홀)</span></div></div>' + (d.reqs ? '<button type="button" class="btn o sm" data-go="club" data-p=\'' + esc(JSON.stringify({ id: p.id, reqs: 1 })) + '\'>가입 신청 ' + d.reqs + '건 보기</button>' : '') + (d.locked ? '<div class="box err" style="margin-top:8px">' + LZ.ic('lock') + ' ' + esc(d.lockWhy) + '</div>' : ((d.n !== undefined ? d.n : d.members.length) >= d.cap && d.cap < 1000 ? '<div class="box" style="margin-top:8px">' + ((d.n !== undefined ? d.n : d.members.length) > d.cap ? '자리가 모자라요(' + ((d.n !== undefined ? d.n : d.members.length) - d.cap) + '명 넘음)' : '자리가 다 찼어요') + ' · <button type="button" class="sm2" data-go="pay" data-p=\'' + esc(JSON.stringify({ plan: 'red', mid: p.id })) + '\'>자리 추가 사기</button></div>' : '')) + '</div>' +
         zeroCard(d) + quietCard(d) + '<div class="card"><div style="display:flex;align-items:center"><h3 style="flex:1;margin:0">' + LZ.ic('trophy') + ' ' + d.ym + ' 시상식</h3>' + (d.awards.length ? '<button type="button" class="sm2" data-act="cdShare">결과 그림</button>' : '') + '</div>' + (d.awards.length ? '<div class="list" style="margin-top:8px">' + d.awards.map(function (a) { return '<div class="it"><span class="awic">' + LZ.ic(a.ic || 'trophy') + '</span><div class="t"><b>' + esc(a.n) + '</b><span class="muted">' + LZ.nm(a.who) + ' · ' + esc(a.v) + '</span></div></div>'; }).join('') + '</div><p class="hint">끝낸 라운드(9홀 이상)와 공략 기록으로 자동 집계. 행운상은 이달 활동한 분 중 추첨이에요.</p>' : '<p class="muted" style="margin:8px 0 0">이달에 끝낸 라운드나 기록이 아직 없어요.</p>') + '</div>' +
         '<div class="card"><h3>회원 활동 <span class="muted" style="font-weight:400">· 30일 넘게 안 오신 분 ' + d.idle + '명</span></h3><div class="list">' + d.members.map(function (x) { var idle = Date.now() - x.seen > 30 * 86400000; return '<div class="it">' + LZ.avatar(x) + '<div class="t"><b>' + esc(x.nick) + '</b><span class="muted">라운드 ' + x.rounds + ' · 기록 ' + x.holes + '홀 · ' + (x.best ? '최고 ' + (x.best.d > 0 ? '+' : '') + x.best.d + ' · ' : '') + (x.seen ? '마지막 <span class="nw">' + LZ.fmtDate(x.seen) + '</span>' : '아직 안 옴') + '</span></div>' + (idle ? '<span class="chip gray">잠잠</span>' : '') + '</div>'; }).join('') + '</div></div></div>';
     }
@@ -531,10 +538,10 @@
         D('비밀번호 · 카카오 확인', '<p style="margin:0">가입할 때 <b>카카오로 본인 확인</b>을 한 번 해요(카카오 계정 하나에 회원 한 분, 카카오에서는 회원번호만 받아요). 로그인은 닉네임과 비밀번호 4자리로 해요. 잊으면 ① 로그인 화면 "비밀번호를 잊었어요" → <b>카카오로 확인</b>하고 새 4자리 정하기 ② 관리자가 만들어 준 계정은 관리자에게 찾기 신청(임시 번호 ' + R.tmpHours + '시간). 캡틴은 비밀번호를 볼 수도 바꿀 수도 없어요.</p>') +
         D('볼스피드 기준', '<p style="margin:0 0 6px"><b>볼스피드</b>는 공이 출발하는 속도예요. <b>8~40</b>, 0.5씩 적어요. 8보다 약하면 <b>Min</b>, 40보다 세면 <b>Max</b>로 적어요. <b>센서 탄도</b>는 그 매장 센서 설정(더높게·높게·보통·낮게·더낮게)이고, 스크린은 굴러가는 마찰이 거의 없어 탄도가 높을수록 멀리 가요(캐리 = 날아간 거리, 런 = 떨어진 뒤 굴러간 거리).</p><p style="margin:0 0 6px">총 비거리 = (기준 거리 <b>' + LZ.fmtM(pw.d0) + 'm</b> + (볼스피드 − 모드 기준) × 1당 비거리) × (1 + 탄도 %) · 탄도 간격 <b>' + pw.gap + '%</b>(높게 +' + pw.gap + '% · 더높게 +' + LZ.r1(pw.gap * 2) + '%).</p><div class="tblwrap"><table class="tbl" style="font-size:var(--t0)"><tr><th>모드</th><th>모드<br>기준</th><th>1당<br>비거리</th><th>80m<br>높게</th><th>80m<br>보통</th><th>80m<br>낮게</th></tr>' + ['b', 'p', 'm'].map(hlRow).join('') + '</table></div><p class="muted" style="margin:6px 0 0">표시: <b>~17</b> = 17까지, <b>16~</b> = 16 넘게 17 전까지. 플레이 화면의 <b>기준</b>은 그 홀 거리로 계산한 볼스피드예요(거리가 없는 홀은 안 나와요). 다른 모드·매장에서 칠 때는 <b>같은 거리</b>가 나오는 볼스피드로 바꿔 보여요. 그렇게 보면서 플레이 화면에서 고쳐 저장하면 그 코스의 <b>기록 기준</b>이 그 기준으로 바뀌고 다른 홀도 함께 바뀌어요. 관리자가 설정에서 바꾸면 여기도 같이 바뀌어요.</p>') +
         D('기록 규칙', '<ul style="margin:0;padding-left:18px"><li>위치 기준: <b>첫화면</b>(기본) · 홀컵 · 직접</li><li>좌우: <b>그대로</b> 또는 <span style="color:var(--red);font-weight:700">좌 1~10</span>·<span style="color:var(--blue);font-weight:700">우 1~10</span>칸, 볼스피드는 0.5씩. 단추를 꾹 누르면 빨리 움직여요</li><li><b>홀 특이사항</b>은 세 줄까지(말머리를 고르고 뒤에 글) · <b>코스 전체 특이사항</b>은 한 줄, 나만 봐요</li><li>거리를 몰라도 <b>파만</b> 넣고 기록할 수 있어요. 파 합계가 기준(9홀 33 · 18홀 66)과 다르면 붉은 알림이 떠요</li><li><b>같은 9홀</b>(예: AB의 B와 BC의 B)은 파 · 거리와 내 기록을 같이 써요. 한쪽에서 고치면 함께 바뀌어요</li><li>기록은 회원·코스마다 <b>하나</b>. 어느 클럽에서 적어도 같은 기록이고, 클럽을 나가도 그대로예요</li><li>내 수첩은 나만 봐요. 수첩 표 아래 <b>[공유하기]</b>로 보낼 때만 다른 분께 전해져요(카카오톡 그림 · 클럽 · 회원)</li><li>코스 정보는 누구나 고치고 이력이 남아요</li></ul>') +
-        D('클럽', '<ul style="margin:0;padding-left:18px"><li>가입: 초대 링크 · 클럽 코드 6자리 · 클럽 찾기 → 캡틴이 <b>승인</b>(또는 보류). ' + R.reqDays + '일 지나면 신청 정리</li><li>클럽을 만들 때 <b>회원권</b>을 넣어요(블루 1장까지 · 보관 중인 레드·골드 · 사서 넣기). 자리 = 회원권 장수 × 10, <b>캡틴은 자리에 안 들어가요</b></li><li>자리가 다 차면 승인이 안 돼요 → 캡틴·매니저가 <b>자리 늘리기</b>(레드·골드회원권 사기 또는 보관 회원권 넣기)</li><li>캡틴 바꾸기: 블루로 연 클럽은 받는 분의 블루회원권으로 바꿔 넣어요. 받는 분께 블루가 없으면 블루를 확보하거나 레드회원권을 사서 인수할 때 넘어가요. 전 캡틴은 매니저로 남아요</li><li>회원권을 넣은 분이 나갈 때 자리가 모자라면 레드는 캡틴에게 양도하고, 골드는 캡틴이 채우거나 레드를 사서 양도한 뒤 가지고 나가요</li><li>클럽을 닫으면 블루회원권은 캡틴에게, 레드·골드회원권은 각 주인의 보관함으로 돌아가요</li><li>회원 <b>내보내기</b>는 캡틴만. 내보내도 그분 기록은 그분 것</li><li>캡틴은 <b>매니저</b>를 회원권 1장의 자리 수만큼(' + (((cfg.seat && cfg.seat.seat_size) || 10)) + '명) 정할 수 있어요. 매니저는 가입 승인·소식·모임·챌린지·회원권 넣기 등 캡틴 일을 함께 하고 자리가 모자라도 잠기지 않아요. 회원 내보내기·매니저 정하기·캡틴 바꾸기·클럽 닫기는 캡틴만 해요</li><li>앱이 없는 분께는 <b>가입 안내 보내기</b>(카카오톡·문자)로 알려요</li></ul>') +
+        D('클럽', '<ul style="margin:0;padding-left:18px"><li>가입: 초대 링크 · 클럽 코드 6자리 · 클럽 찾기 → 캡틴이 <b>승인</b>(또는 보류). ' + R.reqDays + '일 지나면 신청 정리</li><li>클럽을 만들 때 <b>회원권</b>을 넣어요(블루 1장까지 · 보관 중인 레드·골드 · 사서 넣기). 자리 = 회원권 장수 × 10, <b>캡틴은 자리에 안 들어가요</b></li><li>자리가 다 차면 승인이 안 돼요 → 캡틴·매니저가 <b>자리 늘리기</b>(레드·골드회원권 사기 또는 보관 회원권 넣기)</li><li>캡틴 바꾸기: 블루로 연 클럽은 받는 분의 무료 만들기으로 바꿔 넣어요. 받는 분께 블루가 없으면 블루를 확보하거나 자리 추가을 사서 인수할 때 넘어가요. 전 캡틴은 매니저로 남아요</li><li>회원권을 넣은 분이 나갈 때 자리가 모자라면 레드는 캡틴에게 양도하고, 골드는 캡틴이 채우거나 레드를 사서 양도한 뒤 가지고 나가요</li><li>클럽을 닫으면 무료 만들기은 캡틴에게, 레드·골드회원권은 각 주인의 보관함으로 돌아가요</li><li>회원 <b>내보내기</b>는 캡틴만. 내보내도 그분 기록은 그분 것</li><li>캡틴은 <b>매니저</b>를 회원권 1장의 자리 수만큼(' + (((cfg.seat && cfg.seat.seat_size) || 10)) + '명) 정할 수 있어요. 매니저는 가입 승인·소식·모임·챌린지·회원권 넣기 등 캡틴 일을 함께 하고 자리가 모자라도 잠기지 않아요. 회원 내보내기·매니저 정하기·캡틴 바꾸기·클럽 닫기는 캡틴만 해요</li><li>앱이 없는 분께는 <b>가입 안내 보내기</b>(카카오톡·문자)로 알려요</li></ul>') +
         D('클럽 채팅 · 사진첩', '<ul style="margin:0;padding-left:18px"><li><b>사진기</b>: 사진 보내기</li><li><b>＋</b>: 수첩 보내기 · 코스 요청 · 회원 부르기</li><li><b>수첩 카드</b>: [미리 보기] → [담기]</li><li>글 누르기: 공감(♥) · 답장 · 복사 · 신고</li><li><b>사진첩</b>: 한 번에 9장, 사진마다 한 줄, 날짜별</li><li>대화 · 사진은 90일 보관</li></ul>') +
         D('알림·화면', '<p style="margin:0">휴대폰 알림은 앱을 <b>홈 화면에 추가</b>한 뒤에 돼요(아이폰은 꼭 추가해야 해요). 밤 ' + R.quietFrom + '시~아침 ' + R.quietTo + '시 알림은 아침에 모아서 보내요. 기록·라운드 화면에서는 화면이 꺼지지 않아요.</p>') +
-        D('회원권 · 등급 · 요금', '<div class="seatguide">' + LZ.cleanHtml((cfg.seat && cfg.seat.guide) || '') + '</div><p class="muted" style="margin:8px 0 0">등급은 가진 회원권으로 저절로 정해져요: 기간 남은 <b>골드회원권</b>이 있으면 골드회원, 아니고 <b>레드회원권</b>이 있으면 레드회원, 둘 다 없으면 블루회원 · <b>블랙</b>은 이용 정지. 회원권이 끝나기 ' + LZ.remindTxt(cfg.seat && cfg.seat.remind) + '에 주인과 캡틴에게 알려 드리고, 끝나면 바로 그 자리가 빠져요. 자리가 모자라면 늦게 들어온 분부터 보기만 해요(캡틴은 자리 밖, 매니저는 그대로). 적립 포인트는 ' + ((cfg.seat && cfg.seat.point_unit) || 10) + 'P 단위로 결제에 섞어 쓸 수 있어요.</p>') + '</div>';
+        D('회원권 · 등급 · 요금', '<div class="seatguide">' + LZ.cleanHtml((cfg.seat && cfg.seat.guide) || '') + '</div><p class="muted" style="margin:8px 0 0">등급은 가진 회원권으로 저절로 정해져요: 기간 남은 <b>골드회원권</b>이 있으면 골드회원, 아니고 <b>자리 추가</b>이 있으면 레드회원, 둘 다 없으면 블루회원 · <b>블랙</b>은 이용 정지. 회원권이 끝나기 ' + LZ.remindTxt(cfg.seat && cfg.seat.remind) + '에 주인과 캡틴에게 알려 드리고, 끝나면 바로 그 자리가 빠져요. 자리가 모자라면 늦게 들어온 분부터 보기만 해요(캡틴은 자리 밖, 매니저는 그대로). 적립 포인트는 ' + ((cfg.seat && cfg.seat.point_unit) || 10) + 'P 단위로 결제에 섞어 쓸 수 있어요.</p>') + '</div>';
     }
   };
 
