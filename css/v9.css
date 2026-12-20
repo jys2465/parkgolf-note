@@ -1071,3 +1071,4 @@ body[data-scr="me"] .pts,body[data-scr="me"] .ptwo,body[data-scr="me"] .kwrow,la
 .top .tbr .tb.on,.top .tbr .tb.selb9.on,.top .tbr .tb.snd.on{background:var(--v9-acc,#0F766E)!important;border-color:var(--v9-acc,#0F766E)!important}.top .tbr .tb.on .gat9{color:#fff!important}.top .tbr .tb:active{background:#DCEFEA!important}
 :root[data-theme="dark"] .top .tbr .tb{background:#1D2622!important;border-color:#42504A!important}:root[data-theme="dark"] .top .tb .gat9{color:#E4EAE6}:root[data-theme="dark"] .emp9{background:#3A2A12;color:#F3B56B!important}:root[data-theme="dark"] .cem9:placeholder-shown{background:#3A2A12}
 .flt9{flex-wrap:wrap!important}
+.imgpv9{max-height:42vh;overflow:auto;border:1px solid #D9DEDA;border-radius:14px;margin:0 0 12px;background:#fff}.imgpv9 img{display:block;width:100%;height:auto}

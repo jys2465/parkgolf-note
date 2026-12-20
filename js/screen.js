@@ -115,13 +115,11 @@
   async function imgSend(ids) {
     var files = [], k = 0;
     try {
-      for (k = 0; k < ids.length && k < 10; k++) { LZ.busy(true, '그림 만드는 중 ' + (k + 1) + ' / ' + Math.min(10, ids.length)); var d = await LZ.api('course', { id: ids[k] }); var blob = await tableImage(d); if (blob) files.push(new File([blob], 'note-' + ids[k] + '.png', { type: 'image/png' })); }
+      for (k = 0; k < ids.length && k < 10; k++) { LZ.busy(true, '그림 만드는 중 ' + (k + 1) + ' / ' + Math.min(10, ids.length)); var d = await LZ.api('course', { id: ids[k] }); var blob = await tableImage(d); if (blob) files.push(imgFile(blob, ids[k])); }
     } catch (e) { LZ.busy(false); LZ.toast(LZ.errText(e), 4500); return; }
     LZ.busy(false); if (!files.length) { LZ.toast('그림을 만들지 못했어요', 3500); return; }
     if (ids.length > 10) LZ.toast('그림은 한 번에 10장까지 보내요', 3500);
-    try { if (navigator.canShare && navigator.canShare({ files: files })) { await navigator.share({ files: files }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
-    files.forEach(function (f) { var u = URL.createObjectURL(f), a = document.createElement('a'); a.href = u; a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 5000); });
-    LZ.toast('수첩 그림 ' + files.length + '장을 내려받았어요', 4000);
+    imgOut(files, files.length > 1 ? '' : (CL && CL.courses ? ((CL.courses.filter(function (c) { return c.id === ids[0]; })[0] || {}).name || '') : ''));
   }
   LZ.imgSend = imgSend;
   /* 정렬 창: 보기(전체 · 완료 · 기록 중 · 안 함) + 정렬 하나로 */
@@ -478,6 +476,28 @@
     g.fillStyle = '#8A938F'; g.font = '500 24px ' + F; g.fillText('파크골프 공략수첩 · ' + LZ.fmtDate(Date.now()), P, H - 36);
     return new Promise(function (r) { cv.toBlob(r, 'image/png'); });
   }
+  function imgFile(blob, id) { return new File([blob], 'note-' + id + '.png', { type: 'image/png' }); }   /* 9.16.1 과 같은 이름 · 형식 */
+  /** 만든 그림을 먼저 보여 주고, 단추를 눌렀을 때 보내요(누른 바로 그때 보내야 휴대폰이 막지 않아요). 안 되면 사진으로 저장 */
+  var IMG9 = null;
+  function imgOut(files, name) {
+    if (IMG9 && IMG9.url) { try { URL.revokeObjectURL(IMG9.url); } catch (e) { /* 무시 */ } }
+    IMG9 = { files: files, url: URL.createObjectURL(files[0]), name: name || '파크골프 공략수첩' };
+    var can = false; try { can = !!(navigator.canShare && navigator.canShare({ files: files })); } catch (e) { can = false; }
+    LZ.sheet('<h2>수첩 그림 ' + (files.length > 1 ? files.length + '장' : '') + '</h2><div class="imgpv9"><img src="' + IMG9.url + '" alt="수첩 그림 미리 보기"></div>' +
+      (can ? '<button type="button" class="btn kakao" data-act="imgShare">' + LZ.ic('kakao') + '카카오톡 · 문자로 보내기</button>' : '') +
+      '<button type="button" class="btn' + (can ? ' g' : '') + '" data-act="imgSave">사진으로 저장</button>' +
+      '<ul class="rule9"><li>보내기가 안 되면 [사진으로 저장]</li><li>저장한 뒤 카카오톡에서 사진으로 보내요</li></ul>');
+  }
+  LZ.act.imgShare = async function () {
+    if (!IMG9) return;
+    try { await navigator.share({ files: IMG9.files, title: IMG9.name, text: IMG9.name + ' 공략수첩' }); LZ.closeSheet(); }   /* v9.21.2 그림만 넘기면 카카오톡에서 “메시지 전송 실패”가 났어요 → 9.16.1 처럼 제목 · 글 한 줄과 함께 */
+    catch (e) { if (e && e.name === 'AbortError') return; LZ.toast('보내지 못했어요 · [사진으로 저장]을 눌러 주세요', 4500); }
+  };
+  LZ.act.imgSave = function () {
+    if (!IMG9) return;
+    IMG9.files.forEach(function (f, i) { setTimeout(function () { var u = URL.createObjectURL(f), a = document.createElement('a'); a.href = u; a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 8000); }, i * 400); });
+    LZ.toast('수첩 그림 ' + (IMG9.files.length > 1 ? IMG9.files.length + '장을 ' : '을 ') + '내려받았어요 · 사진첩(다운로드)에서 보내요', 5000);
+  };
   /** v9.18.1 공유하기: 그림(가입 QR · 링크) · 클럽/회원에게 보내기 · 초대 링크 */
   LZ.act.cShareSheet = function () {
     var d = CUR.d; if (!d) return; var c = d.course;
@@ -494,10 +514,7 @@
     var d = CUR.d; if (!d) return; LZ.closeSheet(); LZ.busy(true, '그림 만드는 중…'); var blob = null;
     try { blob = await tableImage(d); } catch (e) { blob = null; } finally { LZ.busy(false); }
     if (!blob) { LZ.toast('그림을 만들지 못했어요', 3500); return; }
-    var file = new File([blob], 'note-' + d.course.id + '.png', { type: 'image/png' });
-    try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file] }); return; }   /* v9.19 그림 한 장만(글을 붙이면 말풍선이 둘로 가요) */ } catch (e) { if (e && e.name === 'AbortError') return; }
-    var u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = file.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 5000);
-    LZ.toast('수첩 그림을 내려받았어요. 사진첩에서 카카오톡으로 보내세요', 4500);
+    imgOut([imgFile(blob, d.course.id)], d.course.name);
   };
   LZ.tableImage = tableImage;
   /* v9.20 코스 정보 고치기: 화면 안 창 · 파 기본(9홀에 파3 넷 · 파4 넷 · 파5 하나) · 하나 바꾸면 안 정한 홀이 따라 맞춰짐 · 내 수첩에만 저장 */
