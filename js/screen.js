@@ -15,7 +15,7 @@
 
   /* ═════════ 내 수첩 코스 목록(#23) ═════════ */
   var FLT = [['all', '전체'], ['done', '완료'], ['par', '파거리'], ['spd', '볼속도']];   // 파거리 = 파 · 거리가 덜 됨 / 볼속도 = 볼스피드가 덜 됨(둘 다 덜 됐으면 양쪽에 다 나와요)   // v9.21 완료 = 파 · 거리와 볼스피드를 다 적음 / 남은 것: 파거리만 · 볼속도만 · 둘 다
-  var CSORT = 'name';
+  var CSORT = 'name', CLT9 = 0, CLW9 = -1;
   var SORTS = [['name', '이름'], ['len', '거리'], ['p5', '파5'], ['rec', '기록'], ['new', '최근']];   // v9.19 두 글자 · 누를 때마다 차례가 뒤집혀요
   var SEL = null, LPX = 0;   // 여러 코스 고르기
   var CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
@@ -48,7 +48,9 @@
       if (LZ.admTab(p, root, '내 수첩')) return;
       var cached = LZ.cacheGet('courses2');
       if (cached) paint(cached); else root.innerHTML = LZ.hdr('내 수첩') + LZ.skeleton(5);
-      var r = await LZ.api('courses', {}); if (!alive()) return; LZ.cacheSet('courses2', r); paint(r);
+      if (cached && !p.fresh && CLW9 === (LZ.wseq || 0) && Date.now() - CLT9 < 30000) return;   // v9.22 거르기 · 정렬 · 돌아오기는 기다리지 않아요
+      var js0 = cached ? JSON.stringify(cached) : '';
+      var r = await LZ.api('courses', {}); CLT9 = Date.now(); CLW9 = LZ.wseq || 0; if (!alive()) return; LZ.cacheSet('courses2', r); if (js0 && JSON.stringify(r) === js0) { CL = r; return; } paint(r);
       function paint(r) {
         CL = r; S.unit = r.unit || S.unit;
         var flt = store.get('lz.cflt') || 'all', sort = store.get('lz.csort') || 'name', q = store.get('lz.cq') || '';
@@ -60,6 +62,8 @@
         var sortName = SORTS.filter(function (x) { return x[0] === sort; })[0][1], fName = FLT.filter(function (x) { return x[0] === flt; })[0][1];
         /* v9 설계안: 큰 제목 · 코스 찾기 칸 · [＋ 새 코스 등록] [정렬] · 한 묶음 목록(진행 고리 · 이름 · 상태 · 자물쇠) */
         var nsel = SEL ? Object.keys(SEL).length : 0, gn = S.me && S.me.gift ? S.me.gift : 0;
+        if (!LZ.warmC9 && S.me && S.user.kind !== 'admin') { LZ.warmC9 = 1; setTimeout(function () { (S.me.moims || []).slice(0, 2).forEach(function (m, i) { setTimeout(function () { LZ.warm('moimGet', { id: m.id }); }, i * 500); }); }, 2000); }   // v9.22 내 클럽 화면을 미리 받아 둬요
+        setTimeout(function () { var tb = document.querySelector('#app > .top'); if (tb) document.documentElement.style.setProperty('--topH', Math.round(tb.getBoundingClientRect().height) + 'px'); }, 0);   // v9.21.4 거르기 줄이 위 막대에 가리지 않게
         root.innerHTML = LZ.hdr('내 수첩', { btns: '<button type="button" class="tb selb9' + (SEL ? ' on' : '') + '" data-act="cSelOn" aria-pressed="' + !!SEL + '"><span class="gat9">' + (SEL ? '해제' : '선택') + '</span></button>' }) + '<div id="syncbar" class="sync wait" hidden></div><div class="wrap clist v9list">' + (LZ.admNote ? LZ.admNote('홀 기록(내 수첩)·클럽 가입·라운드 기록') : '') +
           '<div class="stk9"><div class="flt9" role="tablist">' + FLT.map(function (x) { var cn = all.filter(function (c) { return fHit(c, x[0]); }).length; return '<button type="button" role="tab" aria-selected="' + (flt === x[0]) + '" class="' + (flt === x[0] ? 'on' : '') + '" data-act="cFltSet" data-v="' + x[0] + '">' + x[1] + ' <b>' + cn + '</b></button>'; }).join('') + '</div>' +
           '<label class="srch9">' + LZ.ic('search') + '<input type="search" id="cq" value="' + esc(q) + '" placeholder="코스 이름 찾기 · 초성도 돼요(ㅇㅅ)" aria-label="코스 이름이나 전장 거리로 찾기"></label>' +
@@ -372,7 +376,11 @@
       if (ED && ED.sheet && !$('#rwsheet')) { ED = null; LZ.guard = null; }
       var ck = 'course2:' + p.id + '|' + (store.get('lz.cmpBr') || '') + '|' + (store.get('lz.who.' + p.id) || '');
       var cachedD = !p.fresh && !(CUR.d && CUR.id === p.id) && LZ.cacheGet(ck);
-      if (cachedD) paint(fixRecs(cachedD)); else if (!(CUR.d && CUR.id === p.id)) root.innerHTML = LZ.hdr('코스', { back: true, bar: '코스' }) + LZ.skeleton(6);
+      if (cachedD) paint(fixRecs(cachedD)); else if (!(CUR.d && CUR.id === p.id)) {
+        var li9 = CL && CL.courses ? CL.courses.filter(function (c) { return c.id === p.id; })[0] : null, okp = false;
+        if (li9) { try { var pd = fixRecs({ ok: true, course: Object.assign({}, li9, { canEdit: 0, edits: [] }), mine: [], nine: [], authors: [], pick: null, ref: null, from: '', cnote: '', tips: null, mode: li9.mode || null, pub: 1, unit: S.unit || 'p', clubs: [], cmp: { id: '', name: '', n: 0 }, avg: null }); var h9 = coursePage(pd); root.innerHTML = '<div class="prov9" aria-busy="true">' + h9 + '</div>'; okp = true; } catch (e9) { okp = false; } }
+        if (!okp) root.innerHTML = LZ.hdr('코스', { back: true, bar: '코스' }) + LZ.skeleton(6);
+      }
       else paint(CUR.d);
       var d = await loadCourse(p.id, p.fresh); if (!alive()) return;
       LZ.cacheSet(ck, d); paint(d);
@@ -490,7 +498,7 @@
   }
   LZ.act.imgShare = async function () {
     if (!IMG9) return;
-    try { var ms9 = (S.me && S.me.moims || []).filter(function (m) { return m.code; }), m9 = ms9.length === 1 ? ms9[0] : null, inv9 = LZ.refText && LZ.refLink ? LZ.shareJoin(LZ.refText(m9), LZ.refLink(m9)) : '파크골프 공략수첩\n' + LZ.APP_URL; await navigator.share({ files: IMG9.files, title: '파크골프 공략수첩', text: inv9 }); LZ.closeSheet(); }   /* v9.21.3 그림 아래 글은 친구 초대(가입 링크) */   /* v9.21.2 그림만 넘기면 카카오톡에서 “메시지 전송 실패”가 났어요 → 9.16.1 처럼 제목 · 글 한 줄과 함께 */
+    try { var ms9 = (S.me && S.me.moims || []).filter(function (m) { return m.code; }), m9 = ms9.length === 1 ? ms9[0] : null, inv9 = LZ.refLink ? LZ.refLink(m9) : LZ.APP_URL;   /* v9.21.4 글 없이 링크만 */ await navigator.share({ files: IMG9.files, title: '파크골프 공략수첩', text: inv9 }); LZ.closeSheet(); }   /* v9.21.3 그림 아래 글은 친구 초대(가입 링크) */   /* v9.21.2 그림만 넘기면 카카오톡에서 “메시지 전송 실패”가 났어요 → 9.16.1 처럼 제목 · 글 한 줄과 함께 */
     catch (e) { if (e && e.name === 'AbortError') return; LZ.toast('보내지 못했어요 · [사진으로 저장]을 눌러 주세요', 4500); }
   };
   LZ.act.imgSave = function () {

@@ -46,19 +46,19 @@
   /* ───── 기기 저장소 ───── */
   /* v9.21.3 휴대폰 저장 칸(localStorage)이 꽉 차면 설정(거르기 · 정렬 등)이 저장되지 않아 단추가 안 먹는 것처럼 보였어요.
      → 꽉 차면 미리 받아 둔 화면 자료(lz.k.*)를 비우고 다시 저장 · 그래도 안 되면 이번에 켜 둔 동안은 기억해요 */
-  var MEM = {};
+  var SMEM = {};
   function purgeCache(keep) { var n = 0; try { var ks = []; for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && k.indexOf('lz.k.') === 0 && k !== keep) ks.push(k); } ks.forEach(function (k) { localStorage.removeItem(k); n++; }); } catch (e) { /* 무시 */ } return n; }
   LZ.purgeCache = purgeCache;
   var store = LZ.store = {
-    get: function (k) { if (Object.prototype.hasOwnProperty.call(MEM, k)) return MEM[k]; try { var v = localStorage.getItem(k); if (v === null && k === 'lz.t') v = sessionStorage.getItem(k); return v; } catch (e) { return null; } },
+    get: function (k) { if (Object.prototype.hasOwnProperty.call(SMEM, k)) return SMEM[k]; try { var v = localStorage.getItem(k); if (v === null && k === 'lz.t') v = sessionStorage.getItem(k); return v; } catch (e) { return null; } },
     set: function (k, v) {
-      try { localStorage.setItem(k, v); delete MEM[k]; return true; }
+      try { localStorage.setItem(k, v); delete SMEM[k]; return true; }
       catch (e) {
         if (String(k).indexOf('lz.k.') === 0) return false;                      // 화면 자료는 cacheSet 이 알아서
-        purgeCache(''); try { localStorage.setItem(k, v); delete MEM[k]; return true; } catch (e2) { MEM[k] = String(v); return false; }
+        purgeCache(''); try { localStorage.setItem(k, v); delete SMEM[k]; return true; } catch (e2) { SMEM[k] = String(v); return false; }
       }
     },
-    del: function (k) { delete MEM[k]; try { localStorage.removeItem(k); sessionStorage.removeItem(k); } catch (e) { /* 무시 */ } },
+    del: function (k) { delete SMEM[k]; try { localStorage.removeItem(k); sessionStorage.removeItem(k); } catch (e) { /* 무시 */ } },
     json: function (k) { try { return JSON.parse(store.get(k)); } catch (e) { return null; } },
     setJSON: function (k, v) { return store.set(k, JSON.stringify(v)); }
   };
@@ -415,12 +415,12 @@
   var inflight = 0; function bar(on) { inflight += on ? 1 : -1; var b = $('#pbar'); if (!b) { b = document.createElement('div'); b.id = 'pbar'; document.body.appendChild(b); } b.classList.toggle('on', inflight > 0); }
   /* v7.1.1 읽기만 하는 요청(다시 보내도 괜찮음). 나머지(쓰기)는 요청 번호(rq)를 붙여 보내고, 서버가 같은 번호는 10분 동안 한 번만 처리해요
      → 응답이 끊겨 다시 보내도 결제·환불·회원권 옮기기·클럽 만들기가 두 번 되지 않아요. 번호 없이 보내는 쓰기(o.rq === false)는 저절로 다시 보내지 않아요 */
-  var READS = /^(cfg|firstSteps|firstAdmin|guideCards|guideAdmin|me|ping|bye|nickCheck|depGet|courses|course|nameCheck|prefs|trust|qnaList|noticeList|payInfo|payList|points|ptLook|ptOwe|packList|goldList|goldCand|members|dash|adminCfg|log|refundInfo|refundList|imgGet|joinCheck|refName|moimFind|moimCode|moimGet|moimAll|feedbackList|fieldList|roundGet|roundMine|eventGet|eventBoard|capDash|eventMine|kakaoCheck|kakaoPeek|pwKakao|pwReqStatus|pwReqList|meetGet|stamps|clubRank|tipList|albumList|vsGet|bioList)$/;
+  var READS = /^(cfg|firstSteps|firstAdmin|guideCards|guideAdmin|me|ping|bye|nickCheck|depGet|courses|course|nameCheck|prefs|trust|qnaList|noticeList|payInfo|payList|points|ptLook|ptOwe|packList|goldList|goldCand|members|dash|adminCfg|log|refundInfo|refundList|imgGet|joinCheck|refName|moimFind|moimCode|moimGet|moimAll|feedbackList|fieldList|roundGet|roundMine|eventGet|eventBoard|capDash|eventMine|kakaoCheck|kakaoPeek|pwKakao|pwReqStatus|pwReqList|meetGet|stamps|clubRank|tipList|albumList|vsGet|bioList|giftPeers|giftList|giftGet|giftClub|giftWho|dmRooms|scanPing|bookExport|chatList|chatFind|chatMedia)$/;
   LZ.isRead = function (a) { return READS.test(a); };
   LZ.rqId = function () { var s = Date.now().toString(36); try { var b = new Uint8Array(9); crypto.getRandomValues(b); for (var i = 0; i < b.length; i++) s += (b[i] % 36).toString(36); } catch (e) { s += Math.random().toString(36).slice(2, 12); } return s.slice(0, 32); };
   /* v9.3.1 화면을 넘길 때 기다리지 않게: 방금 받은 답은 20초 동안 그대로 쓰고, 10분 안의 답은 먼저 보여 준 뒤 뒤에서 새로 받아 달라졌으면 다시 그려요.
      무엇이든 저장(쓰기)하면 모두 비워요. 적는 화면(플레이 · 등록 · 글쓰기 …)과 점수판 · 결제는 늘 새로 받아요 */
-  var MEM = {}, memLoaded = '', memT = 0, PERS = /^(moimGet|roundMine|noticeList|fieldList|capDash|points|meetGet|stamps|clubRank|albumList|eventMine)$/, SWRX = /^(moimGet|moimAll|noticeList|fieldList|roundMine|eventMine|capDash|points|payList|qnaList|members|dash|meetGet|stamps|clubRank|albumList|tipList|vsGet|packList|goldList|goldCand|guideCards|firstSteps|refundList|pwReqList|feedbackList|log)$/, MEM_FRESH = 20000, MEM_STALE = 86400000;
+  var MEM = {}, memLoaded = '', memT = 0, PERS = /^(moimGet|roundMine|noticeList|fieldList|capDash|points|meetGet|stamps|clubRank|albumList|eventMine)$/, SWRX = /^(moimGet|moimAll|noticeList|fieldList|roundMine|eventMine|capDash|points|payList|qnaList|members|dash|meetGet|stamps|clubRank|albumList|tipList|vsGet|packList|goldList|goldCand|guideCards|firstSteps|refundList|pwReqList|feedbackList|log|giftPeers|dmRooms)$/, MEM_FRESH = 20000, MEM_STALE = 86400000;
   function memKey(a, body) { var b = body || {}, ks = Object.keys(b).sort(), o2 = {}; ks.forEach(function (k) { o2[k] = b[k]; }); return a + '|' + JSON.stringify(o2) + '|' + (S.asAdm ? 1 : 0) + '|' + (S.br || '') + '|' + (S.user ? S.user.uid : ''); }
   function memFile() { return 'lz.mem.' + (S.user ? S.user.uid : ''); }
   function memLoad() { var f = memFile(); if (memLoaded === f) return; memLoaded = f; try { var o = store.json(f) || {}; for (var k in o) if (!MEM[k] && o[k] && o[k].s && Date.now() - o[k].t < MEM_STALE) MEM[k] = { t: Math.min(o[k].t, Date.now() - MEM_FRESH - 1), s: o[k].s }; } catch (e) { /* 무시 */ } }
@@ -440,7 +440,7 @@
     var ck = (!o || (o.quiet && Object.keys(o).length === 1)) && S.user && SWRX.test(a) ? memKey(a, body) : '';
     if (ck) { memLoad(); var hit = MEM[ck], age = hit ? Date.now() - hit.t : 1e12; if (age < MEM_FRESH) return JSON.parse(hit.s); if (age < MEM_STALE && !NORF[LZ.cur().name]) { memRefresh(ck, a, body, hit); return JSON.parse(hit.s); } }
     var d0 = await apiNet(a, body, o);
-    if (ck) { try { if (Object.keys(MEM).length > 80) MEM = {}; MEM[ck] = { t: Date.now(), s: JSON.stringify(d0) }; memSave(); } catch (e) { /* 무시 */ } } else if (!READS.test(a)) memWipe();
+    if (ck) { try { if (Object.keys(MEM).length > 80) MEM = {}; MEM[ck] = { t: Date.now(), s: JSON.stringify(d0) }; memSave(); } catch (e) { /* 무시 */ } } else if (!READS.test(a)) { LZ.wseq = (LZ.wseq || 0) + 1; if (/^(chat[A-Z]\w*|save|cnoteSet|notiRead\w*|notiSeen\w*)$/.test(a)) LZ.memOld(); else memWipe(); }
     return d0;
   };
   async function apiNet(a, body, o) {

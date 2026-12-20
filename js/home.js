@@ -63,7 +63,7 @@
       LZ.paintSync(); LZ.fillImgs && LZ.fillImgs(root); bannerRun();
       setTimeout(function () { if (!LZ.cacheGet('courses:' + S.br)) LZ.api('courses', {}).then(function (r) { LZ.cacheSet('courses:' + S.br, r); }).catch(function () {}); }, 600);
       if ((adm || m.own) && !LZ.warmedA && LZ.need) { LZ.warmedA = 1; setTimeout(function () { LZ.need('admin').catch(function () {}); }, 1800); }
-      if (!adm && !LZ.warmed) { LZ.warmed = 1; setTimeout(function () { if (LZ.cur().name !== 'home') return; moims.slice(0, 3).forEach(function (m, i) { setTimeout(function () { LZ.warm('moimGet', { id: m.id }); }, i * 400); }); setTimeout(function () { LZ.warm('roundMine', {}); }, 1400); if (LZ.need) { setTimeout(function () { LZ.need('event').catch(function () {}); }, 2500); } }, 1200); }   // v9.3.1 내 클럽 · 필드 탭 · 단체 화면을 미리   // 코스 목록 미리 받아 두기
+      if (!adm && !LZ.warmed) { LZ.warmed = 1; setTimeout(function () { if (LZ.cur().name !== 'home') return; moims.slice(0, 3).forEach(function (m, i) { setTimeout(function () { LZ.warm('moimGet', { id: m.id }); }, i * 400); });  }, 1200); }   // v9.3.1 내 클럽 · 필드 탭 · 단체 화면을 미리   // 코스 목록 미리 받아 두기
       if (LZ.firstGuide) { LZ.firstGuide = false; LZ.coach('home', [{ sel: '.hbn', text: '<b>내 수첩</b> — 내 기록만 모아 봐요. 어느 클럽에서 적어도 기록은 하나예요.' }, { sel: moims.length ? '.clubs .li' : '[data-go="find"]', text: moims.length ? '<b>클럽</b> — 채팅 · 사진첩 · 모임 투표 · 소식을 함께 봐요.' : '<b>클럽 찾기</b> — 공개 클럽에 가입 신청하거나, 캡틴이 준 코드 6자리로 들어가요.' }, { sel: '[data-tab="courses"]', text: '<b>스크린</b> — 내 수첩이에요. 코스를 열면 수첩 표가 나오고, 줄을 눌러 좌우 · 볼스피드를 적어요.', pos: 'above' }, { sel: '[data-tab="field"]', text: '<b>필드</b> — 점수판과 시상식. 2~5명이 쳐도 시상식이 열려요.', pos: 'above' }]); }
     }
   };
@@ -126,7 +126,7 @@
     show: async function (p, root, alive) {
       root.innerHTML = LZ.hdr('클럽', { back: true }) + LZ.skeleton(6);
       var d = await LZ.api('moimGet', { id: p.id }); if (!alive()) return; CL.d = d;
-      if (d.me && CL.warm !== p.id) { CL.warm = p.id; setTimeout(function () { if (LZ.cur().name !== 'club') return; LZ.warm('meetGet', { mid: p.id }); setTimeout(function () { LZ.warm('noticeList', { mid: p.id }); }, 1000); setTimeout(function () { LZ.warm('albumList', { mid: p.id }); }, 1500); }, 900); }   // v9.3.1 클럽 안 화면을 미리
+      /* v9.22 안 쓰는 화면(모임 · 소식)을 미리 받던 것은 뺐어요 */
       var m = d.moim, cap = d.cap, staff = d.staff || cap, me = S.user, s = d.seat || {}, nReq = (d.reqs || []).length;
       var li = function (icon, t, su, attr, end) { return '<button type="button" class="li" ' + attr + '>' + (icon ? LZ.ic(icon, 'gi') : '') + '<div class="t"><b>' + t + '</b>' + (su ? '<span class="su">' + su + '</span>' : '') + '</div>' + (end || '') + LZ.ic('chev') + '</button>'; };
       var info = [];
@@ -719,7 +719,7 @@
     nobar: true,                                                                // v9.3.1 아래 탭은 숨겨요(입력 칸이 탭에 가려졌어요)
     show: async function (p, root, alive) {
       if (CH.mid !== p.mid) { CH.d = null; CH.reply = null; } CH.mid = p.mid;
-      if (CH.d) chatPaint(root); else root.innerHTML = LZ.hdr('채팅', { back: true }) + LZ.skeleton(5);
+      if (CH.d) chatPaint(root); else root.innerHTML = LZ.hdr((CL.d && CL.d.moim && CL.d.moim.id === p.mid && CL.d.moim.name) || '채팅', { back: true, nosub: 1 }) + '<div class="chat9"><div class="clist9" id="chList"><div class="empty">불러오는 중…</div></div></div>';   // v9.22 빈 뼈대 대신 채팅 틀 먼저
       await chatLoad('full'); if (!alive()) return;
       clearInterval(CH.poll); CH.poll = setInterval(function () { if (LZ.cur().name !== 'chat') { clearInterval(CH.poll); return; } if (document.visibilityState === 'visible') chatLoad(false); }, 20000);   // 실시간이 끊겨도 20초마다
     }

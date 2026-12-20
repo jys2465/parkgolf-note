@@ -1072,3 +1072,7 @@ body[data-scr="me"] .pts,body[data-scr="me"] .ptwo,body[data-scr="me"] .kwrow,la
 :root[data-theme="dark"] .top .tbr .tb{background:#1D2622!important;border-color:#42504A!important}:root[data-theme="dark"] .top .tb .gat9{color:#E4EAE6}:root[data-theme="dark"] .emp9{background:#3A2A12;color:#F3B56B!important}:root[data-theme="dark"] .cem9:placeholder-shown{background:#3A2A12}
 .flt9{flex-wrap:wrap!important}
 .imgpv9{max-height:42vh;overflow:auto;border:1px solid #D9DEDA;border-radius:14px;margin:0 0 12px;background:#fff}.imgpv9 img{display:block;width:100%;height:auto}
+.stk9{top:var(--topH,calc(56px + env(safe-area-inset-top,0px)))}
+/* v9.22 코스를 처음 열 때: 이름 · 파 · 거리 먼저(기록은 받는 중) */
+.prov9 .wrap{pointer-events:none}.prov9 .nt9 td.m>*,.prov9 .nt9 td.s>*,.prov9 .nr9 .v,.prov9 .parw9,.prov9 .fn9{visibility:hidden}.prov9 .cbtn9,.prov9 .shr9{opacity:.5}
+.prov9 .nt9{position:relative}.prov9 .nt9::after{content:"기록 불러오는 중…";position:absolute;left:0;right:0;top:64px;text-align:center;font-size:calc(14px*var(--k,1));color:var(--v9-l2)}
