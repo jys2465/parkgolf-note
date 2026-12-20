@@ -490,7 +490,7 @@
   }
   LZ.act.imgShare = async function () {
     if (!IMG9) return;
-    try { await navigator.share({ files: IMG9.files, title: IMG9.name, text: IMG9.name + ' 공략수첩' }); LZ.closeSheet(); }   /* v9.21.2 그림만 넘기면 카카오톡에서 “메시지 전송 실패”가 났어요 → 9.16.1 처럼 제목 · 글 한 줄과 함께 */
+    try { var ms9 = (S.me && S.me.moims || []).filter(function (m) { return m.code; }), m9 = ms9.length === 1 ? ms9[0] : null, inv9 = LZ.refText && LZ.refLink ? LZ.shareJoin(LZ.refText(m9), LZ.refLink(m9)) : '파크골프 공략수첩\n' + LZ.APP_URL; await navigator.share({ files: IMG9.files, title: '파크골프 공략수첩', text: inv9 }); LZ.closeSheet(); }   /* v9.21.3 그림 아래 글은 친구 초대(가입 링크) */   /* v9.21.2 그림만 넘기면 카카오톡에서 “메시지 전송 실패”가 났어요 → 9.16.1 처럼 제목 · 글 한 줄과 함께 */
     catch (e) { if (e && e.name === 'AbortError') return; LZ.toast('보내지 못했어요 · [사진으로 저장]을 눌러 주세요', 4500); }
   };
   LZ.act.imgSave = function () {

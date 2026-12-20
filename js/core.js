@@ -44,10 +44,21 @@
   LZ.sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
 
   /* ───── 기기 저장소 ───── */
+  /* v9.21.3 휴대폰 저장 칸(localStorage)이 꽉 차면 설정(거르기 · 정렬 등)이 저장되지 않아 단추가 안 먹는 것처럼 보였어요.
+     → 꽉 차면 미리 받아 둔 화면 자료(lz.k.*)를 비우고 다시 저장 · 그래도 안 되면 이번에 켜 둔 동안은 기억해요 */
+  var MEM = {};
+  function purgeCache(keep) { var n = 0; try { var ks = []; for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && k.indexOf('lz.k.') === 0 && k !== keep) ks.push(k); } ks.forEach(function (k) { localStorage.removeItem(k); n++; }); } catch (e) { /* 무시 */ } return n; }
+  LZ.purgeCache = purgeCache;
   var store = LZ.store = {
-    get: function (k) { try { var v = localStorage.getItem(k); if (v === null && k === 'lz.t') v = sessionStorage.getItem(k); return v; } catch (e) { return null; } },
-    set: function (k, v) { try { if (false) { sessionStorage.setItem(k, v); localStorage.removeItem(k); return true; } localStorage.setItem(k, v); return true; } catch (e) { return false; } },
-    del: function (k) { try { localStorage.removeItem(k); sessionStorage.removeItem(k); } catch (e) { /* 무시 */ } },
+    get: function (k) { if (Object.prototype.hasOwnProperty.call(MEM, k)) return MEM[k]; try { var v = localStorage.getItem(k); if (v === null && k === 'lz.t') v = sessionStorage.getItem(k); return v; } catch (e) { return null; } },
+    set: function (k, v) {
+      try { localStorage.setItem(k, v); delete MEM[k]; return true; }
+      catch (e) {
+        if (String(k).indexOf('lz.k.') === 0) return false;                      // 화면 자료는 cacheSet 이 알아서
+        purgeCache(''); try { localStorage.setItem(k, v); delete MEM[k]; return true; } catch (e2) { MEM[k] = String(v); return false; }
+      }
+    },
+    del: function (k) { delete MEM[k]; try { localStorage.removeItem(k); sessionStorage.removeItem(k); } catch (e) { /* 무시 */ } },
     json: function (k) { try { return JSON.parse(store.get(k)); } catch (e) { return null; } },
     setJSON: function (k, v) { return store.set(k, JSON.stringify(v)); }
   };
@@ -519,7 +530,12 @@
 
   /* ───── 마지막 응답 저장: 화면을 열 때 먼저 보여 주고 뒤에서 새로 받음 ───── */
   LZ.cacheGet = function (k) { try { var x = store.json('lz.k.' + (S.user ? S.user.uid : '') + '.' + k); return x && Date.now() - x.t < 7 * 86400000 ? x.d : null; } catch (e) { return null; } };
-  LZ.cacheSet = function (k, d) { try { store.setJSON('lz.k.' + (S.user ? S.user.uid : '') + '.' + k, { t: Date.now(), d: d }); } catch (e) { /* 용량 */ } };
+  LZ.cacheSet = function (k, d) {
+    var key = 'lz.k.' + (S.user ? S.user.uid : '') + '.' + k, js; try { js = JSON.stringify({ t: Date.now(), d: d }); } catch (e) { return; }
+    if (js.length > 600000) { store.del(key); return; }                           // 너무 큰 것은 담아 두지 않아요
+    if (k.indexOf('course2:') === 0) { try { var cs = []; for (var i = 0; i < localStorage.length; i++) { var x = localStorage.key(i); if (x && x.indexOf('lz.k.') === 0 && x.indexOf('.course2:') > 0 && x !== key) cs.push(x); } if (cs.length > 24) cs.forEach(function (x) { localStorage.removeItem(x); }); } catch (e) { /* 무시 */ } }   // 코스 화면 자료는 스물몇 개까지만
+    if (!store.set(key, js)) { purgeCache(key); store.set(key, js); }
+  };
   LZ.cacheDrop = function () { memWipe(); try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf('lz.k.') === 0) localStorage.removeItem(k); }); } catch (e) { /* 무시 */ } };
   /* ───── 오프라인 큐: 신호가 약할 때 저장을 모아 두었다가 보냄 ───── */
   var Q = LZ.queue = {
@@ -757,6 +773,7 @@
 
   /* ───── 시작 ───── */
   LZ.boot = async function () {
+    try { var used = 0; for (var si = 0; si < localStorage.length; si++) { var sk = localStorage.key(si); used += (sk || '').length + (localStorage.getItem(sk) || '').length; } if (used > 1500000) purgeCache(''); } catch (e) { /* 무시 */ }   // v9.21.3 저장 칸이 많이 찼으면 미리 비워요
     if (store.get('lz.big') === '1') document.body.classList.add('big');   // v7: 처음엔 보통 글씨, 가+ 로 켜고 끔
     var t = store.get('lz.t'), hash = location.hash.replace(/^#/, ''), q = new URLSearchParams(location.search);
     if (q.get('inv') === '0') { store.del('lz.inv'); store.set('lz.noclub', '1'); } else if (q.get('inv')) { store.set('lz.inv', q.get('inv')); store.del('lz.noclub'); }
