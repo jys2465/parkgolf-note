@@ -44,7 +44,7 @@
         '</div><div class="list">' + grow('lock', '계정 · 안전', '프로필 사진 · 닉네임 · 비밀번호' + (adm ? '' : ' · 카카오 확인'), 'data-go="meAcct"') +
           grow('help', '도움말 · 문의', '파크골프 첫걸음 · 사용 안내 · 공지' + (m.qnaOn ? ' · 문의' : ''), 'data-go="helpHub"') +
           grow('gear', '설정', '화면 밝기 · 글씨 · 소리 · 알림', 'data-go="settings"') +
-          grow('seat', '구매 내역', m.pending ? '결제 ' + esc(m.pending.stName) : '클럽 만들기 · 자리 추가', 'data-go="meTier"') + '</div>' +
+          (m.pending || (m.pass && m.pass.red && (m.pass.red.total || m.pass.red.n)) ? grow('seat', '구매 내역', m.pending ? '결제 ' + esc(m.pending.stName) : '자리 추가', 'data-go="meTier"') : '') + '</div>' +
         (adm ? '' : '<button type="button" class="btn g inv9" data-act="inviteKakao">친구 초대</button><p class="fn9" style="text-align:center">초대 링크로 클럽에 바로 들어와요</p>') + '<button type="button" class="btn g out9" data-act="logout">로그아웃</button></div>';
     }
   };
@@ -148,15 +148,15 @@
     var x = TIER && TIER.list[+v]; if (!x) return;
     var o = function (t, su, attr, off) { return '<button type="button" class="opt' + (off ? ' off' : '') + '" ' + (off ? 'disabled ' : '') + attr + '><b>' + t + '</b>' + (su ? '<span>' + su + '</span>' : '') + '</button>'; }, h = '';
     var canMove = x.live && !x.inUse && (TIER.staffed.length > (x.mid ? 1 : 0) || x.mid), mv = esc(JSON.stringify({ id: x.id, from: x.mid }));
-    if (x.kind === 'blue') h = x.mid ? o('넣은 클럽 보기', esc(x.club), 'data-go="club" data-p=\'' + esc(JSON.stringify({ id: x.mid })) + '\'') + '<p class="hint">무료 만들기은 연장 · 옮기기 · 환불이 없어요. 클럽을 닫으면 돌아와요.</p>' : '<p class="hint">아직 넣지 않은 무료 만들기이에요. 클럽 만들기에서 새 클럽을 무료로 열 때 써요. 연장 · 옮기기 · 환불은 없어요.</p>' + o('클럽 만들기', '이 무료 만들기으로', 'data-go="make"');
+    if (x.kind === 'blue') h = x.mid ? o('넣은 클럽 보기', esc(x.club), 'data-go="club" data-p=\'' + esc(JSON.stringify({ id: x.mid })) + '\'') + '' : '' + o('클럽 만들기', '이 무료 만들기으로', 'data-go="make"');
     else {
       var gAdm = x.kind === 'gold' && x.admin, same = TIER.mine.filter(function (y) { return y.pid && y.pid === x.pid; }).length;
       h += gAdm ? o('연장', '관리자 지급 · 연장은 관리자가 정해요', '', 1) : o('연장', x.kind === 'gold' ? '끝나는 날부터 ' + TIER.sc.gold_years + '년 · 구매 규칙' : '끝나는 날부터 이어져요', 'data-go="pay" data-p=\'' + esc(JSON.stringify({ plan: 'renew', pack: x.id })) + '\'');
       if (x.mid) h += o('회원권 옮기기', x.kind === 'gold' ? '주인만 · 다른 클럽으로' : '다른 클럽으로 · 끝나는 날 그대로', 'data-act="packMove" data-v=\'' + mv + '\'', !canMove);
       else h += o('클럽에 넣기', '보관 중인 회원권을', 'data-act="packMove" data-v=\'' + mv + '\'', !canMove);
-      if (x.inUse) h += '<p class="hint">지금 그 자리를 쓰는 회원님이 있어서 옮길 수 없어요.</p>';
+      if (x.inUse) h += '';
       if (x.kind === 'red' && x.pid && !gAdm) h += o('환불', (same > 1 ? '같이 산 ' + same + '장 함께 · ' : '') + TIER.sc.refund_days + '일 안 · 아무도 안 쓴 것만', 'data-go="refund" data-p=\'' + esc(JSON.stringify({ pid: x.pid })) + '\'');
-      if (x.kind === 'gold') h += '<p class="hint">골드회원권은 양도할 수 없어요.</p>';
+      if (x.kind === 'gold') h += '';
     }
     LZ.sheet('<h2>' + (PKN[x.kind] || '회원권') + '</h2><p class="muted" style="margin:0 0 8px">' + (x.kind === 'blue' ? (x.mid ? esc(x.club) + '에 넣음' : '남음 · 아직 안 넣음') : (x.mid ? esc(x.club) : '보관 중인 회원권') + ' · ' + (x.seats || TIER.sc.seat_size) + '자리 (회원권 1장) · ' + (x.start ? LZ.fmtYmd(x.start) + ' ~ ' : '~') + LZ.fmtYmd(x.end)) + '</p>' + h);
   };
@@ -183,7 +183,7 @@
       row('다른 분이 내 기록을 가져감', '+' + r.import + 'P × 레벨', '같은 분·같은 코스 1번 · 카카오 확인 받은 다른 회원님만') +
       row('회원권 구매', r.earn_pct + '%', '보낸 돈만큼 · 환불하면 회수 · 레벨 점수에는 안 들어가요') +
       '<p class="hint ptfoot">하루 최대 <b>' + r.day_cap + 'P</b>(결제 적립 빼고) · 1P = 1원 · 쓸 때는 <b>' + r.unit + 'P 단위</b> · 받은 날부터 ' + r.years + '년 · 사라지기 ' + r.remind.join('·') + '일 전에 알려 드려요</p>' +
-      '<h3 class="lvh">레벨 <span class="muted small">레벨 점수 기준 · 써도 그대로</span></h3><p class="hint" style="margin:0 0 6px">레벨 점수는 기록·코스·가져감·관리자 지급으로 쌓이고, 포인트를 쓰거나 기간이 지나도 줄지 않아요. 회원권 구매 적립은 빠지고, 되돌린 기록 회수·관리자 회수만큼은 줄어요.</p><div class="lvgrid">' + lv + '</div></div>';
+      '<h3 class="lvh">레벨 <span class="muted small">레벨 점수 기준 · 써도 그대로</span></h3><div class="lvgrid">' + lv + '</div></div>';
   }
   LZ.screens.mePoints = {
     tab: 'me',
@@ -361,7 +361,7 @@
       var d = await LZ.api('payInfo', body); if (!alive()) return; PAY.d = d; PAY.p = body;
       var sc = d.seat, q = d.quote, pend = d.pending, gold = plan === 'gold' || (q && q.kind === 'gold'), nm = gold ? '골드회원권' : '자리 추가';
       var title = plan === 'renew' ? '회원권 연장' : body.take ? '캡틴 인수' : body.give ? '양도하고 탈퇴하기' : body.newClub ? '클럽 만들기' : nm, html = '';
-      if (pend) html = '<div class="card pendc"><h3>' + LZ.ic('bell') + ' 결제 ' + esc(pend.stName) + '</h3><p style="margin:0"><b>' + esc(pend.planName) + '</b> · 보낼 금액 ' + won(pend.cash) + (pend.pts ? ' · 포인트 ' + pt(pend.pts) : '') + '</p><p class="muted">' + (pend.method === 'bank' ? '계좌이체' : '카카오페이') + ' · 보낸 분 <b>' + esc(pend.depLabel || pend.depositor) + '</b><br>관리자가 확인하면 알림이 와요. 보통 하루 안에 확인해요.</p><button type="button" class="btn g sm" data-act="payCancel">요청 취소</button><p class="hint">새로 결제하려면 이 요청을 먼저 취소해 주세요.</p></div>';
+      if (pend) html = '<div class="card pendc"><h3>' + LZ.ic('bell') + ' 결제 ' + esc(pend.stName) + '</h3><p style="margin:0"><b>' + esc(pend.planName) + '</b> · 보낼 금액 ' + won(pend.cash) + (pend.pts ? ' · 포인트 ' + pt(pend.pts) : '') + '</p><p class="muted">' + (pend.method === 'bank' ? '계좌이체' : '카카오페이') + ' · 보낸 분 <b>' + esc(pend.depLabel || pend.depositor) + '</b><br>관리자가 확인하면 알림이 와요. 보통 하루 안에 확인해요.</p><button type="button" class="btn g sm" data-act="payCancel">요청 취소</button></div>';
       else {
         /* 넣을 곳 */
         if (buy && body.newClub) html += '<div class="card"><span class="su">새 클럽</span><div><b class="big1">' + esc(p.name || '') + '</b>' + (p.area ? ' <span class="su">' + esc(p.area) + '</span>' : '') + '</div><div class="su" style="margin-top:6px">관리자가 입금을 확인하면 클럽이 열려요 · 회원 ' + sc.seat_size + '자리'  + '</div></div>';
@@ -492,7 +492,7 @@
         (isCap ? '<div class="card"><h3>' + LZ.ic('kakao') + ' 카카오톡으로 받기</h3><p class="muted" style="margin:0 0 6px">' + (d.kakaoKey ? '카카오 "나에게 보내기"로 같은 알림을 카카오톡으로도 받아요. 앱을 안 열어도 돼요.' : '관리자가 카카오 앱 키를 넣으면 쓸 수 있어요.') + '</p>' + (d.kakaoLinked ? '<div class="tgl"><span>카카오톡으로도 받기<span class="muted">' + LZ.fmtDate(d.kakaoAt) + ' 연결됨</span></span>' + LZ.sw(c.kakao, 'kakaoTgl') + '</div><button type="button" class="btn g sm" data-act="kakaoUnlink">연결 끊기</button>' : (d.kakaoKey ? '<button type="button" class="btn kakao" data-act="kakaoLinkGo">카카오 연결하기</button>' : '')) + '</div>' : '') +
         '<div class="card"><h3>받을 알림</h3>' + d.kinds.map(function (k) { return '<div class="tgl"><span>' + esc(NK[k] || k) + '</span>' + LZ.sw(c.kinds[k] !== 0, 'kindTgl', k) + '</div>'; }).join('') + '</div>' +
         '<div class="card"><div class="tgl"><span>조용한 시간<span class="muted">밤 10시~아침 7시 알림은 아침 7시에 모아서 보내요</span></span>' + LZ.sw(c.quiet, 'quietTgl') + '</div></div>' +
-        '<p class="hint">앱 안 알림함(상단 종)에는 설정과 상관없이 모두 남아요.</p></div>';
+        '</div>';
     }
   };
   var NC = null;

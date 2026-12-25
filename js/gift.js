@@ -16,12 +16,13 @@
         : '<button type="button" class="btn sm" data-act="gfTake" data-v="' + esc(g.id) + '">' + (g.took ? '다시 담기' : '담기') + '</button><button type="button" class="btn g sm" data-act="gfView" data-v="' + esc(g.id) + '">미리 보기</button><button type="button" class="sm2" data-act="gfDrop" data-v="' + esc(g.id) + '" aria-label="지우기">지우기</button>' + (g.took ? '<span class="tk9">담음</span>' : ''));
     }).join('') : '<div class="empty">아직 받은 수첩이 없어요.<br><span class="muted">클럽 회원님이 수첩을 보내면 여기에 와요.</span></div>');
     if (d.asks.length) out += '<div class="hdr9">요청 온 코스 ' + d.asks.length + '</div>' + d.asks.map(function (g) {
+      if (g.direct) return card(g, '<button type="button" class="btn sm" data-act="gfYes" data-v="' + esc(g.id) + '">수락 · 보내기</button><button type="button" class="btn g sm" data-act="gfNo" data-v="' + esc(g.id) + '">거절</button>');
       return card(g, (g.have ? '<button type="button" class="btn sm" data-act="gfAnswer" data-v="' + esc(g.id) + '">내 수첩 보내기</button>' : '<span class="muted">' + (g.cid ? '내 수첩에 기록이 없어요' : '그 코스를 열고 [수첩 보내기]') + '</span>') + '<button type="button" class="sm2" data-act="gfDrop" data-v="' + esc(g.id) + '">지우기</button>');
     }).join('');
     if (d.sent.length) out += '<div class="hdr9">내가 보낸 것 ' + d.sent.length + '</div>' + d.sent.map(function (g) {
       return '<div class="gf9 st"><div class="gb"><b>' + esc(g.name || '코스') + '</b><small>' + (g.kind === 'a' ? '코스 요청' : '수첩 보냄') + ' · ' + (g.club ? esc(g.club) + ' 전체' : '회원 1명') + ' · ' + ago(g.at) + '</small></div><button type="button" class="sm2" data-act="gfDrop" data-v="' + esc(g.id) + '">지우기</button></div>';
     }).join('');
-    root.innerHTML = LZ.hdr('받은 수첩', { back: true }) + '<div class="wrap v8 gfs9">' + out + '<p class="hint">담은 수첩은 내 것이에요 · 고치거나 지워도 보낸 분 수첩은 그대로예요 · 90일 지난 것은 목록에서 사라져요</p></div>';
+    root.innerHTML = LZ.hdr('받은 수첩', { back: true }) + '<div class="wrap v8 gfs9">' + out + '</div>';
   }
   LZ.screens.gifts = {
     tab: 'courses',
@@ -53,6 +54,62 @@
       var go = await LZ.dialog({ title: '내 수첩에 담았어요', html: '<p>“' + esc(r.name) + '” · ' + (r.n ? r.n + '홀을 옮겼어요.' : '새로 옮길 홀은 없었어요.') + '</p><p class="muted">이제 내 수첩이에요. 줄을 눌러 내게 맞게 고쳐요.' + '</p>', buttons: [{ label: '수첩 열기', kind: 'y', value: 'go' }, { label: '닫기', kind: 'g', value: '' }] });
       GL = null; fresh(); if (go === 'go') LZ.go('holes', { id: r.cid }); else after();
     } catch (e) { LZ.busy(false); LZ.toast(LZ.errText(e), 4500); }
+  };
+  /* v9.24 나에게 온 코스 요청: 수락하면 그분 수첩에 바로 담겨요 */
+  LZ.act.gfYes = async function (el, id) { try { LZ.busy(true, '보내는 중…'); await LZ.api('giftAnswer', { id: id, ok: 1 }, { retry: 0 }); LZ.busy(false); LZ.toast('수첩을 보냈어요', 3000); after(); } catch (e) { LZ.busy(false); LZ.toast(LZ.errText(e), 4500); after(); } };
+  LZ.act.gfNo = async function (el, id) { if (!(await LZ.confirm('요청을 거절할까요?', '', '거절'))) return; try { await LZ.api('giftAnswer', { id: id, ok: 0 }, { retry: 0 }); after(); } catch (e) { LZ.toast(LZ.errText(e), 4500); after(); } };
+  LZ.act.gfOpen = function (el, v) { var o = typeof v === 'string' ? JSON.parse(v) : v; if (o.play) LZ.go('play', { id: o.id, hole: 0, auto: 1 }); else LZ.go('holes', { id: o.id }); };
+  /* ───── v9.24 클럽 회원 수첩: (캡틴 · 매니저만) 접속 정보 · 가진 코스 · 내게 없는 코스 요청 · 파 거리 맞추기 ───── */
+  var MB = null;
+  function mbPaint(root) {
+    var d = MB.d, f = MB.f, i = d.info, list = d.list.filter(function (x) { return f === 'lack' ? !x.mine : !!x.mine; });
+    var cell = function (a, b) { return '<div><small>' + a + '</small><b>' + b + '</b></div>'; };
+    root.innerHTML = LZ.hdr(d.nick, { back: true }) + '<div class="wrap v8 mb9">' +
+      '<div class="card mbh9"><div class="mbp9">' + LZ.avatar(d, 'lg') + '<b>' + esc(d.nick) + '</b></div>' +
+      (i ? '<div class="mbi9">' + cell('처음 가입', LZ.fmtDate(i.created)) + cell('마지막 접속', i.last ? LZ.fmtDate(i.last).slice(5) + ' ' + hm9(i.last) : '-') + cell('머문 시간', i.stay ? (i.stay >= 60 ? Math.floor(i.stay / 60) + '시간 ' + (i.stay % 60) + '분' : i.stay + '분') : '-') + '</div>' : '') +
+      '<div class="mbb9"><button type="button" class="btn g" data-go="chat" data-p=\'' + P({ mid: LZ.dmMid(d.uid) }) + '\'>1:1 대화</button><button type="button" class="btn g" data-act="chatBook" data-v="' + esc(LZ.dmMid(d.uid)) + '">수첩 보내기</button></div></div>' +
+      '<div class="hdr9">가진 코스 ' + d.n + '</div><div class="flt9" role="tablist"><button type="button" role="tab" class="' + (f === 'lack' ? 'on' : '') + '" aria-selected="' + (f === 'lack') + '" data-act="mbFlt" data-v="lack">내게 없음 <b>' + d.lack + '</b></button><button type="button" role="tab" class="' + (f === 'both' ? 'on' : '') + '" aria-selected="' + (f === 'both') + '" data-act="mbFlt" data-v="both">같이 가짐 <b>' + (d.n - d.lack) + '</b></button></div>' +
+      (list.length ? '<div class="list">' + list.map(function (x) {
+        var btn = !x.mine ? '<button type="button" class="btn sm' + (x.asked ? ' g' : '') + '" data-act="mbAsk" data-v="' + esc(x.id) + '"' + (x.asked ? ' disabled' : '') + '>' + (x.asked ? '요청함' : '요청') + '</button>' : x.diff ? '<button type="button" class="btn g sm" data-go="infoDiff" data-p=\'' + P({ uid: d.uid, cid: x.id }) + '\'>다른 곳 ' + x.diff + '</button>' : '';
+        return '<div class="li mbr9"><div class="t"><b>' + esc(x.name) + '</b><span class="su">' + x.n + '홀 적음' + (x.mine && !x.diff ? ' · 파 · 거리 같음' : '') + '</span></div>' + btn + '</div>';
+      }).join('') + '</div>' : '<div class="empty">' + (f === 'lack' ? '내게 없는 코스가 없어요.' : '같이 가진 코스가 없어요.') + '</div>') + '</div>';
+    LZ.fillImgs && LZ.fillImgs(root);
+  }
+  function hm9(t) { var x = new Date(Number(t)); return ('0' + x.getHours()).slice(-2) + ':' + ('0' + x.getMinutes()).slice(-2); }
+  var MBS = {};
+  LZ.screens.memberBook = {
+    tab: 'home',
+    show: async function (p, root, alive) {
+      if (!MB || MB.uid !== p.uid) { MB = { uid: p.uid, f: 'lack', d: null }; root.innerHTML = LZ.hdr(p.nick || '회원', { back: true }) + LZ.skeleton(5); } else if (MB.d) mbPaint(root);
+      var d = await LZ.api('memberBook', { uid: p.uid }); if (!alive()) return; MB.d = d; if (!d.lack && MB.f === 'lack' && d.n) MB.f = 'both'; mbPaint(root);
+      if (MBS[p.uid] || !d.list.some(function (x) { return x.fill; })) return; MBS[p.uid] = 1;   /* 내 빈 칸은 한 번만 자동으로 채우고 알려요(되돌리기) */
+      try {
+        var r = await LZ.api('infoSync', { uid: p.uid }, { retry: 0 }); if (!r.n) return; fresh(); if (LZ.dropCourse) LZ.dropCourse();
+        LZ.undo(r.nick + '님 값으로 파 · 거리 ' + r.n + '칸을 채웠어요', async function () { try { await LZ.api('infoUndo', {}, { retry: 0 }); fresh(); if (LZ.dropCourse) LZ.dropCourse(); LZ.toast('채우기 전으로 되돌렸어요', 3000); } catch (e) { LZ.toast(LZ.errText(e), 4000); } }, 8000);
+      } catch (e) { /* 자동 채움은 덤 */ }
+    }
+  };
+  LZ.act.mbFlt = function (el, v) { if (MB) { MB.f = v; mbPaint($('#app')); } };
+  LZ.act.mbAsk = async function (el, cid) { try { await LZ.api('giftAskTo', { uid: MB.uid, cid: cid }, { retry: 0 }); var x = MB.d.list.filter(function (y) { return y.id === cid; })[0]; if (x) x.asked = 1; fresh(); mbPaint($('#app')); LZ.toast('요청했어요 · 수락하면 내 수첩에 담겨요', 3500); } catch (e) { LZ.toast(LZ.errText(e), 4500); } };
+  var IDF = null;
+  function idPaint(root) {
+    var d = IDF.d, tx = function (h) { return (h[0] ? '파' + h[0] : '파 –') + ' · ' + (h[1] ? LZ.fmtM(h[1]) + 'm' : '–'); };
+    root.innerHTML = LZ.hdr('파 · 거리 맞추기', { back: true }) + '<div class="wrap v8 idf9"><h1 class="ctn9">' + esc(d.name) + '</h1>' +
+      (d.diff.length ? '<div class="idh9"><span></span><span>내 수첩</span><span>' + esc(d.nick) + '</span></div>' + d.diff.map(function (x) { var on = !!IDF.on[x.i]; return '<div class="idr9"><b>' + (x.i > 8 ? '후' : '') + (x.i % 9 + 1) + '홀</b><button type="button" class="' + (on ? '' : 'on') + '" aria-pressed="' + !on + '" data-act="idPick" data-v="' + x.i + ':0">' + tx(x.me) + '</button><button type="button" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '" data-act="idPick" data-v="' + x.i + ':1">' + tx(x.ot) + '</button></div>'; }).join('')
+        : '<div class="empty">서로 다른 곳이 없어요.</div>') + '</div>' +
+      (d.diff.length ? '<div class="v9foot"><button type="button" class="btn" data-act="idGo">고른 대로 저장</button></div>' : '');
+  }
+  LZ.screens.infoDiff = {
+    tab: 'home',
+    show: async function (p, root, alive) {
+      root.innerHTML = LZ.hdr('파 · 거리 맞추기', { back: true }) + LZ.skeleton(4);
+      var d = await LZ.api('infoDiff', { uid: p.uid, cid: p.cid }, { retry: 0 }); if (!alive()) return; IDF = { p: p, d: d, on: {} }; idPaint(root);
+    }
+  };
+  LZ.act.idPick = function (el, v) { var a = String(v).split(':'); if (!IDF) return; if (a[1] === '1') IDF.on[a[0]] = 1; else delete IDF.on[a[0]]; var y = LZ.sy(); idPaint($('#app')); LZ.sto(y); };
+  LZ.act.idGo = async function () {
+    var take = Object.keys(IDF.on).map(Number);
+    try { if (take.length) { await LZ.api('infoDiff', { uid: IDF.p.uid, cid: IDF.p.cid, take: take }, { retry: 0 }); fresh(); if (LZ.dropCourse) LZ.dropCourse(); } LZ.toast(take.length ? take.length + '홀을 바꿨어요' : '내 값 그대로 뒀어요', 2500); MB = null; history.back(); } catch (e) { LZ.toast(LZ.errText(e), 4500); }
   };
   LZ.act.gfFill = function (el, id) { LZ.closeSheet(); return LZ.act.gfTake(el, id, 'fill'); };
   LZ.act.gfOver = async function (el, id) { LZ.closeSheet(); if (!(await LZ.confirm('모두 바꿀까요?', '받은 수첩에 적힌 홀은 내 기록을 덮어써요. 담은 뒤 8초 동안 되돌릴 수 있어요.', '모두 바꾸기'))) return; return LZ.act.gfTake(el, id, 'over'); };
@@ -157,8 +214,8 @@
       if (!alive()) return; var g = r.gift, rows = '';
       r.holes.forEach(function (h, i) { var x = r.recs[i] || {}, has = x.r || x.o; if (i === 9) rows += '<tr class="nh9"><td colspan="4">후반</td></tr>'; rows += '<tr' + (has ? '' : ' class="e"') + '><td>' + (i % 9 + 1) + '</td><td>' + (+h[0] || '–') + '</td><td class="l">' + esc(String(x.o || '').replace(/\n/g, ' · ')) + '</td><td>' + (x.r ? esc(String(x.p)) : '') + '</td></tr>'; });
       root.innerHTML = LZ.hdr('받은 수첩', { back: true }) + '<div class="wrap v8 gop9"><div class="goh9">' + LZ.avatar(g, 'lg') + '<div><small>' + esc(g.nick) + '님이 보낸 수첩</small><h1>' + esc(g.name) + '</h1><span>' + g.n + '홀 적음' + (r.have ? ' · 내 수첩에 ' + r.have + '홀 있음' : '') + '</span></div></div>' +
-        (g.mine ? '<p class="hint center">내가 보낸 수첩이에요.</p>' : '<button type="button" class="btn big9" data-act="gfTake" data-v="' + esc(g.id) + '">' + '내 수첩에 담기' + '</button>') +
-        '<table class="nt9 gft9"><thead><tr><th>홀</th><th>파</th><th class="l">특이사항</th><th>볼스피드</th></tr></thead><tbody>' + rows + '</tbody></table><p class="hint">담으면 내 수첩이에요 · 고쳐도 보낸 분 수첩은 그대로예요</p></div>';
+        (g.mine ? '' : '<button type="button" class="btn big9" data-act="gfTake" data-v="' + esc(g.id) + '">' + '내 수첩에 담기' + '</button>') +
+        '<table class="nt9 gft9"><thead><tr><th>홀</th><th>파</th><th class="l">특이사항</th><th>볼스피드</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
       LZ.fillImgs && LZ.fillImgs(root);
     }
   };
@@ -257,6 +314,8 @@
     var k = String(c.kind || ''), ask = k.indexOf('ask:') === 0, id = k.slice(ask ? 4 : 5), nm = String(c.text || '').replace(/^[^·]*·\s*/, '');
     return '<div class="cgf9' + (ask ? ' ask' : '') + '"><small>' + (ask ? '코스 요청' : '공략수첩') + '</small><b>' + esc(nm) + '</b>' +
       (ask ? (c.mine ? '<span class="cgs9">요청 중 · 가진 분이 보내 줘요</span>' : '<button type="button" class="btn sm" data-act="gfAnswer" data-v="' + esc(id) + '">내 수첩 보내기</button>')
+        : c.took && c.cid && !c.mine ? '<div class="cgx9"><button type="button" class="btn g sm" data-act="gfOpen" data-v=\'' + P({ id: c.cid }) + '\'>내 수첩 열기</button><button type="button" class="btn sm" data-act="gfOpen" data-v=\'' + P({ id: c.cid, play: 1 }) + '\'>플레이</button></div>'
+        : c.have && c.cid && !c.mine ? '<div class="cgx9"><button type="button" class="btn sm" data-act="gfTake" data-v="' + esc(id) + '">담기</button><button type="button" class="btn g sm" data-act="gfOpen" data-v=\'' + P({ id: c.cid }) + '\'>내 수첩 열기</button></div>'
         : '<div class="cgx9">' + (c.mine ? '' : '<button type="button" class="btn sm" data-act="gfTake" data-v="' + esc(id) + '">담기</button>') + '<button type="button" class="btn g sm" data-act="gfView" data-v="' + esc(id) + '">미리 보기</button></div>') + '</div>';
   };
 
@@ -286,7 +345,7 @@
       LZ.busy(true); var r = await LZ.api('courses', {}); LZ.busy(false);
       var cs = (r.courses || []).filter(function (c) { return (c.mf || 0) + (c.mb || 0) > 0; }).sort(function (a, b) { return String(a.name).localeCompare(String(b.name), 'ko'); });
       if (!cs.length) { LZ.toast('아직 적은 코스가 없어요', 3500); return; }
-      LZ.sheet('<h2>보낼 코스</h2><div class="cbk9">' + cs.map(function (c) { return '<button type="button" class="opt" data-act="chatBookGo" data-v=\'' + esc(JSON.stringify({ mid: mid, id: c.id, name: c.name })) + '\'><b>' + esc(c.name) + '</b><span>전반 ' + (c.mf || 0) + '/9 · 후반 ' + (c.mb || 0) + '/9</span></button>'; }).join('') + '</div>');
+      LZ.sheet('<h2>보낼 코스</h2><label class="srch9 big9s">' + LZ.ic('search') + '<input type="search" id="cbQ" placeholder="코스 찾기 · 초성도 돼요" aria-label="보낼 코스 찾기"></label><div class="cbk9" id="cbL">' + cs.map(function (c) { return '<button type="button" class="opt" data-nm="' + esc(String(c.name).toLowerCase()) + '" data-cho="' + esc(LZ.cho9(c.name)) + '" data-act="chatBookGo" data-v=\'' + esc(JSON.stringify({ mid: mid, id: c.id, name: c.name })) + '\'><b>' + esc(c.name) + '</b><span>전반 ' + (c.mf || 0) + '/9 · 후반 ' + (c.mb || 0) + '/9</span></button>'; }).join('') + '</div>'); LZ.pickFilter('#cbQ', '#cbL');
     } catch (e) { LZ.busy(false); LZ.toast(LZ.errText(e), 4500); }
   };
   LZ.act.chatBookGo = async function (el, v) {

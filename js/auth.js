@@ -107,7 +107,7 @@
     await BIO.prep('reg');
     var lb = BIO.label(); BIO.tap = false;
     var v = await LZ.dialog({ title: '다음부터 ' + lb + '로 들어갈까요?', html: '<p class="muted">비밀번호를 누르지 않고 ' + (lb === 'Face ID' ? '얼굴을 보면' : '지문이나 얼굴로') + ' 바로 들어와요. 얼굴 · 지문 정보는 휴대폰 밖으로 나가지 않고, 이 앱은 휴대폰이 확인했다는 표시만 받아요.</p>' +
-      '<button type="button" class="btn" data-act="bioOn">' + LZ.ic('shield') + lb + ' 켜기</button><p class="hint" style="margin:6px 0 0">내 정보 › 계정 · 안전에서 언제든 켜고 끌 수 있어요.</p>', cancel: false, buttons: [{ label: '다음에', kind: 'g', value: 'later' }] });
+      '<button type="button" class="btn" data-act="bioOn">' + LZ.ic('shield') + lb + ' 켜기</button>', cancel: false, buttons: [{ label: '다음에', kind: 'g', value: 'later' }] });
     if (v === 'later' && !BIO.tap) store.set('lz.bioAsk.' + S.user.uid, '1');
   };
   /** 로그인 화면의 [Face ID로 들어가기] */
@@ -236,7 +236,7 @@
         '<div class="jst9" data-s="3" hidden><div class="t19">비밀번호 4자리</div><p class="cap19">로그인할 때 쓰는 숫자 4개' + (kon ? ' · 잊어도 카카오로 다시 정해요' : '') + '</p>' + padHtml(4) +
           '<label class="lb agl"><input type="checkbox" id="agree"><span class="muted">동의해요: 무료 · 한 분당 하나 · 닉네임은 클럽 회원님께 보여요</span></label>' +
           '<button type="button" class="btn org" data-act="joinOk">가입 완료</button><button type="button" class="lnk" data-act="joinPrev">‹ 닉네임 고치기</button></div>' +
-        '<p class="hint">가입은 무료예요</p></div>';
+        '</div>';
       pin = '';
       JK.kon = kon; joinStep(kon && !JK.kt ? 1 : (JK.st === 3 ? 3 : 2));
       var n = $('#jnick'), chk = null;
@@ -296,7 +296,7 @@
           : '<h3>' + LZ.nimE(S.user.nick) + ', 카카오로 한 번만 확인해 주세요</h3><p>이제 <b>카카오 계정 하나에 회원 한 분</b>이 되도록 바뀌었어요. 확인을 마치면 비밀번호를 잊었을 때도 <b>카카오로 바로 새로 정할 수</b> 있어요.</p>') +
         (err ? '<p class="err">' + esc(err) + '</p>' : '') + (!key ? '<p class="err">카카오 연결을 불러오지 못했어요.</p>' : '') +
         (key ? KBTN('kidGo', fail ? '다시 해 보기' : '카카오로 본인 확인') : '<button type="button" class="btn" data-act="kidRetry">다시 해 보기</button>') + KNOTE +
-        (fail ? '<button type="button" class="btn g" data-go="qnaNew">관리자에게 문의하기</button><p class="hint">카카오 확인을 마쳐야 기록·클럽 같은 기능을 쓸 수 있어요. 잘 안 되면 문의해 주세요.</p>' : '') + '</div></div>';
+        (fail ? '<button type="button" class="btn g" data-go="qnaNew">관리자에게 문의하기</button>' : '') + '</div></div>';
     }
   };
   LZ.act.kidGo = async function () { LZ.busy(true, '카카오로 가는 중…'); if (!(await LZ.kakaoGo('verify'))) { LZ.busy(false); LZ.go('kakaoAsk', { fail: 1 }, { replace: true }); } };
@@ -337,7 +337,7 @@
       var hd = LZ.hdr('비밀번호 새로 정하기', { back: true, noBell: 1 });
       if (PF.kt && Date.now() - (PF.at || 0) < 14 * 60000) {
         root.innerHTML = hd + '<div class="wrap"><div class="card"><p class="kok">' + LZ.ic('check') + ' <b>' + esc(PF.nick) + '</b>님 카카오 확인을 마쳤어요</p><label class="lb" id="pfl">' + (PF.first ? '한 번 더 눌러 주세요' : '새 비밀번호 숫자 4자리') + '</label>' + padHtml(4) +
-          '<button type="button" class="btn" data-act="pfOk">' + (PF.first ? '이 번호로 정하기' : '다음') + '</button><p class="hint">같은 숫자 반복, 1234 같은 연속 번호는 안 돼요. 바꾸면 다른 휴대폰은 로그아웃돼요.</p></div></div>';
+          '<button type="button" class="btn" data-act="pfOk">' + (PF.first ? '이 번호로 정하기' : '다음') + '</button></div></div>';
         return;
       }
       root.innerHTML = hd + '<div class="wrap"><div class="card"><label class="lb" style="margin-top:0" for="fnick">닉네임</label><input type="text" id="fnick" class="lnick" value="' + esc(p.nick || PF.nick || store.get('lz.nick') || '') + '" maxlength="8" placeholder="닉네임">' +
@@ -366,7 +366,7 @@
     show: function (p, root) {
       root.innerHTML = LZ.hdr('관리자에게 찾기 신청', { back: true, noBell: 1 }) + '<div class="wrap"><div class="card"><p class="muted" style="margin:0 0 6px">본인 확인용으로 세 가지만 적어 주세요. 처리가 끝나면 연락처는 바로 지워요.</p>' +
         '<label class="lb">닉네임</label><input type="text" id="qnick" value="' + esc(p.nick || '') + '" maxlength="8"><label class="lb">가입한 때</label><input type="text" id="qwhen" placeholder="예: 올해 9월쯤, 작년 봄" maxlength="30"><label class="lb">연락받을 곳</label><input type="text" id="qcontact" placeholder="카카오톡 아이디나 전화번호" maxlength="40">' +
-        '<button type="button" class="btn" data-act="pwReqOk">신청하기</button></div><p class="hint">관리자가 확인한 뒤 <b>임시 번호(24시간)</b>를 연락드려요. 이 휴대폰에서 "비밀번호를 잊었어요 → 내 신청 확인"으로도 볼 수 있어요. 임시 번호로 들어오면 바로 나만의 번호로 바꾸게 돼요.</p></div>';
+        '<button type="button" class="btn" data-act="pwReqOk">신청하기</button></div></div>';
     }
   };
   LZ.act.pwReqOk = async function () {
