@@ -12,14 +12,14 @@
   function paint(root) {
     var d = GL, out = '';
     out += '<div class="hdr9">받은 수첩' + (d.inbox.length ? ' ' + d.inbox.length : '') + '</div>' + (d.inbox.length ? d.inbox.map(function (g) {
-      return card(g, g.gone ? '<span class="muted">코스가 지워졌어요</span><button type="button" class="sm2" data-act="gfDrop" data-v="' + esc(g.id) + '">치우기</button>'
-        : '<button type="button" class="btn sm" data-act="gfTake" data-v="' + esc(g.id) + '">' + (g.took ? '다시 담기' : '담기') + '</button><button type="button" class="btn g sm" data-act="gfView" data-v="' + esc(g.id) + '">미리 보기</button><button type="button" class="sm2" data-act="gfDrop" data-v="' + esc(g.id) + '" aria-label="치우기">치우기</button>' + (g.took ? '<span class="tk9">담음</span>' : ''));
+      return card(g, g.gone ? '<span class="muted">코스가 지워졌어요</span><button type="button" class="sm2" data-act="gfDrop" data-v="' + esc(g.id) + '">지우기</button>'
+        : '<button type="button" class="btn sm" data-act="gfTake" data-v="' + esc(g.id) + '">' + (g.took ? '다시 담기' : '담기') + '</button><button type="button" class="btn g sm" data-act="gfView" data-v="' + esc(g.id) + '">미리 보기</button><button type="button" class="sm2" data-act="gfDrop" data-v="' + esc(g.id) + '" aria-label="지우기">지우기</button>' + (g.took ? '<span class="tk9">담음</span>' : ''));
     }).join('') : '<div class="empty">아직 받은 수첩이 없어요.<br><span class="muted">클럽 회원님이 수첩을 보내면 여기에 와요.</span></div>');
     if (d.asks.length) out += '<div class="hdr9">요청 온 코스 ' + d.asks.length + '</div>' + d.asks.map(function (g) {
-      return card(g, (g.have ? '<button type="button" class="btn sm" data-act="gfAnswer" data-v="' + esc(g.id) + '">내 수첩 보내기</button>' : '<span class="muted">' + (g.cid ? '내 수첩에 기록이 없어요' : '그 코스를 열고 [수첩 보내기]') + '</span>') + '<button type="button" class="sm2" data-act="gfDrop" data-v="' + esc(g.id) + '">치우기</button>');
+      return card(g, (g.have ? '<button type="button" class="btn sm" data-act="gfAnswer" data-v="' + esc(g.id) + '">내 수첩 보내기</button>' : '<span class="muted">' + (g.cid ? '내 수첩에 기록이 없어요' : '그 코스를 열고 [수첩 보내기]') + '</span>') + '<button type="button" class="sm2" data-act="gfDrop" data-v="' + esc(g.id) + '">지우기</button>');
     }).join('');
     if (d.sent.length) out += '<div class="hdr9">내가 보낸 것 ' + d.sent.length + '</div>' + d.sent.map(function (g) {
-      return '<div class="gf9 st"><div class="gb"><b>' + esc(g.name || '코스') + '</b><small>' + (g.kind === 'a' ? '코스 요청' : '수첩 보냄') + ' · ' + (g.club ? esc(g.club) + ' 전체' : '회원 1명') + ' · ' + ago(g.at) + '</small></div><button type="button" class="sm2" data-act="gfDrop" data-v="' + esc(g.id) + '">거두기</button></div>';
+      return '<div class="gf9 st"><div class="gb"><b>' + esc(g.name || '코스') + '</b><small>' + (g.kind === 'a' ? '코스 요청' : '수첩 보냄') + ' · ' + (g.club ? esc(g.club) + ' 전체' : '회원 1명') + ' · ' + ago(g.at) + '</small></div><button type="button" class="sm2" data-act="gfDrop" data-v="' + esc(g.id) + '">지우기</button></div>';
     }).join('');
     root.innerHTML = LZ.hdr('받은 수첩', { back: true }) + '<div class="wrap v8 gfs9">' + out + '<p class="hint">담은 수첩은 내 것이에요 · 고치거나 지워도 보낸 분 수첩은 그대로예요 · 90일 지난 것은 목록에서 사라져요</p></div>';
   }
@@ -34,14 +34,29 @@
   function after() { GL = null; fresh(); var n = LZ.cur().name; if (n === 'gifts' || n === 'chat' || n === 'courses') LZ.redraw(); }
   /** 담기: 내 기록이 이미 있으면 먼저 물어봐요 */
   LZ.act.gfTake = async function (el, id, mode) {
+    mode = mode === 'fill' || mode === 'over' ? mode : '';   // 단추로 눌렀을 때 셋째 값은 누름 정보라서 버려요
     try {
       LZ.busy(true, '내 수첩에 담는 중…'); var r = await LZ.api('giftTake', mode ? { id: id, mode: mode } : { id: id }, { retry: 0 }); LZ.busy(false);
-      if (r.need) { LZ.closeSheet(); LZ.go('giftCmp', { id: id }); return; }   /* v9.20 이미 있는 코스: 비교해서 담기 */
+      if (r.need) {   /* v9.23 이미 있는 코스: 단추 세 개(빈 칸만 · 모두 바꾸기 · 골라서) */
+        LZ.sheet('<h2>이미 내 수첩에 있어요</h2><p class="muted" style="margin-top:0">“' + esc(r.name) + '” · 내 기록 ' + r.have + '홀</p><div class="snd9">' +
+          '<button type="button" class="rec" data-act="gfFill" data-v="' + esc(id) + '"><b>빈 칸만 채우기</b><span>내가 적은 홀은 그대로 둬요</span></button>' +
+          '<button type="button" data-act="gfOver" data-v="' + esc(id) + '"><b>모두 바꾸기</b><span>받은 수첩으로 덮어써요</span></button>' +
+          '<button type="button" data-act="gfPick" data-v="' + esc(id) + '"><b>골라서 담기</b><span>다른 곳만 비교해서 골라요</span></button></div>');
+        return;
+      }
       LZ.closeSheet(); if (S.me && S.me.gift > 0) S.me.gift--;
+      if (mode) {   /* 내 기록이 있던 코스: 바로 열고 8초 동안 되돌리기 */
+        GL = null; fresh(); if (LZ.dropCourse) LZ.dropCourse(); var cid = r.cid; LZ.go('holes', { id: cid, fresh: 1 });
+        LZ.undo('“' + r.name + '”에 ' + r.n + '홀을 담았어요', async function () { try { await LZ.api('giftUndo', { cid: cid }, { retry: 0 }); fresh(); if (LZ.dropCourse) LZ.dropCourse(); LZ.toast('담기 전으로 되돌렸어요', 3000); if (LZ.cur().name === 'holes') LZ.go('holes', { id: cid, fresh: 1 }, { replace: true }); } catch (e) { LZ.toast(LZ.errText(e), 4000); } }, 8000);
+        return;
+      }
       var go = await LZ.dialog({ title: '내 수첩에 담았어요', html: '<p>“' + esc(r.name) + '” · ' + (r.n ? r.n + '홀을 옮겼어요.' : '새로 옮길 홀은 없었어요.') + '</p><p class="muted">이제 내 수첩이에요. 줄을 눌러 내게 맞게 고쳐요.' + '</p>', buttons: [{ label: '수첩 열기', kind: 'y', value: 'go' }, { label: '닫기', kind: 'g', value: '' }] });
       GL = null; fresh(); if (go === 'go') LZ.go('holes', { id: r.cid }); else after();
     } catch (e) { LZ.busy(false); LZ.toast(LZ.errText(e), 4500); }
   };
+  LZ.act.gfFill = function (el, id) { LZ.closeSheet(); return LZ.act.gfTake(el, id, 'fill'); };
+  LZ.act.gfOver = async function (el, id) { LZ.closeSheet(); if (!(await LZ.confirm('모두 바꿀까요?', '받은 수첩에 적힌 홀은 내 기록을 덮어써요. 담은 뒤 8초 동안 되돌릴 수 있어요.', '모두 바꾸기'))) return; return LZ.act.gfTake(el, id, 'over'); };
+  LZ.act.gfPick = function (el, id) { LZ.closeSheet(); LZ.go('giftCmp', { id: id }); };
   /* ───── v9.20 비교해서 담기: 다른 곳만 보여 주고(모두 체크), 고른 것만 담아요 ───── */
   var GC = null;
   function nl(t) { return String(t || '').split('\n').map(function (x) { return x.replace(/\s+/g, ' ').trim(); }).filter(Boolean); }
@@ -142,7 +157,7 @@
       if (!alive()) return; var g = r.gift, rows = '';
       r.holes.forEach(function (h, i) { var x = r.recs[i] || {}, has = x.r || x.o; if (i === 9) rows += '<tr class="nh9"><td colspan="4">후반</td></tr>'; rows += '<tr' + (has ? '' : ' class="e"') + '><td>' + (i % 9 + 1) + '</td><td>' + (+h[0] || '–') + '</td><td class="l">' + esc(String(x.o || '').replace(/\n/g, ' · ')) + '</td><td>' + (x.r ? esc(String(x.p)) : '') + '</td></tr>'; });
       root.innerHTML = LZ.hdr('받은 수첩', { back: true }) + '<div class="wrap v8 gop9"><div class="goh9">' + LZ.avatar(g, 'lg') + '<div><small>' + esc(g.nick) + '님이 보낸 수첩</small><h1>' + esc(g.name) + '</h1><span>' + g.n + '홀 적음' + (r.have ? ' · 내 수첩에 ' + r.have + '홀 있음' : '') + '</span></div></div>' +
-        (g.mine ? '<p class="hint center">내가 보낸 수첩이에요.</p>' : '<button type="button" class="btn big9" data-act="gfTake" data-v="' + esc(g.id) + '">' + (r.have ? '비교해서 담기' : '내 수첩에 담기') + '</button>') +
+        (g.mine ? '<p class="hint center">내가 보낸 수첩이에요.</p>' : '<button type="button" class="btn big9" data-act="gfTake" data-v="' + esc(g.id) + '">' + '내 수첩에 담기' + '</button>') +
         '<table class="nt9 gft9"><thead><tr><th>홀</th><th>파</th><th class="l">특이사항</th><th>볼스피드</th></tr></thead><tbody>' + rows + '</tbody></table><p class="hint">담으면 내 수첩이에요 · 고쳐도 보낸 분 수첩은 그대로예요</p></div>';
       LZ.fillImgs && LZ.fillImgs(root);
     }
@@ -152,16 +167,22 @@
   function gsPaint(root) {
     root = root || $('#app'); var d = GS.d, n = Object.keys(GS.on).length;
     var row = function (k, av, t, s) { var on = !!GS.on[k]; return '<button type="button" class="li imp gsr9' + (on ? ' on' : '') + '" data-act="gsTgl" data-v="' + esc(k) + '" aria-pressed="' + on + '"><span class="ck" aria-hidden="true"></span>' + av + '<span class="t"><b>' + esc(t) + '</b><span>' + esc(s) + '</span></span></button>'; };
-    root.innerHTML = LZ.hdr('수첩 보내기', { back: true }) + '<div class="wrap v8 gss9"><h1 class="ctn9">' + esc(GS.name || '') + '</h1><button type="button" class="btn kakao gsk9" data-act="gsLink">' + LZ.ic('kakao') + '카카오톡으로 보내기</button><p class="hint" style="margin-top:4px">링크 하나로 가요 · 받은 분이 누르면 공략수첩에서 담아요(처음이면 가입부터)</p><p class="muted">또는 받을 곳을 골라 주세요.</p>' +
+    var rc = gsRecent().map(function (k) { if (k.indexOf('m:') === 0) { var c = d.clubs.filter(function (x) { return 'm:' + x.id === k; })[0]; return c ? { k: k, av: '<span class="gci9">' + LZ.ic('club') + '</span>', t: c.name + ' 전체' } : null; } var m = d.mem.filter(function (x) { return x.uid === k; })[0]; return m ? { k: k, av: LZ.avatar(m), t: m.nick } : null; }).filter(Boolean);
+    root.innerHTML = LZ.hdr('회원에게 보내기', { back: true }) + '<div class="wrap v8 gss9"><h1 class="ctn9">' + esc(GS.name || '') + '</h1>' +
+      (rc.length ? '<div class="hdr9">최근 보낸 곳 <span>· 누르면 바로 보내요</span></div><div class="gsq9">' + rc.map(function (x) { return '<button type="button" data-act="gsQuick" data-v="' + esc(x.k) + '">' + x.av + '<b>' + esc(x.t) + '</b></button>'; }).join('') + '</div>' : '') +
       (d.clubs.length ? '<div class="hdr9">클럽 전체</div><div class="list">' + d.clubs.map(function (c) { return row('m:' + c.id, '<span class="gci9">' + LZ.ic('club') + '</span>', c.name + ' 전체', '회원 ' + c.n + '명 · 클럽 채팅에 카드로 올라가요'); }).join('') + '</div>' +
         (d.mem.length ? '<div class="hdr9">회원 ' + d.mem.length + '</div><div class="list">' + d.mem.map(function (m) { return row(m.uid, LZ.avatar(m), m.nick, m.club); }).join('') + '</div>' : '')
         : '<div class="empty">아직 함께하는 클럽이 없어요.<br><span class="muted">같은 클럽 회원님께 보낼 수 있어요.</span></div><div class="mk9"><button type="button" data-go="find">' + LZ.ic('search') + '클럽 찾기</button><button type="button" data-go="make">' + LZ.ic('plus') + '클럽 만들기</button></div>') +
       '</div><div class="v9foot"><button type="button" class="btn" data-act="gsGo"' + (n ? '' : ' disabled') + '>' + (n ? n + '곳에 보내기' : '받을 곳을 골라 주세요') + '</button></div>';
   }
+  function gsKey() { return 'lz.gsr.' + (S.user ? S.user.uid : ''); }
+  function gsRecent() { try { var a = JSON.parse(LZ.store.get(gsKey()) || '[]'); return Array.isArray(a) ? a.slice(0, 4) : []; } catch (e) { return []; } }
+  function gsKeep(ks) { var a = ks.concat(gsRecent().filter(function (k) { return ks.indexOf(k) < 0; })).slice(0, 4); LZ.store.set(gsKey(), JSON.stringify(a)); }
+  LZ.act.gsQuick = function (el, k) { GS.on = {}; GS.on[k] = 1; return LZ.act.gsGo(); };
   LZ.screens.giftSend = {
     tab: 'courses',
     show: async function (p, root, alive) {
-      GS = { ids: p.ids && p.ids.length ? p.ids : [p.id], name: p.name || '', on: {}, d: null }; root.innerHTML = LZ.hdr('수첩 보내기', { back: true }) + LZ.skeleton(5);
+      GS = { ids: p.ids && p.ids.length ? p.ids : [p.id], name: p.name || '', on: {}, d: null }; root.innerHTML = LZ.hdr('회원에게 보내기', { back: true }) + LZ.skeleton(5);
       var d = await LZ.api('giftPeers', {}); if (!alive()) return; GS.d = d; gsPaint(root);
     }
   };
@@ -174,7 +195,7 @@
         LZ.busy(true, GS.ids.length > 1 ? '보내는 중 ' + (i + 1) + ' / ' + GS.ids.length : '보내는 중…');
         try { var r = await LZ.api('giftSend', { id: GS.ids[i], mids: mids, uids: uids }, { retry: 0 }); okN++; n = r.n; } catch (e1) { if (e1 && e1.code === 'empty') skip++; else throw e1; }
       }
-      LZ.busy(false); GL = null;
+      LZ.busy(false); GL = null; if (okN) gsKeep(ks);
       LZ.toast(okN ? (GS.ids.length > 1 ? '코스 ' + okN + '개를 ' : '수첩을 ') + n + '곳에 보냈어요' + (skip ? ' · 안 적은 코스 ' + skip + '개는 뺐어요' : '') : '적은 홀이 없는 코스라 보내지 못했어요', 4000); history.back();
     } catch (e) { LZ.busy(false); LZ.toast(LZ.errText(e), 4500); }
   };

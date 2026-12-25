@@ -34,20 +34,18 @@
       if (!S.me) { root.innerHTML = LZ.hdr('내 정보') + LZ.skeleton(5); await LZ.refreshMe(); if (!alive()) return; }
       var u = S.user, m = S.me, ad = m.admin || {}, pi = m.points || {}, adm = u.kind === 'admin', nx = pi.next, so = pi.soon;
       var nf = function (n) { return Number(n || 0).toLocaleString('ko-KR'); };
-      root.innerHTML = LZ.hdr('내 정보', { btns: '<button type="button" class="tb" data-act="logout" aria-label="로그아웃" title="로그아웃"><span class="gat9">나가기</span></button>' }) + '<div class="wrap v8">' +
-        '<div class="me9"><div class="prof"><button type="button" class="avbtn" data-act="avatarMenu" aria-label="프로필 사진 바꾸기">' + LZ.avatar(u, 'big') + '</button><div class="pt"><div class="nm">' + esc(adm ? '관리자' : u.nick) + '</div>' + (u.created ? '<div class="su">가입 ' + LZ.fmtDate(u.created) + '</div>' : '') + ((u.tier === 'red' || u.tier === 'gold') && u.end ? '<div class="su">' + (u.tier === 'red' ? '레드' : '골드') + ' ~' + LZ.fmtYmd(u.end) + '</div>' : '') + '</div></div>' +
-        (adm ? '</div><div class="list"><button type="button" class="li cont" data-go="dash">' + LZ.ic('gear', 'gi') + '<div class="t"><b>관리자</b><span class="su">결제 ' + (ad.pay || 0) + ' · 환불 ' + (ad.refund || 0) + ' · 비밀번호 ' + (ad.pw || 0) + ' · 문의 ' + (ad.qna || 0) + (ad.gold ? ' · 골드 만기 ' + ad.gold : '') + '</span></div>' + LZ.ic('chev') + '</button></div>'
-          : '<button type="button" class="pts ptwo" data-go="mePoints"><span><em>적립 포인트</em><b>' + nf(pi.bal) + 'P</b><small>' + (so && so.amt && so.left <= 30 ? '곧 사라질 ' + nf(so.amt) + 'P' + (so.date ? ' · ' + LZ.fmtYmd(so.date) : '') : '기록하면 쌓여요') + '</small></span>' +
-            '<span><em>레벨 점수</em><b>' + nf(pi.lvp) + '점</b><small>' + (nx ? esc(nx.name) + '까지 ' + nf(nx.need) + '점' : '가장 높은 레벨') + '</small></span></button>' +
-            '</div><div class="kwrow">' + LZ.kw('P와 점은 달라요', '<b>적립 포인트(P)</b>는 회원권 살 때 쓰는 돈이에요. <b>레벨 점수(점)</b>는 레벨을 정해요(새싹 · 버디 · 이글 · 봉황 · 지존).') + '</div>') +
-        (!adm && m.own ? '<div class="list adm9l"><button type="button" class="li cont" data-act="admEnter">' + LZ.ic('shield', 'gi') + '<div class="t"><b>관리</b><span class="su">' + (function (o) { var n = (o.pay || 0) + (o.refund || 0) + (o.qna || 0) + (o.pw || 0) + (o.gold || 0); return n ? '처리할 일 ' + n + '건 · ' : ''; })(m.own) + '결제 ' + (m.own.pay || 0) + ' · 환불 ' + (m.own.refund || 0) + ' · 문의 ' + (m.own.qna || 0) + ' · 비밀번호 ' + (m.own.pw || 0) + '</span></div>' + LZ.ic('chev') + '</button></div>' : '') +
+      root.innerHTML = LZ.hdr('내 정보') + '<div class="wrap v8">' +
+        '<div class="me9"><div class="prof"><button type="button" class="avbtn" data-act="avatarMenu" aria-label="프로필 사진 바꾸기">' + LZ.avatar(u, 'big') + '</button><div class="pt"><div class="nm">' + esc(adm ? '관리자' : u.nick) + '</div>' + (u.created ? '<div class="su">가입 ' + LZ.fmtDate(u.created) + '</div>' : '') + '</div></div>' +
+        (adm ? '</div><div class="list"><button type="button" class="li cont" data-go="dash">' + LZ.ic('gear', 'gi') + '<div class="t"><b>관리자</b><span class="su">결제 ' + (ad.pay || 0) + ' · 비밀번호 ' + (ad.pw || 0) + ' · 문의 ' + (ad.qna || 0) + '</span></div>' + LZ.ic('chev') + '</button></div>'
+          : '</div>') +
+        (!adm && m.own ? '<div class="list adm9l"><button type="button" class="li cont" data-act="admEnter">' + LZ.ic('shield', 'gi') + '<div class="t"><b>관리</b><span class="su">' + (function (o) { var n = (o.pay || 0) + (o.refund || 0) + (o.qna || 0) + (o.pw || 0) + (o.gold || 0); return n ? '처리할 일 ' + n + '건 · ' : ''; })(m.own) + '결제 ' + (m.own.pay || 0) + ' · 문의 ' + (m.own.qna || 0) + ' · 비밀번호 ' + (m.own.pw || 0) + '</span></div>' + LZ.ic('chev') + '</button></div>' : '') +
         '<div class="list">' +
 
         '</div><div class="list">' + grow('lock', '계정 · 안전', '프로필 사진 · 닉네임 · 비밀번호' + (adm ? '' : ' · 카카오 확인'), 'data-go="meAcct"') +
           grow('help', '도움말 · 문의', '파크골프 첫걸음 · 사용 안내 · 공지' + (m.qnaOn ? ' · 문의' : ''), 'data-go="helpHub"') +
           grow('gear', '설정', '화면 밝기 · 글씨 · 소리 · 알림', 'data-go="settings"') +
           grow('seat', '구매 내역', m.pending ? '결제 ' + esc(m.pending.stName) : '클럽 만들기 · 자리 추가', 'data-go="meTier"') + '</div>' +
-        (adm ? '' : '<button type="button" class="btn g inv9" data-act="inviteKakao">친구 초대</button><p class="fn9" style="text-align:center">초대 링크로 클럽에 바로 들어와요</p>') + '</div>';
+        (adm ? '' : '<button type="button" class="btn g inv9" data-act="inviteKakao">친구 초대</button><p class="fn9" style="text-align:center">초대 링크로 클럽에 바로 들어와요</p>') + '<button type="button" class="btn g out9" data-act="logout">로그아웃</button></div>';
     }
   };
   /** v8.1 설정 › 알림(설계안): 앱 푸시 · 카카오톡(캡틴·매니저) · 알림 종류 ▸ · 조용한 시간. 켬·끔은 알림 종류 화면과 같은 설정(ncfg)이에요 */

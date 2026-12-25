@@ -1076,3 +1076,36 @@ body[data-scr="me"] .pts,body[data-scr="me"] .ptwo,body[data-scr="me"] .kwrow,la
 /* v9.22 코스를 처음 열 때: 이름 · 파 · 거리 먼저(기록은 받는 중) */
 .prov9 .wrap{pointer-events:none}.prov9 .nt9 td.m>*,.prov9 .nt9 td.s>*,.prov9 .nr9 .v,.prov9 .parw9,.prov9 .fn9{visibility:hidden}.prov9 .cbtn9,.prov9 .shr9{opacity:.5}
 .prov9 .nt9{position:relative}.prov9 .nt9::after{content:"기록 불러오는 중…";position:absolute;left:0;right:0;top:64px;text-align:center;font-size:calc(14px*var(--k,1));color:var(--v9-l2)}
+
+/* v9.23 확인 창: 왼쪽 취소 · 오른쪽 실행(지우기만 빨강) · 내 정보 로그아웃 */
+.dlg .dbr9{display:flex;flex-direction:row-reverse;gap:8px;margin-top:10px;align-items:stretch}
+.dlg .dbr9 .btn{flex:1 1 0;min-width:0;margin:0;white-space:normal;word-break:keep-all;padding-left:8px;padding-right:8px}
+.v8 .out9{margin-top:18px}
+
+/* v9.23 보내기 · 담기: 큰 단추 세 개 · 최근 보낸 곳 */
+.snd9{display:grid;gap:10px;margin:6px 0 4px}
+.snd9>button{display:block;width:100%;text-align:left;padding:14px 16px;min-height:64px;border:1.5px solid var(--line,#d9dee5);border-radius:14px;background:var(--card,#fff);color:inherit;font:inherit}
+.snd9>button b{display:block;font-size:1.12em;font-weight:700}
+.snd9>button span{display:block;margin-top:2px;font-size:.88em;opacity:.72;word-break:keep-all}
+.snd9>button.rec{border-color:var(--g,#1f8a4c);background:var(--gl)}
+.snd9>button.kk{background:#fee500;border-color:#e6cf00;color:#191600}
+.snd9>button:active{transform:scale(.985)}
+.gsq9{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 6px}
+.gsq9>button{display:flex;align-items:center;gap:8px;min-width:0;padding:10px 12px;min-height:54px;border:1.5px solid var(--g,#1f8a4c);border-radius:14px;background:var(--gl);color:inherit;font:inherit;text-align:left}
+.gsq9>button b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
+.gsq9 .gci9{flex:0 0 auto}
+
+/* v9.23 처음 안내 한 줄 */
+.ob9{display:flex;align-items:center;gap:8px;margin:0 0 10px;padding:10px 12px;border:1.5px solid var(--g);border-radius:14px;background:var(--gl)}
+.ob9>div{flex:1 1 auto;min-width:0}
+.ob9 b{display:block;font-weight:700}
+.ob9 span{display:block;font-size:.88em;opacity:.8;word-break:keep-all}
+.ob9 button{flex:0 0 auto;min-height:40px;padding:6px 12px;border-radius:999px;border:1.5px solid var(--g);background:var(--card);color:var(--g);font:inherit;font-weight:700;white-space:nowrap}
+.ob9 button.go{background:var(--g);color:#fff}
+
+/* v9.23 사진 읽기: 골라서 담기 */
+.pkl9{max-height:46vh;overflow:auto;margin:6px 0 2px;border-top:1px solid var(--line)}
+.pk9{display:flex;align-items:flex-start;gap:10px;padding:10px 2px;border-bottom:1px solid var(--line)}
+.pk9 input{flex:0 0 auto;width:24px;height:24px;margin:2px 0 0}
+.pk9 span{flex:1 1 auto;min-width:0;word-break:break-word}
+.pk9 small{display:block;opacity:.7;margin-top:2px}

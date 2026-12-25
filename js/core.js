@@ -320,8 +320,8 @@
   LZ.dialog = function (o) {
     return new Promise(function (resolve) {
       var d = document.createElement('div'); d.className = 'dlg';
-      d.innerHTML = '<div class="pane">' + (o.title ? '<h2>' + esc(o.title) + '</h2>' : '') + (o.html || (o.body ? '<p>' + esc(o.body) + '</p>' : '')) +
-        (o.buttons || [{ label: '확인', kind: 'y', value: true }]).map(function (b, i) { return '<button type="button" class="btn ' + (b.kind === 'y' ? '' : b.kind === 'r' ? 'red' : b.kind === 'o' ? 'o' : 'g') + (b.kind !== 'y' && b.kind !== 'r' && /^(취소|닫기|그만두기|다음에|아니요|계속 고치기|나중에)$/.test(b.label) ? ' sys9' : '') + '" data-dlg="' + i + '">' + esc(b.label) + '</button>'; }).join('') + '</div>';
+      d.innerHTML = '<div class="pane">' + (o.title ? '<h2>' + esc(o.title) + '</h2>' : '') + (o.html || (o.body ? '<p>' + esc(o.body) + '</p>' : '')) + (o.row ? '<div class="dbr9">' : '') +
+        (o.buttons || [{ label: '확인', kind: 'y', value: true }]).map(function (b, i) { return '<button type="button" class="btn ' + (b.kind === 'y' ? '' : b.kind === 'r' ? 'red' : b.kind === 'o' ? 'o' : 'g') + (b.kind !== 'y' && b.kind !== 'r' && /^(취소|닫기|그만두기|다음에|아니요|계속 고치기|나중에)$/.test(b.label) ? ' sys9' : '') + '" data-dlg="' + i + '">' + esc(b.label) + '</button>'; }).join('') + (o.row ? '</div>' : '') + '</div>';
       var done = function (v) { var vals = {}; $$('input,select,textarea', d).forEach(function (x) { if (x.id) vals[x.id] = x.type === 'checkbox' ? x.checked : x.value; }); LZ.dlgVals = vals; d.hidden = true; resolve(v); setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 0); };
       d.addEventListener('click', function (e) {
         var b = e.target.closest('[data-dlg]'); if (b) { done((o.buttons || [{ value: true }])[+b.dataset.dlg].value); return; }
@@ -331,7 +331,7 @@
       if (o.focus) { var f = $(o.focus, d); if (f) setTimeout(function () { f.focus(); }, 50); }
     });
   };
-  LZ.confirm = function (title, body, yes, kind) { return LZ.dialog({ title: title, body: body, cancel: false, buttons: [{ label: yes || '확인', kind: kind || 'y', value: true }, { label: '취소', kind: 'g', value: false }] }); };
+  LZ.confirm = function (title, body, yes, kind) { return LZ.dialog({ title: title, body: body, cancel: false, row: 1, buttons: [{ label: yes || '확인', kind: kind || 'y', value: true }, { label: '취소', kind: 'g', value: false }] }); };
   LZ.busy = function (on, msg) { var b = $('#busy'); if (b) b.parentNode.removeChild(b); if (!on) return; b = document.createElement('div'); b.id = 'busy'; b.className = 'busy'; b.innerHTML = '<div class="spin" style="border-color:rgba(255,255,255,.4);border-top-color:#fff"></div><div>' + esc(msg || '잠시만요…') + '</div>'; $('#layer').appendChild(b); };
   LZ.errText = function (e) { return (e && e.message) || '문제가 생겼어요. 잠시 뒤에 다시 해 주세요.'; };
   /* 상단 막대(v7): 뒤로 · 화면 이름(길면 줄임표) · 가+ 큰 글씨 · ◐ 보기 · ? 도움 · 🔔 알림 · (홈·내 정보만) 로그아웃.
@@ -371,8 +371,8 @@
   LZ.hdr = function (title, o) {
     o = o || {};
     var name = LZ.cur().name, bar = o.bar || BAR[name] || title, head = !o.nosub && String(title) !== String(bar);
-    LZ.titleOf[name] = String(bar);
-    var prev = LZ.stack && LZ.stack.length > 1 ? LZ.stack[LZ.stack.length - 2] : null, bl = o.back ? (o.backText || (prev && prev.name !== name && LZ.titleOf[prev.name]) || '') : ''; var bw = window.innerWidth || 375; if (bl.length > (bw >= 375 ? 7 : bw >= 350 ? 5 : 4) - (document.body.classList.contains('big') ? 1 : 0)) bl = '';   // 좁은 휴대폰(갤럭시 폴드 앞화면 등)은 짧은 이름만
+    LZ.titleOf[name] = String(bar); try { LZ.cur().ttl = String(bar); } catch (e0) { /* 없으면 그만 */ }   // v9.23 뒤로 단추 이름: 그 화면이 실제로 보였던 제목
+    var prev = LZ.stack && LZ.stack.length > 1 ? LZ.stack[LZ.stack.length - 2] : null, bl = o.back ? (o.backText || (prev && prev.name !== name && (prev.ttl || LZ.titleOf[prev.name])) || '') : ''; var bw = window.innerWidth || 375; if (bl.length > (bw >= 375 ? 7 : bw >= 350 ? 5 : 4) - (document.body.classList.contains('big') ? 1 : 0)) bl = '';   // 좁은 휴대폰(갤럭시 폴드 앞화면 등)은 짧은 이름만
     var root = !o.back && LZ.ROOT9.indexOf(name) >= 0;   // v9 아래 탭 첫 화면: 위 막대는 비우고 본문에 큰 제목
     return '<div class="top' + (root ? ' root9' : '') + '">' + (o.back ? '<button type="button" class="bk' + (bl ? ' bk9' : '') + '" data-act="back" aria-label="' + esc(o.backLabel || (bl ? bl + '(으)로 돌아가기' : '뒤로')) + '">' + LZ.ic('back') + (bl ? '<span class="bkt">' + esc(bl) + '</span>' : '') + '</button>' : '') + '<h2>' + (root ? '' : esc(bar)) + '</h2>' + LZ.topBtns(o) +
       '</div>' + (root ? '<h1 class="lt9">' + esc(bar) + '</h1>' : '') + (head || o.right ? '<div class="subh">' + (head ? '<h1 class="vt">' + esc(title) + '</h1>' : '') + (o.right ? '<div class="acts">' + o.right + '</div>' : '') + '</div>' : '');
@@ -415,8 +415,14 @@
   var inflight = 0; function bar(on) { inflight += on ? 1 : -1; var b = $('#pbar'); if (!b) { b = document.createElement('div'); b.id = 'pbar'; document.body.appendChild(b); } b.classList.toggle('on', inflight > 0); }
   /* v7.1.1 읽기만 하는 요청(다시 보내도 괜찮음). 나머지(쓰기)는 요청 번호(rq)를 붙여 보내고, 서버가 같은 번호는 10분 동안 한 번만 처리해요
      → 응답이 끊겨 다시 보내도 결제·환불·회원권 옮기기·클럽 만들기가 두 번 되지 않아요. 번호 없이 보내는 쓰기(o.rq === false)는 저절로 다시 보내지 않아요 */
-  var READS = /^(cfg|firstSteps|firstAdmin|guideCards|guideAdmin|me|ping|bye|nickCheck|depGet|courses|course|nameCheck|prefs|trust|qnaList|noticeList|payInfo|payList|points|ptLook|ptOwe|packList|goldList|goldCand|members|dash|adminCfg|log|refundInfo|refundList|imgGet|joinCheck|refName|moimFind|moimCode|moimGet|moimAll|feedbackList|fieldList|roundGet|roundMine|eventGet|eventBoard|capDash|eventMine|kakaoCheck|kakaoPeek|pwKakao|pwReqStatus|pwReqList|meetGet|stamps|clubRank|tipList|albumList|vsGet|bioList|giftPeers|giftList|giftGet|giftClub|giftWho|dmRooms|scanPing|bookExport|chatList|chatFind|chatMedia)$/;
+  var READS = /^(clog|clogList|backup|cfg|firstSteps|firstAdmin|guideCards|guideAdmin|me|ping|bye|nickCheck|depGet|courses|course|nameCheck|prefs|trust|qnaList|noticeList|payInfo|payList|points|ptLook|ptOwe|packList|goldList|goldCand|members|dash|adminCfg|log|refundInfo|refundList|imgGet|joinCheck|refName|moimFind|moimCode|moimGet|moimAll|feedbackList|fieldList|roundGet|roundMine|eventGet|eventBoard|capDash|eventMine|kakaoCheck|kakaoPeek|pwKakao|pwReqStatus|pwReqList|meetGet|stamps|clubRank|tipList|albumList|vsGet|bioList|giftPeers|giftList|giftGet|giftClub|giftWho|dmRooms|scanPing|bookExport|chatList|chatFind|chatMedia)$/;
   LZ.isRead = function (a) { return READS.test(a); };
+  /* v9.23 화면 오류 · 사진 읽기 시간을 서버에 남겨요(이름 없이 · 한 번 켤 때 5건까지 · 같은 오류는 한 번만) */
+  var ERRN = 0, ERRS = {};
+  LZ.clog = function (k, o) { try { if (!S.user || !navigator.onLine) return; LZ.api('clog', Object.assign({ k: k, ver: window.LZ_VER || '', scr: ((LZ.cur && LZ.cur()) || {}).name || '' }, o), { retry: 0, quiet: 1 }).catch(function () { /* 기록은 덤 */ }); } catch (e) { /* 기록은 덤 */ } };
+  LZ.errSend = function (msg) { msg = String(msg || '').slice(0, 200); if (!msg || ERRS[msg] || ERRN >= 5) return; ERRS[msg] = 1; ERRN++; LZ.clog('err', { msg: msg }); };
+  window.addEventListener('error', function (e) { if (!e || !e.message) return; LZ.errSend(e.message + (e.filename ? ' @' + String(e.filename).split('/').pop().split('?')[0] + ':' + (e.lineno || 0) : '')); });
+  window.addEventListener('unhandledrejection', function (e) { var r = e && e.reason; if (!r || r.code || r.name === 'AbortError') return; LZ.errSend('promise: ' + (r.message || String(r))); });
   LZ.rqId = function () { var s = Date.now().toString(36); try { var b = new Uint8Array(9); crypto.getRandomValues(b); for (var i = 0; i < b.length; i++) s += (b[i] % 36).toString(36); } catch (e) { s += Math.random().toString(36).slice(2, 12); } return s.slice(0, 32); };
   /* v9.3.1 화면을 넘길 때 기다리지 않게: 방금 받은 답은 20초 동안 그대로 쓰고, 10분 안의 답은 먼저 보여 준 뒤 뒤에서 새로 받아 달라졌으면 다시 그려요.
      무엇이든 저장(쓰기)하면 모두 비워요. 적는 화면(플레이 · 등록 · 글쓰기 …)과 점수판 · 결제는 늘 새로 받아요 */
@@ -592,7 +598,7 @@
     var cur = LZ.cur(), s = LZ.screens[cur.name], root = $('#app'), my = ++seq, alive = function () { return my === seq; };
     if (!s && LAZY_SCR[cur.name]) {                                                     // v7.0.1 처음 여는 관리자·단체 화면: 모듈 먼저
       try { await LZ.need(LAZY_SCR[cur.name]); }
-      catch (e) { if (!alive()) return; var bt = $('#boot'); if (bt) bt.remove(); root.hidden = false; root.innerHTML = LZ.hdr('문제가 생겼어요', { back: true }) + '<div class="wrap"><div class="card"><p class="err">' + esc(LZ.errText(e)) + '<small class="errw9">' + esc('까닭: ' + ((e && e.data && e.data.why) || (e && e.code) || (e && e.message) || '') + ' · ' + ((LZ.cur() || {}).name || '') + ' · ' + LZ.VER) + '</small></p><button type="button" class="btn" data-act="retry">다시 시도</button></div></div>'; LZ.booted = true; return; }
+      catch (e) { if (!alive()) return; var bt = $('#boot'); if (bt) bt.remove(); root.hidden = false; if (e && (!e.code || e.code === 'server')) LZ.errSend('screen: ' + ((e.data && e.data.why) || e.code || e.message || '')); root.innerHTML = LZ.hdr('문제가 생겼어요', { back: true }) + '<div class="wrap"><div class="card"><p class="err">' + esc(LZ.errText(e)) + '<small class="errw9">' + esc('까닭: ' + ((e && e.data && e.data.why) || (e && e.code) || (e && e.message) || '') + ' · ' + ((LZ.cur() || {}).name || '') + ' · ' + LZ.VER) + '</small></p><button type="button" class="btn" data-act="retry">다시 시도</button></div></div>'; LZ.booted = true; return; }
       if (!alive()) return; s = LZ.screens[cur.name];
     }
     if (!s) { cur.name = S.user ? LZ.start() : 'login'; s = LZ.screens[cur.name]; }
@@ -607,7 +613,7 @@
     catch (e) {
       if (!alive()) return;
       if (e && e.code === 'auth') return;
-      root.innerHTML = LZ.hdr('문제가 생겼어요', { back: true }) + '<div class="wrap"><div class="card"><p class="err">' + esc(LZ.errText(e)) + '<small class="errw9">' + esc('까닭: ' + ((e && e.data && e.data.why) || (e && e.code) || (e && e.message) || '') + ' · ' + ((LZ.cur() || {}).name || '') + ' · ' + LZ.VER) + '</small></p><button type="button" class="btn" data-act="retry">다시 시도</button></div></div>';
+      if (e && (!e.code || e.code === 'server')) LZ.errSend('screen: ' + ((e.data && e.data.why) || e.code || e.message || '')); root.innerHTML = LZ.hdr('문제가 생겼어요', { back: true }) + '<div class="wrap"><div class="card"><p class="err">' + esc(LZ.errText(e)) + '<small class="errw9">' + esc('까닭: ' + ((e && e.data && e.data.why) || (e && e.code) || (e && e.message) || '') + ' · ' + ((LZ.cur() || {}).name || '') + ' · ' + LZ.VER) + '</small></p><button type="button" class="btn" data-act="retry">다시 시도</button></div></div>';
     }
     LZ.booted = true;
   }
