@@ -288,9 +288,9 @@
   /* ───── 클럽 수첩: 회원님이 가진 코스 → 부탁하기 ───── */
   var CB = null;
   function cbPaint(root) {
-    root = root || $('#app'); var d = CB.d, q = CB.q.replace(/\s+/g, '').toLowerCase(), list = d.list.filter(function (c) { return !q || c.name.replace(/\s+/g, '').toLowerCase().indexOf(q) >= 0; });
-    root.innerHTML = LZ.hdr('클럽 수첩', { back: true }) + '<div class="wrap v8 cbk9"><h1 class="ctn9">' + esc(d.name) + '</h1><p class="muted">회원님이 적어 둔 코스예요. [부탁]을 누르면 클럽 채팅에 요청이 올라가요.</p>' +
-      '<div class="csrch"><input type="search" id="cbQ" value="' + esc(CB.q) + '" placeholder="코스 이름" aria-label="코스 이름으로 찾기"></div>' +
+    root = root || $('#app'); var d = CB.d, q = CB.q.replace(/\s+/g, '').toLowerCase(), isCho = /^[ㄱ-ㅎ]+$/.test(q), list = d.list.filter(function (c) { var nm = c.name.replace(/\s+/g, '').toLowerCase(); return !q || (isCho ? LZ.cho9(nm).indexOf(q) >= 0 : nm.indexOf(q) >= 0); }).sort(function (a, b) { return (a.have - b.have) || a.name.localeCompare(b.name, 'ko'); });   // v9.25.1 내게 없는 코스 먼저 · 초성으로도 찾기
+    root.innerHTML = LZ.hdr('클럽 수첩', { back: true }) + '<div class="wrap v8 cbk9"><h1 class="ctn9">' + esc(d.name) + '</h1><p class="cbn9">코스 ' + d.list.length + '개 · 내게 없는 ' + d.list.filter(function (c) { return !c.have; }).length + '개</p>' +
+      '<label class="srch9 big9s">' + LZ.ic('search') + '<input type="search" id="cbQ" value="' + esc(CB.q) + '" placeholder="코스 찾기 · 초성도 돼요" aria-label="코스 이름으로 찾기"></label>' +
       (list.length ? '<div class="list">' + list.map(function (c) { return '<div class="li cbr9"><span class="t"><b>' + esc(c.name) + '</b><span>가진 회원 ' + c.n + '명 · ' + esc(c.who.join(' · ')) + (c.n > c.who.length ? ' …' : '') + '</span></span>' + (c.have ? '<span class="tk9">내 수첩에 있음</span>' : '<button type="button" class="btn sm" data-act="cbAsk" data-v="' + esc(c.id) + '">부탁</button>') + '</div>'; }).join('') + '</div>'
         : '<div class="empty">' + (d.list.length ? '찾는 코스가 없어요.' : '아직 회원님이 공개한 코스가 없어요.') + '<br><span class="muted">이름만 적어서 요청할 수도 있어요.</span></div>') +
       '<button type="button" class="btn g" data-go="giftAsk" data-p=\'' + P({ mid: CB.mid }) + '\'>이름을 적어 요청하기</button></div>';
@@ -346,7 +346,7 @@
       LZ.busy(true); var r = await LZ.api('courses', {}); LZ.busy(false);
       var cs = (r.courses || []).filter(function (c) { return (c.mf || 0) + (c.mb || 0) > 0; }).sort(function (a, b) { return String(a.name).localeCompare(String(b.name), 'ko'); });
       if (!cs.length) { LZ.toast('아직 적은 코스가 없어요', 3500); return; }
-      LZ.sheet('<h2>보낼 코스</h2><label class="srch9 big9s">' + LZ.ic('search') + '<input type="search" id="cbQ" placeholder="코스 찾기 · 초성도 돼요" aria-label="보낼 코스 찾기"></label><div class="cbk9" id="cbL">' + cs.map(function (c) { return '<button type="button" class="opt" data-nm="' + esc(String(c.name).toLowerCase()) + '" data-cho="' + esc(LZ.cho9(c.name)) + '" data-act="chatBookGo" data-v=\'' + esc(JSON.stringify({ mid: mid, id: c.id, name: c.name })) + '\'><b>' + esc(c.name) + '</b><span>전반 ' + (c.mf || 0) + '/9 · 후반 ' + (c.mb || 0) + '/9</span></button>'; }).join('') + '</div>'); LZ.pickFilter('#cbQ', '#cbL');
+      LZ.sheet('<h2>보낼 코스</h2><label class="srch9 big9s">' + LZ.ic('search') + '<input type="search" id="cbQ2" placeholder="코스 찾기 · 초성도 돼요" aria-label="보낼 코스 찾기"></label><div class="cbk9" id="cbL2">' + cs.map(function (c) { return '<button type="button" class="opt" data-nm="' + esc(String(c.name).toLowerCase()) + '" data-cho="' + esc(LZ.cho9(c.name)) + '" data-act="chatBookGo" data-v=\'' + esc(JSON.stringify({ mid: mid, id: c.id, name: c.name })) + '\'><b>' + esc(c.name) + '</b><span>전반 ' + (c.mf || 0) + '/9 · 후반 ' + (c.mb || 0) + '/9</span></button>'; }).join('') + '</div>'); LZ.pickFilter('#cbQ2', '#cbL2');
     } catch (e) { LZ.busy(false); LZ.toast(LZ.errText(e), 4500); }
   };
   LZ.act.chatBookGo = async function (el, v) {

@@ -1,6 +1,6 @@
 /* 서비스 워커 — 앱 껍데기를 기기에 저장해서 더 빨리 열리고, 푸시 알림을 받아요.
  * ★ 파일을 고쳐 GitHub 에 올릴 때마다 아래 VERSION 숫자를 올리세요. (모든 기기가 새 버전으로 바뀝니다) */
-const VERSION = '9.25.0';
+const VERSION = '9.25.1';
 const CACHE = 'lezuro-' + VERSION;
 const SHELL = [
   './', 'index.html', 'manifest.json', 'css/app.css', 'css/v9.css',
@@ -43,7 +43,7 @@ self.addEventListener('fetch', function (e) {
 /* 푸시 알림: 서버가 {title, body, to} 를 보내요. 누르면 앱을 열고 그 화면으로 */
 self.addEventListener('push', function (e) {
   let d = {}; try { d = e.data ? e.data.json() : {}; } catch (x) { d = { title: '파크골프 공략수첩', body: e.data ? e.data.text() : '' }; }
-  e.waitUntil(self.registration.showNotification(d.title || '파크골프 공략수첩', { body: d.body || '', icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', tag: d.tag || d.to || 'lz', renotify: !!d.tag, data: { to: d.to || '' }, vibrate: [80, 40, 80] }).then(function () { return self.registration.getNotifications(); }).then(function (l) { if (self.navigator && self.navigator.setAppBadge) return self.navigator.setAppBadge(Math.max(1, (l || []).length)); }).catch(function () { /* 홈 화면 숫자는 되는 휴대폰만 */ }));   // v9.25.0 앱을 닫아 두어도 홈 화면 아이콘에 빨간 숫자
+  e.waitUntil(self.registration.showNotification(d.title || '파크골프 공략수첩', { body: d.body || '', icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', tag: d.tag || d.to || 'lz', renotify: !!d.tag, data: { to: d.to || '' }, vibrate: [80, 40, 80] }).then(function () { return self.registration.getNotifications(); }).then(function (l) { if (self.navigator && self.navigator.setAppBadge) return self.navigator.setAppBadge(Math.max(1, (l || []).length)); }).catch(function () { /* 홈 화면 숫자는 되는 휴대폰만 */ }));   // v9.25.1 앱을 닫아 두어도 홈 화면 아이콘에 빨간 숫자
 });
 self.addEventListener('notificationclick', function (e) {
   e.notification.close();

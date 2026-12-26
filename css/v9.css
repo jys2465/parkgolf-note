@@ -1185,3 +1185,8 @@ body[data-scr="me"] .pts,body[data-scr="me"] .ptwo,body[data-scr="me"] .kwrow,la
 @media (max-height:600px){.v9play .hn9.n3 .nr9.on .v,.v9play .hn9.n3 .nr9.on .v *,.v9play:has(.hn9.n3) .cn9p.on .v,.v9play:has(.hn9.n3) .cn9p.on .v *{font-size:calc(16px*var(--k,1))}}
 .cqk9{flex-wrap:wrap;overflow:visible;padding:6px 10px 0}
 .cqk9 button{min-height:40px;padding:0 10px;font-size:calc(14px*var(--k,1));max-width:100%}
+
+/* v9.25.1 클럽 수첩 화면이 반만 보이던 것: 보낼 코스 창용 높이 제한(.cbk9)이 화면에도 걸려 있었음 */
+.wrap.cbk9{max-height:none;overflow:visible}
+.cbn9{margin:0 0 10px;font-weight:600;color:var(--g)}
+.cbk9 .ctn9{font-size:calc(24px*var(--k,1));line-height:1.25;word-break:keep-all;margin:0 0 4px}
