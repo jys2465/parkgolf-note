@@ -1168,3 +1168,20 @@ body[data-scr="me"] .pts,body[data-scr="me"] .ptwo,body[data-scr="me"] .kwrow,la
 .v9play .pinp9 button,.v9play .pinr9 input{min-height:48px}
 @media (max-height:700px){.v9play .hdempty.pin9{padding:6px 10px;margin:0 0 6px}.v9play .pinp9 button,.v9play .pinr9 input,.v9play .pinr9 .btn{min-height:44px}.v9play .pinr9 small{display:none}}
 #app:has(.mu9){max-width:none}
+
+/* v9.25 플레이 특이사항 32px(코스 전체 1줄 + 홀 2줄) · 빠른 답 · 요청 모음 */
+.v9play .cn9p.on .v,.v9play .cn9p.on .v *,.v9play .hn9 .nr9.on .v,.v9play .hn9 .nr9.on .v *{font-size:calc(32px*var(--k,1));line-height:1.2}
+@media (max-height:760px){.v9play .cn9p.on .v,.v9play .cn9p.on .v *,.v9play .hn9 .nr9.on .v,.v9play .hn9 .nr9.on .v *{font-size:calc(26px*var(--k,1))}}
+@media (max-height:700px){.v9play .cn9p.on .v,.v9play .cn9p.on .v *,.v9play .hn9 .nr9.on .v,.v9play .hn9 .nr9.on .v *{font-size:calc(20px*var(--k,1))}}
+@media (max-height:600px){.v9play .cn9p.on .v,.v9play .cn9p.on .v *,.v9play .hn9 .nr9.on .v,.v9play .hn9 .nr9.on .v *{font-size:calc(16px*var(--k,1))}}
+.cqk9{display:flex;gap:6px;overflow-x:auto;padding:6px 10px 2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.cqk9::-webkit-scrollbar{display:none}
+.cqk9 button{flex:0 0 auto;min-height:40px;padding:0 14px;border-radius:999px;border:1.5px solid var(--g);background:var(--card,#fff);color:var(--g);font:inherit;font-weight:700;font-size:calc(15px*var(--k,1));white-space:nowrap}
+.cpin9.cask9{background:var(--gl)}
+
+/* v9.25 예전에 세 줄 적은 홀은 화면에 다 들어가게 예전 크기로 · 빠른 답은 줄바꿈(옆으로 밀지 않아도 다 보임) */
+.v9play .hn9.n3 .nr9.on .v,.v9play .hn9.n3 .nr9.on .v *,.v9play:has(.hn9.n3) .cn9p.on .v,.v9play:has(.hn9.n3) .cn9p.on .v *{font-size:calc(22px*var(--k,1))}
+@media (max-height:700px){.v9play .hn9.n3 .nr9.on .v,.v9play .hn9.n3 .nr9.on .v *,.v9play:has(.hn9.n3) .cn9p.on .v,.v9play:has(.hn9.n3) .cn9p.on .v *{font-size:calc(18px*var(--k,1))}}
+@media (max-height:600px){.v9play .hn9.n3 .nr9.on .v,.v9play .hn9.n3 .nr9.on .v *,.v9play:has(.hn9.n3) .cn9p.on .v,.v9play:has(.hn9.n3) .cn9p.on .v *{font-size:calc(16px*var(--k,1))}}
+.cqk9{flex-wrap:wrap;overflow:visible;padding:6px 10px 0}
+.cqk9 button{min-height:40px;padding:0 10px;font-size:calc(14px*var(--k,1));max-width:100%}

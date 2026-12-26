@@ -437,9 +437,9 @@
     var html = '<div id="rwsheet" class="rw9"><div class="rwh"><b>' + hNm(i) + '</b><span>' + (+h[0] ? '파 ' + h[0] : '파 없음') + (hasDist(c, i) ? ' · ' + LZ.fmtM(h[1]) + 'm' : '') + '</span>' + (hdEditable(c, i) ? '<button type="button" class="lnk" data-act="rwHd">파 · 거리 고치기</button>' : '') + '</div>' +
       '<div class="rwb"><div class="rwt"><small>방향</small><button type="button" class="rwref" data-act="rwRef" aria-label="방향 기준 바꾸기 · 지금 ' + esc(LZ.refTxt(r)) + '">' + esc(LZ.refTxt(r)) + ' 기준 ⇄</button></div><div class="rwr"><button type="button" class="stp tri" data-act="plLr" data-v="-1" aria-label="좌로 한 칸">' + LZ.ic('tl') + '<small>좌</small></button><span class="rwv' + (ED.isNew && !ED.dirty ? ' dim' : '') + '" aria-live="polite">' + LZ.lrTxt(r) + '</span><button type="button" class="stp tri" data-act="plLr" data-v="1" aria-label="우로 한 칸">' + LZ.ic('tr') + '<small>우</small></button></div></div>' +
       '<div class="rwb"><div class="rwt"><small>볼스피드</small></div><div class="rwr"><button type="button" class="stp tri" data-act="plP" data-v="-0.5" data-hold="1" aria-label="볼스피드 0.5 낮추기">' + LZ.ic('td') + '<small>낮게</small></button><span class="rwv' + (ED.isNew && !ED.dirty ? ' dim' : '') + '" data-bs="' + b.v + '" aria-live="polite">' + b.t + '</span><button type="button" class="stp tri" data-act="plP" data-v="0.5" data-hold="1" aria-label="볼스피드 0.5 높이기">' + LZ.ic('tu') + '<small>높게</small></button></div></div>' +
-      '<small class="rwl">홀 특이사항 · 세 줄까지</small>' +
+      '<small class="rwl">홀 특이사항 · 두 줄까지</small>' +
       ls.map(function (t, k) { return '<button type="button" class="rwn on" data-act="plHnote" data-v="' + k + '"><span>' + lineHtml(t) + '</span>' + LZ.ic('edit') + '</button>'; }).join('') +
-      (ls.length < 3 ? '<button type="button" class="rwn add" data-act="plHnote" data-v="' + ls.length + '">' + LZ.ic('plus') + (ls.length ? '한 줄 더 적기' : '특이사항 적기') + '</button>' : '') +
+      (ls.length < 2 ? '<button type="button" class="rwn add" data-act="plHnote" data-v="' + ls.length + '">' + LZ.ic('plus') + (ls.length ? '한 줄 더 적기' : '특이사항 적기') + '</button>' : '') +
       (st ? '<p class="rwst' + (ED.dirty ? ' no' : '') + '">' + st + '</p>' : '') +
       '<div class="rwf"><button type="button" class="btn g" data-act="rwClose">닫기</button><button type="button" class="btn" data-act="rwSave">' + (last ? '저장' : '저장하고 ' + hNm(i + 1) + ' ›') + '</button></div></div>';
     if ($('#rwsheet')) { $('#rwsheet').outerHTML = html; return; }
@@ -898,15 +898,15 @@
     return '<button type="button" class="nr9 co cn9p' + (cn ? ' on' : '') + '" data-act="plCnote"><span class="k">코스</span><span class="v">' + (cn ? hiNote(cn) : '<em>코스 전체 특이사항</em>') + '</span>' + LZ.ic(cn ? 'edit' : 'plus') + '</button>';
   }
   function holeNotes(i, r) {
-    var ls = noteLines(r.o), h = '<section class="nc9 hn9" aria-label="' + (i + 1) + '홀 특이사항">';
+    var ls = noteLines(r.o), h = '<section class="nc9 hn9' + (ls.length > 2 ? ' n3' : '') + '" aria-label="' + (i + 1) + '홀 특이사항">';
     ls.forEach(function (t, k) { h += '<button type="button" class="nr9 ho on" data-act="plHnote" data-v="' + k + '">' + (k ? '<span class="k"></span>' : '<span class="k">홀</span>') + '<span class="v">' + lineHtml(t) + '</span>' + LZ.ic('edit') + '</button>'; });
-    if (ls.length < 3) h += '<button type="button" class="nr9 ho add" data-act="plHnote" data-v="' + ls.length + '">' + (ls.length ? '<span class="k"></span>' : '<span class="k">홀</span>') + '<span class="v"><em>' + (ls.length ? '한 줄 더 적기' : '이 홀 특이사항 적기') + '</em></span>' + LZ.ic('plus') + '</button>';
+    if (ls.length < 2) h += '<button type="button" class="nr9 ho add" data-act="plHnote" data-v="' + ls.length + '">' + (ls.length ? '<span class="k"></span>' : '<span class="k">홀</span>') + '<span class="v"><em>' + (ls.length ? '한 줄 더 적기' : '이 홀 특이사항 적기') + '</em></span>' + LZ.ic('plus') + '</button>';
     return h + '</section>';
   }
   var HN = null;
   function hnPaint() {
     var cur = $('#plO'); if (cur && $('#hnsheet')) HN.t = cur.value;                // 말머리를 바꿔도 적던 글은 그대로
-    var html = '<div id="hnsheet"><h2>' + (ED.i + 1) + '홀 특이사항 ' + (HN.k + 1) + '번째 줄</h2><p class="muted" style="margin-top:0">말머리를 고르고 뒤에 글을 적어요 · 세 줄까지</p>' +
+    var html = '<div id="hnsheet"><h2>' + (ED.i + 1) + '홀 특이사항 ' + (HN.k + 1) + '번째 줄</h2><p class="muted" style="margin-top:0">말머리를 고르고 뒤에 글을 적어요 · 두 줄까지</p>' +
       '<div class="q9 hq9">' + HN_Q.map(function (w) { return '<button type="button" class="' + (HN.key === w ? 'on' : '') + '" data-act="plOq" data-v="' + esc(w) + '" aria-pressed="' + (HN.key === w) + '">' + esc(w) + '</button>'; }).join('') + '</div>' +
       '<div class="hni9">' + (HN.key ? '<b class="hk9">' + esc(HN.key) + '</b>' : '') + '<input type="text" id="plO" class="in" maxlength="24" value="' + esc(HN.t) + '" placeholder="' + (HN.key ? '뒤에 적을 말(선택) · 예: 30m에서' : '말머리를 고르거나 바로 적어요') + '" aria-label="특이사항 글" enterkeyhint="done"></div>' +
       '<button type="button" class="btn" data-act="plHnSave">넣기</button>' + (HN.old ? '<button type="button" class="btn g" data-act="plHnSave" data-v="del">이 줄 지우기</button>' : '') + '</div>';
@@ -914,7 +914,7 @@
     var t = $('#plO'); if (t) t.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); LZ.act.plHnSave(); } });
   }
   LZ.act.plHnote = function (el, v) {
-    if (!ED || ED.empty) return; var ls = noteLines(ED.r.o), k = Math.max(0, Math.min(ls.length, +v || 0, 2)), x = lineParts(ls[k] || '');
+    if (!ED || ED.empty) return; var ls = noteLines(ED.r.o), k = Math.max(0, Math.min(ls.length, +v || 0, ls.length > 2 ? 2 : 1)), x = lineParts(ls[k] || '');
     HN = { k: k, key: x.k, t: x.t, old: !!ls[k] }; hnPaint();
   };
   LZ.act.plOq = function (el, w) { if (!HN) return; HN.key = HN.key === w ? '' : w; hnPaint(); var t = $('#plO'); if (t) t.focus(); };
@@ -1550,7 +1550,7 @@
     clearTimeout(rnT); rnDup(); rnUpd(2);
     rnT = setTimeout(async function () {
       var base = rnBase(); if (base.length < 2) { RN.taken = []; RN.same = []; RN.dupId = ''; rnUpd(); return; }
-      try { var r = await LZ.api('nameNext', { base: base }); if (base !== rnBase()) return; RN.taken = r.taken || []; RN.same = r.same || []; if (RN.cb !== 'own' && (RN.auto || RN.taken.indexOf(RN.cb) >= 0)) { RN.cb = r.next || 'own'; RN.auto = true; } rnDup(); rnUpd(); } catch (e) { /* 신호 없음: 그대로 */ }
+      try { var r = await LZ.api('nameNext', { base: base, q: pkName(RN.base) }); if (base !== rnBase()) return; RN.taken = r.taken || []; RN.same = r.same || []; if (RN.cb !== 'own' && (RN.auto || RN.taken.indexOf(RN.cb) >= 0)) { RN.cb = r.next || 'own'; RN.auto = true; } rnDup(); rnUpd(); } catch (e) { /* 신호 없음: 그대로 */ }
     }, 350);
   }
   function rnDup() { var key = pkName(rnName()).toLowerCase(), hit = (RN.same || []).filter(function (c) { return pkName(c.name).toLowerCase() === key; })[0]; RN.dupId = hit ? hit.id : ''; }

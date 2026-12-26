@@ -13,7 +13,8 @@
     var d = GL, out = '';
     out += '<div class="hdr9">받은 수첩' + (d.inbox.length ? ' ' + d.inbox.length : '') + '</div>' + (d.inbox.length ? d.inbox.map(function (g) {
       return card(g, g.gone ? '<span class="muted">코스가 지워졌어요</span><button type="button" class="sm2" data-act="gfDrop" data-v="' + esc(g.id) + '">지우기</button>'
-        : '<button type="button" class="btn sm" data-act="gfTake" data-v="' + esc(g.id) + '">' + (g.took ? '다시 담기' : '담기') + '</button><button type="button" class="btn g sm" data-act="gfView" data-v="' + esc(g.id) + '">미리 보기</button><button type="button" class="sm2" data-act="gfDrop" data-v="' + esc(g.id) + '" aria-label="지우기">지우기</button>' + (g.took ? '<span class="tk9">담음</span>' : ''));
+        : g.took && g.cid ? '<button type="button" class="btn g sm" data-act="gfOpen" data-v=\'' + P({ id: g.cid }) + '\'>열기</button><button type="button" class="btn sm" data-act="gfOpen" data-v=\'' + P({ id: g.cid, play: 1 }) + '\'>플레이</button><button type="button" class="sm2" data-act="gfDrop" data-v="' + esc(g.id) + '" aria-label="지우기">지우기</button>'
+        : '<button type="button" class="btn sm" data-act="gfTake" data-v="' + esc(g.id) + '">담기</button><button type="button" class="sm2" data-act="gfDrop" data-v="' + esc(g.id) + '" aria-label="지우기">지우기</button>');
     }).join('') : '<div class="empty">아직 받은 수첩이 없어요.<br><span class="muted">클럽 회원님이 수첩을 보내면 여기에 와요.</span></div>');
     if (d.asks.length) out += '<div class="hdr9">요청 온 코스 ' + d.asks.length + '</div>' + d.asks.map(function (g) {
       if (g.direct) return card(g, '<button type="button" class="btn sm" data-act="gfYes" data-v="' + esc(g.id) + '">수락 · 보내기</button><button type="button" class="btn g sm" data-act="gfNo" data-v="' + esc(g.id) + '">거절</button>');
@@ -314,9 +315,9 @@
     var k = String(c.kind || ''), ask = k.indexOf('ask:') === 0, id = k.slice(ask ? 4 : 5), nm = String(c.text || '').replace(/^[^·]*·\s*/, '');
     return '<div class="cgf9' + (ask ? ' ask' : '') + '"><small>' + (ask ? '코스 요청' : '공략수첩') + '</small><b>' + esc(nm) + '</b>' +
       (ask ? (c.mine ? '<span class="cgs9">요청 중 · 가진 분이 보내 줘요</span>' : '<button type="button" class="btn sm" data-act="gfAnswer" data-v="' + esc(id) + '">내 수첩 보내기</button>')
-        : c.took && c.cid && !c.mine ? '<div class="cgx9"><button type="button" class="btn g sm" data-act="gfOpen" data-v=\'' + P({ id: c.cid }) + '\'>내 수첩 열기</button><button type="button" class="btn sm" data-act="gfOpen" data-v=\'' + P({ id: c.cid, play: 1 }) + '\'>플레이</button></div>'
-        : c.have && c.cid && !c.mine ? '<div class="cgx9"><button type="button" class="btn sm" data-act="gfTake" data-v="' + esc(id) + '">담기</button><button type="button" class="btn g sm" data-act="gfOpen" data-v=\'' + P({ id: c.cid }) + '\'>내 수첩 열기</button></div>'
-        : '<div class="cgx9">' + (c.mine ? '' : '<button type="button" class="btn sm" data-act="gfTake" data-v="' + esc(id) + '">담기</button>') + '<button type="button" class="btn g sm" data-act="gfView" data-v="' + esc(id) + '">미리 보기</button></div>') + '</div>';
+        : c.cid && (c.took || c.mine) ? '<div class="cgx9"><button type="button" class="btn g sm" data-act="gfOpen" data-v=\'' + P({ id: c.cid }) + '\'>열기</button><button type="button" class="btn sm" data-act="gfOpen" data-v=\'' + P({ id: c.cid, play: 1 }) + '\'>플레이</button></div>'
+        : c.have && c.cid && !c.mine ? '<div class="cgx9"><button type="button" class="btn sm" data-act="gfTake" data-v="' + esc(id) + '">담기</button><button type="button" class="btn g sm" data-act="gfOpen" data-v=\'' + P({ id: c.cid }) + '\'>열기</button></div>'
+        : '<div class="cgx9">' + (c.mine ? '<span class="cgs9">보냈어요</span>' : '<button type="button" class="btn sm" data-act="gfTake" data-v="' + esc(id) + '">담기</button>') + '</div>') + '</div>';
   };
 
   /** 내 수첩에서 지우기(내 기록까지) */
