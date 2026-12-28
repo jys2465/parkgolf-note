@@ -1190,3 +1190,25 @@ body[data-scr="me"] .pts,body[data-scr="me"] .ptwo,body[data-scr="me"] .kwrow,la
 .wrap.cbk9{max-height:none;overflow:visible}
 .cbn9{margin:0 0 10px;font-weight:600;color:var(--g)}
 .cbk9 .ctn9{font-size:calc(24px*var(--k,1));line-height:1.25;word-break:keep-all;margin:0 0 4px}
+
+/* v9.26 표준 코스 · 알리기 창 · 코스 정리함 · 한 번에 비교 · 접속 중 */
+.stdl9{display:inline-flex;align-items:center;gap:6px;min-height:40px;margin:0 0 8px;padding:0 12px;border-radius:999px;border:1.5px solid var(--g);background:var(--gl);color:var(--g);font:inherit;font-weight:700;font-size:calc(14px*var(--k,1))}
+.stdl9 .ic,#srsheet h2 .ic{width:18px;height:18px;flex:0 0 auto}
+.solo9{display:inline-block;margin:0 0 8px;padding:3px 10px;border-radius:999px;background:#FFF1CC;color:#8A5A00;font-weight:700;font-size:calc(14px*var(--k,1));white-space:nowrap}
+.solo9.sm{margin:0 6px 0 0;padding:1px 8px;font-size:calc(12px*var(--k,1))}
+#srsheet select{width:100%;min-height:48px;border-radius:12px;border:1.5px solid var(--line);background:var(--card,#fff);color:inherit;font:inherit;padding:0 10px}
+#srsheet .srr9{margin:12px 0}
+.pill.on9{background:#DCFCE7;color:#166534}
+.shk9{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 10px}
+.shk9>div{background:var(--card,#fff);border:1px solid var(--line);border-radius:12px;padding:10px 4px;text-align:center;min-width:0}
+.shk9 b{display:block;font-size:calc(22px*var(--k,1));color:var(--g)}.shk9 b.r{color:#C62828}.shk9 small{display:block;font-size:calc(13px*var(--k,1));opacity:.75;word-break:keep-all}
+.shc9{display:grid;gap:4px;margin:0 0 10px}.shc9>b{font-size:calc(17px*var(--k,1));word-break:break-all}
+.shv9{display:block;word-break:break-all}.shb9{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}.shb9 .btn{width:auto;margin:0;min-height:44px;padding:0 14px}
+.shm9{display:flex;align-items:center;gap:8px;width:100%;min-height:48px;margin-top:6px;padding:6px 10px;border-radius:12px;border:1.5px dashed var(--g);background:transparent;color:inherit;font:inherit;text-align:left}
+.shm9 span{flex:0 0 auto;font-size:calc(13px*var(--k,1));opacity:.75}.shm9 b{flex:1 1 auto;min-width:0;word-break:break-all}.shm9 em{flex:0 0 auto;font-style:normal;font-weight:700;color:var(--g)}
+.spc9{padding:10px 12px}.sp9 .idr9 b small{display:block;font-weight:400;font-size:calc(11px*var(--k,1));opacity:.7}
+.sp9 .idr9 button{font-size:calc(14px*var(--k,1));word-break:break-all;line-height:1.25}
+.mbh9>.btn{margin:0}
+.solo9.sm{align-self:flex-start;width:auto;max-width:max-content}
+
+.pinp9 button:disabled{opacity:.3}

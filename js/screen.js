@@ -88,7 +88,30 @@
   }
   function hbar9(t, n, m) { return '<span class="hb9' + (n >= 9 ? ' full' : '') + '"><span class="hl9"><b>' + t + ' ' + n + '/9</b>' + (m ? '<em>' + Math.round(m).toLocaleString('ko-KR') + 'm</em>' : '') + '</span><i><u style="width:' + Math.round(Math.min(9, n) / 9 * 100) + '%"></u></i></span>'; }
   /** 고른 정렬 기준의 값을 이름 아래에 보여 줘요(파5 거리 · 등록한 지 며칠 · 전체 거리 · 적은 홀) */
-  function sortTag(c, L9) {
+  /* v9.26 표준 코스: 이름 · 파 · 거리는 모든 회원이 같고 회원은 자물쇠를 눌러 알리기만 · 표준에 없는 코스는 "확인 중" */
+  var LOCK9 = '<svg class="ic" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+  function stdLine(c) { return c.std && !c.canEdit ? '<button type="button" class="stdl9" data-act="stdRep">' + LOCK9 + '표준 코스 · 틀린 곳 알리기</button>' : c.solo ? '<span class="solo9">확인 중 · 나만 써요</span>' : ''; }
+  var SR = null;
+  function srPaint() {
+    var c = SR.c, n = nOf(c), h = c.holes[SR.i] || [0, 0];
+    var html = '<div id="srsheet"><h2>' + LOCK9 + ' 틀린 곳 알리기</h2><label class="lb" for="srName">코스 이름</label><input type="text" id="srName" class="nosp9" maxlength="30" value="' + esc(SR.name) + '">' +
+      '<label class="lb" for="srHole">홀</label><select id="srHole">' + Array.from({ length: n }, function (_, k) { return '<option value="' + k + '"' + (k === SR.i ? ' selected' : '') + '>' + (k > 8 ? '후반 ' : '') + (k % 9 + 1) + '홀 · 지금 파 ' + (+(c.holes[k] || [])[0] || '–') + ' · ' + (+(c.holes[k] || [])[1] ? LZ.fmtM(c.holes[k][1]) + 'm' : '–') + '</option>'; }).join('') + '</select>' +
+      '<div class="pinr9 srr9"><div><small>바꿀 파</small><div class="pinp9" role="group" aria-label="바꿀 파">' + [3, 4, 5].map(function (v) { return '<button type="button" class="' + (SR.par === v ? 'on' : '') + '" data-act="srPar" data-v="' + v + '" aria-pressed="' + (SR.par === v) + '">' + v + '</button>'; }).join('') + '</div></div><label><small>바꿀 거리 (m)</small><input type="text" inputmode="decimal" id="srM" maxlength="5" placeholder="' + (+h[1] ? LZ.fmtM(h[1]) : '–') + '" value="' + esc(SR.m) + '"></label></div>' +
+      '<button type="button" class="btn" data-act="srGo">관리자에게 알리기</button></div>';
+    var old = $('#srsheet'); if (old) { var box = old.parentNode, tmp = document.createElement('div'); tmp.innerHTML = html; box.replaceChild(tmp.firstChild, old); LZ.enhance && LZ.enhance(box); } else LZ.sheet(html);
+    var sel = $('#srHole'); if (sel) sel.onchange = function () { srRead(); SR.i = +sel.value; SR.par = 0; SR.m = ''; srPaint(); };
+  }
+  function srRead() { var a = $('#srName'), b = $('#srM'); if (a) SR.name = a.value; if (b) SR.m = b.value; }
+  LZ.act.stdRep = function (el, v) { var d = (LZ.cur().name === 'play' && ED && ED.d) || CUR.d; if (!d) return; LZ.closeSheet(); SR = { c: d.course, name: d.course.name, i: v !== undefined && v !== '' && v !== null && !isNaN(+v) ? +v : (LZ.cur().name === 'play' && ED ? ED.i : 0), par: 0, m: '' }; srPaint(); };
+  LZ.act.srPar = function (el, v) { srRead(); SR.par = SR.par === +v ? 0 : +v; srPaint(); };
+  LZ.act.srGo = async function () {
+    srRead(); var nm = String(SR.name || '').replace(/\s+/g, ''), m = parseFloat(String(SR.m).replace(/[^0-9.]/g, '')) || 0, body = { cid: SR.c.id };
+    if (nm && nm !== SR.c.name) body.name = nm; if (SR.par || m) { body.i = SR.i; body.par = SR.par; body.m = m; }
+    if (!body.name && body.i === undefined) { LZ.toast('바꿀 이름이나 파 · 거리를 넣어 주세요', 3000); return; }
+    try { await LZ.api('stdReport', body, { retry: 0 }); LZ.closeSheet(); LZ.toast('관리자에게 알렸어요', 3000); } catch (e) { LZ.toast(LZ.errText(e), 4500); }
+  };
+  function sortTag(c, L9) { return (c.solo ? '<span class="solo9 sm">확인 중</span>' : '') + sortTag0(c, L9); }
+  function sortTag0(c, L9) {
     var at = c.created || 0, d = at ? Math.max(0, Math.floor((Date.now() - at) / 86400000)) : -1;
     var it = [['len', L9.t ? '전체 ' + Number(L9.t).toLocaleString('ko-KR') + 'm' : '전체 –'], ['p5', L9.p5 ? '파5 ' + LZ.fmtM(L9.p5) + 'm' : '파5 –'], ['new', d < 0 ? '등록 –' : d === 0 ? '오늘 등록' : '등록 ' + d + '일'], ['rec', '기록 ' + c.mine + '/' + c.n]];
     return '<span class="stag9">' + it.map(function (x) { return '<em class="' + (CSORT === x[0] ? 'on' : '') + (/–$/.test(x[1]) ? ' emp9t' : '') + '">' + x[1] + '</em>'; }).join('') + '</span>';
@@ -139,7 +162,7 @@
     var head = '<div class="muh9" style="--mc:' + cs.length + '">' + '<span></span>' + cs.map(function (d, k) { return '<button type="button" data-act="muSlot" data-v="' + k + '">' + esc(d.course.name) + '</button>'; }).join('') + (cs.length < 3 ? '<button type="button" class="add" data-act="muSlot" data-v="' + cs.length + '">+ 코스</button>' : '') + '</div>';
     var rows = ''; for (var i = 0; i < n; i++) {
       if (i === 9) rows += '<tr class="mub9"><th scope="row">후</th>' + cs.map(function () { return '<td><br></td><td><br></td>'; }).join('') + '</tr>';
-      rows += '<tr><th scope="row">' + (i % 9 + 1) + '</th>' + cs.map(function (d, k) { var c = d.course, h = c.holes[i] || [0, 0], off = i >= nOf(c) || !hdEditable(c, i); return '<td><input type="text" inputmode="numeric" maxlength="1" class="mup' + (+h[0] ? '' : ' e') + '" data-k="' + k + '" data-i="' + i + '" aria-label="' + esc(c.name) + ' ' + (i + 1) + '홀 파" value="' + (+h[0] || '') + '"' + (off ? ' disabled' : '') + '></td><td><input type="text" inputmode="decimal" maxlength="5" class="mum' + (+h[1] ? '' : ' e') + '" data-k="' + k + '" data-i="' + i + '" aria-label="' + esc(c.name) + ' ' + (i + 1) + '홀 거리" value="' + (+h[1] ? LZ.fmtM(h[1]) : '') + '"' + (off ? ' disabled' : '') + '></td>'; }).join('') + '</tr>';
+      rows += '<tr><th scope="row">' + (i % 9 + 1) + '</th>' + cs.map(function (d, k) { var c = d.course, h = c.holes[i] || [0, 0], off = i >= nOf(c) || !hdEditable(c, i), lk = !!c.std && !c.canEdit;   /* 표준 코스: 회원은 빈 칸만 */ return '<td><input type="text" inputmode="numeric" maxlength="1" class="mup' + (+h[0] ? '' : ' e') + '" data-k="' + k + '" data-i="' + i + '" aria-label="' + esc(c.name) + ' ' + (i + 1) + '홀 파" value="' + (+h[0] || '') + '"' + (off || (lk && +h[0]) ? ' disabled' : '') + '></td><td><input type="text" inputmode="decimal" maxlength="5" class="mum' + (+h[1] ? '' : ' e') + '" data-k="' + k + '" data-i="' + i + '" aria-label="' + esc(c.name) + ' ' + (i + 1) + '홀 거리" value="' + (+h[1] ? LZ.fmtM(h[1]) : '') + '"' + (off || (lk && +h[1]) ? ' disabled' : '') + '></td>'; }).join('') + '</tr>';
     }
     root.innerHTML = LZ.hdr('파 · 거리 한 번에', { back: true }) + '<div class="wrap mu9" style="--mc:' + cs.length + '">' + head +
       '<table class="mut9"><thead><tr><th scope="col">홀</th>' + cs.map(function () { return '<th scope="col">파</th><th scope="col">거리</th>'; }).join('') + '</tr></thead><tbody>' + rows + '</tbody></table><div class="mus9" id="muSt" aria-live="polite"></div></div>';
@@ -389,7 +412,7 @@
     var more = '<button type="button" class="tb" data-act="cMore" aria-label="더보기" title="더보기">' + LZ.ic('more') + '</button>';
     var colh = '<div class="colh9"><span>홀</span><span>방향 · 좌우</span><span>볼스피드</span></div>';
     return LZ.hdr('코스', { back: true, btns: more }) + '<div class="wrap cpage cpage9 ntp9">' +
-      '<h1 class="ct9 ctn9">' + esc(c.name) + '</h1>' +
+      '<h1 class="ct9 ctn9">' + esc(c.name) + '</h1>' + stdLine(c) +
       (function (w) { return w ? '<div class="parw9" role="alert"><b>파 합계가 기준과 달라요</b>' + w.lines.map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('') + '</div>' : ''; })(parWarn(c)) +
       '<button type="button" class="nr9 co cn9c' + (d.cnote ? ' on' : '') + '" data-act="plCnote"><span class="k">코스</span><span class="v">' + (d.cnote ? hiNote(d.cnote) : '<em>코스 전체 특이사항</em>') + '</span>' + LZ.ic(d.cnote ? 'edit' : 'plus') + '</button>' +
       (c.stage === 'front' && (c.mineReg || S.user.kind === 'admin') ? '<button type="button" class="btn g" data-go="reg" data-p=\'' + esc(JSON.stringify({ id: c.id, half: 1, name: c.name })) + '\'>후반 9홀 등록 마치기 ›</button>' : '') +
@@ -840,7 +863,7 @@
   function pinForm(c, i) {
     var h = c.holes[i] || [0, 0]; if ((+h[0] && +h[1] > 0) || !hdEditable(c, i)) return '';
     if (!PIN || PIN.k !== c.id + ':' + i) PIN = { k: c.id + ':' + i, par: +h[0] || 0, m: +h[1] > 0 ? LZ.fmtM(h[1]) : '' };
-    return '<div class="hdempty pin9"><div class="pinr9"><div><small>파</small><div class="pinp9" role="group" aria-label="파">' + [3, 4, 5].map(function (v) { return '<button type="button" class="' + (PIN.par === v ? 'on' : '') + '" data-act="plParIn" data-v="' + v + '" aria-pressed="' + (PIN.par === v) + '">' + v + '</button>'; }).join('') + '</div></div><label><small>거리 (m)</small><input type="text" inputmode="decimal" id="plMIn" maxlength="5" placeholder="–" value="' + esc(PIN.m) + '"></label><button type="button" class="btn" data-act="plHdIn">저장</button></div></div>';
+    return '<div class="hdempty pin9"><div class="pinr9"><div><small>파</small><div class="pinp9" role="group" aria-label="파">' + [3, 4, 5].map(function (v) { return '<button type="button" class="' + (PIN.par === v ? 'on' : '') + '" data-act="plParIn" data-v="' + v + '" aria-pressed="' + (PIN.par === v) + '"' + (c.std && !c.canEdit && +h[0] && v !== +h[0] ? ' disabled' : '') + '>' + v + '</button>'; }).join('') + '</div></div><label><small>거리 (m)</small><input type="text" inputmode="decimal" id="plMIn" maxlength="5" placeholder="–" value="' + esc(PIN.m) + '"></label><button type="button" class="btn" data-act="plHdIn">저장</button></div></div>';
   }
   function playHead() {
     var d = ED.d, c = d.course, i = ED.i, h = c.holes[i], v = ED.v, bm = basisOf(d), vdiff = v.g !== bm.g || v.h !== bm.h, sl = slAt(c, i), nx = i + 1 < nOf(c) ? i + 1 : -1;
@@ -1060,7 +1083,7 @@
   }
   LZ.act.plHd = function () {
     var c = (ED && ED.d.course) || CUR.d.course, i = ED ? ED.i : 0;
-    if (!hdEditable(c, i)) { LZ.toast('코스 정보는 이용 중인 회원님이 고칠 수 있어요', 3500); return; }
+    if (!hdEditable(c, i)) { if (c.std) LZ.act.stdRep(null, i); else LZ.toast('코스 정보는 이용 중인 회원님이 고칠 수 있어요', 3500); return; }
     var h = c.holes[i] || [0, 0]; HD = { i: i, par: +h[0] || 4, m: +h[1] > 0 ? LZ.fmtM(h[1]) : '' }; hdPaint();
   };
   var PIN = null;
@@ -1830,7 +1853,7 @@
       for (var i = 0; i < 18; i++) {
         var r = rows[i], h = c.holes[i] || [0, 0], mine = d.mine[i], hw = how;
         if (how === 'pick') { if (!PK[i]) { if (r.par || r.sp || r.memo) skip++; continue; } hw = 'over'; }
-        if (r.par && +h[0] !== r.par) { if (hw === 'fill' && +h[0]) skip++; else { var hr = await LZ.api('holeSet', { id: id, i: i, par: r.par, m: 0 }, { retry: 0 }); nPar++; if (hr && hr.sib && hr.sib.length) { sibI.push(i); hr.sib.forEach(function (x) { if (sibM[x.id]) sibM[x.id].n += x.n; else sibM[x.id] = x; }); } } }
+        if (r.par && +h[0] !== r.par) { if (!hdEditable(c, i) || (hw === 'fill' && +h[0])) skip++; else { var hr = await LZ.api('holeSet', { id: id, i: i, par: r.par, m: 0 }, { retry: 0 }); nPar++; if (hr && hr.sib && hr.sib.length) { sibI.push(i); hr.sib.forEach(function (x) { if (sibM[x.id]) sibM[x.id].n += x.n; else sibM[x.id] = x; }); } } }
         if (!r.sp && !r.memo) continue;
         var has = !!(mine.r || mine.o); if (hw === 'fill' && has) { skip++; continue; }
         var rec = mine.r ? Object.assign({}, mine) : { r: '', d: 'R', n: 0, p: 17, o: mine.o || '' };

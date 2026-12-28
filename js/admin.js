@@ -28,6 +28,7 @@
         gli('gear', '설정', '금액 · 볼스피드 기준 · 카카오', 'data-go="adminCfg"') +
         gli('chat', '공지·홍보', '공지 · 홍보 안내문 · 자주 묻는 질문', 'data-go="adminGroup" data-p=\'{"g":"promo"}\'') +
         gli('book', '기록·현황', '오늘 · 이달 결제 · 곧 끝나는 회원 · 활동 기록', 'data-go="adminGroup" data-p=\'{"g":"log"}\'') +
+        gli('book', '코스 정리함', '표준 코스 · 알려 온 곳 · 표준에 없는 코스 · 고친 기록', 'data-go="stdHub"') +
         gli('help', '오류 · 사진 읽기', '회원 화면 오류 · 사진 읽는 데 걸린 시간', 'data-go="adminClog"') +
         gli('book', '자료 내려받기', '코스 · 기록 · 클럽 자료를 파일 하나로(주 1회 권장)', 'data-act="admBackup"') +
         '</div></div>';
