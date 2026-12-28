@@ -59,7 +59,7 @@
         '<div class="mk9 mk9t"><button type="button" data-go="find">' + LZ.ic('search') + '클럽 찾기</button><button type="button" data-go="make">' + LZ.ic('plus') + '클럽 만들기</button></div>' +
         '<div class="hdrr9"><span>내 클럽' + (moims.length ? ' ' + moims.length : '') + '</span>' + (moims.length ? '<button type="button" data-go="myclubs">모두 보기' + LZ.ic('chev') + '</button>' : '') + '</div>' +
         (moims.length ? '<div class="list clubs clubs9">' + moims.slice(0, 2).map(clubRow).join('') + '</div>' + (moims.length > 2 ? '<button type="button" class="lnk more9" data-go="myclubs">' + (moims.length - 2) + '개 더 보기</button>' : '')
-          : '<div class="list clubs clubs9"><p class="muted" style="margin:0;padding:16px">아직 함께하는 클럽이 없어요. 위에서 클럽을 찾거나 만들어 보세요.</p></div>')) + (adm ? '' : (function () { var n = 0, ch = m.chat || {}; Object.keys(ch).forEach(function (k) { if (k.indexOf('dm_') === 0) n += ch[k]; }); return '<button type="button" class="inv9s dm9" data-go="dmList">' + LZ.ic('chat') + '<span><b>1:1 대화' + (n ? '<em class="cnt">새 글 ' + (n > 99 ? '99+' : n) + '</em>' : '') + '</b><small>같은 클럽 회원님과 둘이서</small></span>' + LZ.ic('chev') + '</button>'; })()) + '' + '</div>';
+          : '<div class="list clubs clubs9"><p class="muted" style="margin:0;padding:16px">아직 함께하는 클럽이 없어요. 위에서 클럽을 찾거나 만들어 보세요.</p></div>')) + '' + '</div>';
       LZ.paintSync(); LZ.fillImgs && LZ.fillImgs(root); bannerRun();
       setTimeout(function () { if (!LZ.cacheGet('courses:' + S.br)) LZ.api('courses', {}).then(function (r) { LZ.cacheSet('courses:' + S.br, r); }).catch(function () {}); }, 600);
       if ((adm || m.own) && !LZ.warmedA && LZ.need) { LZ.warmedA = 1; setTimeout(function () { LZ.need('admin').catch(function () {}); }, 1800); }
@@ -1096,7 +1096,7 @@
       (a.title ? '<p class="mt">' + esc(a.title) + '</p>' : '') +
       '<div class="mg9 g' + (n === 1 ? 1 : n === 2 || n === 4 ? 2 : 3) + '">' + a.imgs.map(function (x, i) { return '<button type="button" data-act="alView" data-v=\'' + esc(JSON.stringify({ a: a.id, i: i })) + '\' aria-label="사진 ' + (i + 1) + (x.c ? ' · ' + esc(x.c) : '') + '"><img data-img="' + esc(x.i) + '" alt="">' + (x.c ? '<span>' + esc(x.c) + '</span>' : '') + '</button>'; }).join('') + '</div>' +
       '<div class="mf"><span class="tm">' + hm(a.at) + ' · 사진 ' + n + '장</span><button type="button" class="mlk' + (a.liked ? ' on' : '') + '" data-act="alLike" data-v="' + esc(a.id) + '" aria-pressed="' + !!a.liked + '">' + (a.liked ? '♥' : '♡') + ' 좋아요' + (a.lk ? ' ' + a.lk : '') + '</button><button type="button" class="mlk" data-act="alCm" data-v="' + esc(a.id) + '">댓글' + (a.cms.length ? ' ' + a.cms.length : '') + '</button></div>' +
-      (a.lk || a.cms.length ? '<div class="mc9">' + (a.lk ? '<div class="ml">♥ ' + esc(a.lkNick.join(', ')) + (a.lk > a.lkNick.length ? ' 외 ' + (a.lk - a.lkNick.length) + '명' : '') + '</div>' : '') +
+      (a.lk || a.cms.length ? '<div class="mc9">' + (a.lk ? '<div class="ml">♥ ' + (a.mine && a.lkNick.length ? esc(a.lkNick.join(', ')) + (a.lk > a.lkNick.length ? ' 외 ' + (a.lk - a.lkNick.length) + '명' : '') : a.lk) + '</div>' : '') +
         a.cms.map(function (c) { var del = c.mine || a.mine || d.staff; return '<' + (del ? 'button type="button" data-act="alCmDel" data-v=\'' + esc(JSON.stringify({ a: a.id, c: c.id })) + '\'' : 'div') + ' class="mcm"><b>' + esc(c.nick) + '</b> ' + esc(c.t) + '</' + (del ? 'button' : 'div') + '>'; }).join('') + '</div>' : '') +
       '</div></article>';
   }

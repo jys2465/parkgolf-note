@@ -415,7 +415,7 @@
   var inflight = 0; function bar(on) { inflight += on ? 1 : -1; var b = $('#pbar'); if (!b) { b = document.createElement('div'); b.id = 'pbar'; document.body.appendChild(b); } b.classList.toggle('on', inflight > 0); }
   /* v7.1.1 읽기만 하는 요청(다시 보내도 괜찮음). 나머지(쓰기)는 요청 번호(rq)를 붙여 보내고, 서버가 같은 번호는 10분 동안 한 번만 처리해요
      → 응답이 끊겨 다시 보내도 결제·환불·회원권 옮기기·클럽 만들기가 두 번 되지 않아요. 번호 없이 보내는 쓰기(o.rq === false)는 저절로 다시 보내지 않아요 */
-  var READS = /^(chatHome|stdHub|stdPull|memberBook|courseFind|clog|clogList|backup|cfg|firstSteps|firstAdmin|guideCards|guideAdmin|me|ping|bye|nickCheck|depGet|courses|course|nameCheck|prefs|trust|qnaList|noticeList|payInfo|payList|points|ptLook|ptOwe|packList|goldList|goldCand|members|dash|adminCfg|log|refundInfo|refundList|imgGet|joinCheck|refName|moimFind|moimCode|moimGet|moimAll|feedbackList|fieldList|roundGet|roundMine|eventGet|eventBoard|capDash|eventMine|kakaoCheck|kakaoPeek|pwKakao|pwReqStatus|pwReqList|meetGet|stamps|clubRank|tipList|albumList|vsGet|bioList|giftPeers|giftList|giftGet|giftClub|giftWho|dmRooms|scanPing|bookExport|chatList|chatFind|chatMedia)$/;
+  var READS = /^(mStay|chatHome|stdHub|stdPull|memberBook|courseFind|clog|clogList|backup|cfg|firstSteps|firstAdmin|guideCards|guideAdmin|me|ping|bye|nickCheck|depGet|courses|course|nameCheck|prefs|trust|qnaList|noticeList|payInfo|payList|points|ptLook|ptOwe|packList|goldList|goldCand|members|dash|adminCfg|log|refundInfo|refundList|imgGet|joinCheck|refName|moimFind|moimCode|moimGet|moimAll|feedbackList|fieldList|roundGet|roundMine|eventGet|eventBoard|capDash|eventMine|kakaoCheck|kakaoPeek|pwKakao|pwReqStatus|pwReqList|meetGet|stamps|clubRank|tipList|albumList|vsGet|bioList|giftPeers|giftList|giftGet|giftClub|giftWho|dmRooms|scanPing|bookExport|chatList|chatFind|chatMedia)$/;
   LZ.isRead = function (a) { return READS.test(a); };
   /* v9.23 화면 오류 · 사진 읽기 시간을 서버에 남겨요(이름 없이 · 한 번 켤 때 5건까지 · 같은 오류는 한 번만) */
   var ERRN = 0, ERRS = {};
@@ -504,7 +504,7 @@
   LZ.admNote = function (what) { return S.user && S.user.kind === 'admin' ? '<div class="box admnote">' + LZ.ic('shield') + '<span><b>관리자 계정은 관리 전용이에요.</b> ' + (what || '내 수첩·클럽 가입·라운드 기록') + ' 같은 회원 활동은 회원님 본인 계정으로 해 주세요.</span></div>' : ''; };
   LZ.kickNote = function () { LZ.closeSheet && LZ.closeSheet(); return LZ.dialog({ title: '다른 기기에서 로그인해서 로그아웃됐어요', html: '<p class="kicknote">' + LZ.ic('lock') + '<span>같은 닉네임으로 다른 휴대폰(또는 컴퓨터)에서 로그인해서 이 기기는 로그아웃됐어요. 회원님은 한 번에 한 기기에서만 쓸 수 있어요.</span></p><p class="muted">이 기기에서 계속 쓰시려면 다시 로그인해 주세요. 본인이 로그인한 게 아니라면 비밀번호를 바꿔 주세요.</p>' }); };
   LZ.clearSession = function () { LZ.cacheDrop(); store.del('lz.k.me'); S.user = null; S.token = ''; S.me = null; store.del('lz.t'); LZ.rt && LZ.rt.stop(); LZ.nrt && LZ.nrt.stop(); document.body.classList.remove('kb'); };
-  LZ.setSession = function (r) { S.token = r.token; S.user = r.user; store.set('lz.t', r.token); if (r.pw) S.pw = r.pw; };
+  LZ.setSession = function (r) { S.token = r.token; S.user = r.user; store.set('lz.t', r.token); store.set('lz.cflt', 'all'); store.set('lz.csort', 'name'); store.set('lz.cdir', '1'); store.set('lz.cq', '');   /* v9.28 다시 로그인하면 내 수첩은 전체 · 이름순 */ if (r.pw) S.pw = r.pw; };
   function applyMe(r) { S.me = r; S.user = r.user; S.br = r.br; S.store = r.store; S.pw = r.pw; S.unit = r.user.unit || 'p'; if (r.appVer && LZ.pwa && LZ.pwa.verCheck) LZ.pwa.verCheck(r.appVer); if (S.asAdm) return; if (r.rt) NR.start(r.rt); LZ.rememberMe(r.user); }
   /* 이 휴대폰으로 들어왔던 분: 다음 로그인 화면에 프로필 사진·닉네임을 미리 보여 줘요(사진은 작게 줄여 이 휴대폰에만) */
   LZ.rememberMe = function (u) {

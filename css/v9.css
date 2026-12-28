@@ -1230,3 +1230,7 @@ body[data-scr="me"] .pts,body[data-scr="me"] .ptwo,body[data-scr="me"] .kwrow,la
 .chh9 button{flex:0 0 auto;width:48px;height:48px;border-radius:50%;border:0;background:var(--g);color:#fff;display:grid;place-items:center}
 .chh9 button svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
 .chpl9{max-height:52vh;overflow-y:auto;margin-top:10px}
+
+/* v9.28 관리자 회원: 최초 가입 · 마지막 접속 · 머문 시간 · 접속 현황 */
+.mkv9{margin:0 0 10px}.mkv9 b{font-size:calc(16px*var(--k,1));word-break:keep-all}
+.mcl9{margin:0 0 10px}.mst9{width:100%;margin-top:8px}.mst9 th,.mst9 td{text-align:center;padding:8px 4px;font-size:calc(15px*var(--k,1))}
