@@ -333,7 +333,7 @@
   };
   LZ.confirm = function (title, body, yes, kind) { return LZ.dialog({ title: title, body: body, cancel: false, row: 1, buttons: [{ label: yes || '확인', kind: kind || 'y', value: true }, { label: '취소', kind: 'g', value: false }] }); };
   LZ.busy = function (on, msg) { var b = $('#busy'); if (b) b.parentNode.removeChild(b); if (!on) return; b = document.createElement('div'); b.id = 'busy'; b.className = 'busy'; b.innerHTML = '<div class="spin" style="border-color:rgba(255,255,255,.4);border-top-color:#fff"></div><div>' + esc(msg || '잠시만요…') + '</div>'; $('#layer').appendChild(b); };
-  LZ.errText = function (e) { return (e && e.message) || '문제가 생겼어요. 잠시 뒤에 다시 해 주세요.'; };
+  LZ.errText = function (e) { var w = e && e.data && (e.data.why || e.data.code || (!e.data.msg && e.data.message)), adm = S.asAdm || (S.user && S.user.kind === 'admin') || (S.me && S.me.own); return ((e && e.message) || '문제가 생겼어요. 잠시 뒤에 다시 해 주세요.') + (w && adm ? ' [' + String(w).slice(0, 120) + ']' : ''); };   /* v9.26.2 관리자에게는 까닭도 */
   /* 상단 막대(v7): 뒤로 · 화면 이름(길면 줄임표) · 가+ 큰 글씨 · ◐ 보기 · ? 도움 · 🔔 알림 · (홈·내 정보만) 로그아웃.
      단추는 34~36px 고정이라 알림 숫자가 잘리지 않고, 제목만 줄어요. 긴 제목(코스·클럽 이름)과 동작 단추는 막대 아래 줄(.subh)로 내려요 */
   /* v8 위 막대: ‹ · 정해진 제목 · 그 화면 단추 묶음(가+ · 🔔(홈만) · 화면 단추). ◐ · ? 는 없앰(설정 · ⓘ 로).
