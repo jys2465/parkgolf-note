@@ -825,8 +825,37 @@
     try { await LZ.api('dmBlock', { uid: o.uid, on: o.on ? 1 : 0 }, { retry: 0 }); LZ.toast(o.on ? '막았어요' : '풀었어요', 2500); if (CH.d && CH.d.other) CH.d.other.blk = o.on ? 1 : 0; } catch (e) { LZ.toast(LZ.errText(e), 4000); }
   };
   LZ.act.memTap = function (el, v) { var o = typeof v === 'string' ? JSON.parse(v) : v; LZ.go('memberBook', { uid: o.uid, nick: o.nick }); };   // v9.24 회원을 누르면 그분 수첩 화면(1:1 대화 · 수첩 보내기도 거기)
+  /* v9.27 채팅 탭: 위에 내 클럽 채팅(가입한 순) · 아래에 1:1 대화 · + 를 누르면 대화할 회원 목록 */
+  var CHM = null;
+  function chmRow(x, club) { return '<button type="button" class="li mrow" data-go="chat" data-p=\'' + esc(JSON.stringify({ mid: x.mid })) + '\'>' + (club ? '<div class="av chc9"' + LZ.clubCol(x) + '>' + LZ.ic('club') + '</div>' : LZ.avatar(x)) + '<div class="t"><b>' + esc(club ? x.name : x.nick) + (x.blk ? ' <span class="pill">막음</span>' : '') + '</b><span class="su chs9">' + esc(x.text || (club ? '아직 글이 없어요' : '')) + '</span></div>' + (x.n ? '<em class="cnt">' + (x.n > 99 ? '99+' : x.n) + '</em>' : x.at ? '<span class="cha9">' + LZ.ago(x.at) + '</span>' : '') + '</button>'; }
+  function chmPaint(root) {
+    var d = CHM;
+    root.innerHTML = LZ.hdr('채팅', {}) + '<div class="wrap v8 chm9"><div class="hdr9">클럽 채팅</div>' +
+      (d.clubs.length ? '<div class="list">' + d.clubs.map(function (x) { return chmRow(x, 1); }).join('') + '</div>' : '<div class="list"><p class="muted" style="margin:0;padding:16px">아직 함께하는 클럽이 없어요.</p></div>') +
+      '<div class="hdr9 chh9"><span>1:1 대화</span><button type="button" data-act="chNew" aria-label="새 대화">' + LZ.ic('plus') + '</button></div>' +
+      (d.dms.length ? '<div class="list">' + d.dms.map(function (x) { return chmRow(x, 0); }).join('') + '</div>' : '<div class="list"><p class="muted" style="margin:0;padding:16px">아직 1:1 대화가 없어요.</p></div>') + '</div>';
+    LZ.fillImgs && LZ.fillImgs(root);
+  }
+  LZ.screens.chats = {
+    tab: 'chats',
+    show: async function (p, root, alive) {
+      if (CHM && CHM.uid === S.user.uid) chmPaint(root); else root.innerHTML = LZ.hdr('채팅', {}) + LZ.skeleton(5);
+      var d = await LZ.api('chatHome', {}); if (!alive()) return; d.uid = S.user.uid; CHM = d; chmPaint(root);
+      if (S.me) { var c = {}; d.clubs.concat(d.dms).forEach(function (x) { if (x.n) c[x.mid] = x.n; }); S.me.chat = c; LZ.tabs('chats'); }
+    }
+  };
+  var CHP = null;
+  function chpList() { var w = String(($('#chpQ') || {}).value || '').replace(/\s+/g, '').toLowerCase(), l = (CHP || []).filter(function (x) { return !w || x.nick.toLowerCase().indexOf(w) >= 0 || (LZ.cho9 && LZ.cho9(x.nick).indexOf(w) >= 0); }), box = $('#chpL'); if (!box) return;
+    box.innerHTML = l.length ? l.map(function (x) { return '<button type="button" class="li mrow" data-act="chpGo" data-v="' + esc(x.uid) + '">' + LZ.avatar(x) + '<div class="t"><b>' + esc(x.nick) + '</b><span class="su">' + esc(x.club || '') + '</span></div></button>'; }).join('') : '<p class="muted" style="margin:0;padding:16px">찾는 회원이 없어요.</p>'; LZ.fillImgs && LZ.fillImgs(box); }
+  LZ.act.chNew = async function () {
+    try { var d = await LZ.api('giftPeers', {}); CHP = d.mem || []; } catch (e) { LZ.toast(LZ.errText(e), 4000); return; }
+    if (!CHP.length) { LZ.toast('같은 클럽 회원이 아직 없어요', 3000); return; }
+    LZ.sheet('<div id="chpsheet"><h2>새 대화</h2><input type="search" id="chpQ" placeholder="회원 찾기" autocomplete="off"><div class="list v8 chpl9" id="chpL"></div></div>');
+    chpList(); var q = $('#chpQ'); if (q) q.oninput = chpList;
+  };
+  LZ.act.chpGo = function (el, uid) { LZ.closeSheet(); LZ.go('chat', { mid: LZ.dmMid(uid) }); };
   LZ.screens.dmList = {
-    tab: 'home',
+    tab: 'chats',
     show: async function (p, root, alive) {
       root.innerHTML = LZ.hdr('1:1 대화', { back: true }) + LZ.skeleton(4);
       var d = await LZ.api('dmRooms', {}); if (!alive()) return;

@@ -348,7 +348,7 @@
       String(o.btns || '').split(LZ.ic('more')).join('<span class="gat9">메뉴</span>') +
       (S.user && o.logout ? '<button type="button" class="tb" data-act="logout" aria-label="로그아웃" title="로그아웃"><span class="gat9">나가기</span></button>' : '') + '</div>';
   };
-  LZ.titleOf = {}; LZ.ROOT9 = ['courses', 'home', 'me'];
+  LZ.titleOf = {}; LZ.ROOT9 = ['courses', 'home', 'chats', 'me'];
   /** v9.17 첫 화면: 회원은 내 수첩, 관리자는 예전처럼 홈 */
   LZ.start = function () { return S.user && S.user.kind === 'admin' ? 'home' : 'courses'; };
   /* v9.1.2 새로고침: ↻ 단추 · 화면을 아래로 당기기 · 앱으로 돌아올 때 · 알림이 올 때. 적는 중인 화면(플레이 · 등록 · 글쓰기 · 결제)은 손대지 않아요 */
@@ -415,7 +415,7 @@
   var inflight = 0; function bar(on) { inflight += on ? 1 : -1; var b = $('#pbar'); if (!b) { b = document.createElement('div'); b.id = 'pbar'; document.body.appendChild(b); } b.classList.toggle('on', inflight > 0); }
   /* v7.1.1 읽기만 하는 요청(다시 보내도 괜찮음). 나머지(쓰기)는 요청 번호(rq)를 붙여 보내고, 서버가 같은 번호는 10분 동안 한 번만 처리해요
      → 응답이 끊겨 다시 보내도 결제·환불·회원권 옮기기·클럽 만들기가 두 번 되지 않아요. 번호 없이 보내는 쓰기(o.rq === false)는 저절로 다시 보내지 않아요 */
-  var READS = /^(stdHub|stdPull|memberBook|courseFind|clog|clogList|backup|cfg|firstSteps|firstAdmin|guideCards|guideAdmin|me|ping|bye|nickCheck|depGet|courses|course|nameCheck|prefs|trust|qnaList|noticeList|payInfo|payList|points|ptLook|ptOwe|packList|goldList|goldCand|members|dash|adminCfg|log|refundInfo|refundList|imgGet|joinCheck|refName|moimFind|moimCode|moimGet|moimAll|feedbackList|fieldList|roundGet|roundMine|eventGet|eventBoard|capDash|eventMine|kakaoCheck|kakaoPeek|pwKakao|pwReqStatus|pwReqList|meetGet|stamps|clubRank|tipList|albumList|vsGet|bioList|giftPeers|giftList|giftGet|giftClub|giftWho|dmRooms|scanPing|bookExport|chatList|chatFind|chatMedia)$/;
+  var READS = /^(chatHome|stdHub|stdPull|memberBook|courseFind|clog|clogList|backup|cfg|firstSteps|firstAdmin|guideCards|guideAdmin|me|ping|bye|nickCheck|depGet|courses|course|nameCheck|prefs|trust|qnaList|noticeList|payInfo|payList|points|ptLook|ptOwe|packList|goldList|goldCand|members|dash|adminCfg|log|refundInfo|refundList|imgGet|joinCheck|refName|moimFind|moimCode|moimGet|moimAll|feedbackList|fieldList|roundGet|roundMine|eventGet|eventBoard|capDash|eventMine|kakaoCheck|kakaoPeek|pwKakao|pwReqStatus|pwReqList|meetGet|stamps|clubRank|tipList|albumList|vsGet|bioList|giftPeers|giftList|giftGet|giftClub|giftWho|dmRooms|scanPing|bookExport|chatList|chatFind|chatMedia)$/;
   LZ.isRead = function (a) { return READS.test(a); };
   /* v9.23 화면 오류 · 사진 읽기 시간을 서버에 남겨요(이름 없이 · 한 번 켤 때 5건까지 · 같은 오류는 한 번만) */
   var ERRN = 0, ERRS = {};
@@ -638,17 +638,18 @@
     LZ.guard = null; LZ.closeSheet(); LZ.stack.pop(); var y = LZ.cur().y || 0; await render(); if (y) requestAnimationFrame(function () { LZ.sto(y); });
   });
   /* 아래 탭 */
-  var TABS = [['courses', '내 수첩', 'book'], ['home', '클럽', 'club'], ['me', '내 정보', 'user']];   // v9.17 세 탭(필드 · 모임 투표 · 클럽 소식은 쉬어요)
+  var TABS = [['courses', '수첩', 'book'], ['home', '클럽', 'club'], ['chats', '채팅', 'chat'], ['me', '나', 'user']];   // v9.27 네 탭: 수첩 · 클럽 · 채팅 · 나
+  LZ.chatN = function () { var c = (S.me && S.me.chat) || {}, n = 0; Object.keys(c).forEach(function (k) { n += +c[k] || 0; }); return n; };   // v9.17 세 탭(필드 · 모임 투표 · 클럽 소식은 쉬어요)
   LZ.tabs = function (on) {
     var t = $('#tabs'); if (!t) return;
     if (!S.user || !on || S.user.kind === 'black') { t.hidden = true; return; }
-    t.hidden = false; t.innerHTML = TABS.map(function (x) { return '<button type="button" class="' + (on === x[0] ? 'on' : '') + '" data-tab="' + x[0] + '">' + LZ.ic(x[2]) + x[1] + '</button>'; }).join('');
+    t.hidden = false; t.innerHTML = TABS.map(function (x) { var cn = x[0] === 'chats' ? LZ.chatN() : 0; return '<button type="button" class="' + (on === x[0] ? 'on' : '') + '" data-tab="' + x[0] + '"' + (cn ? ' aria-label="채팅 새 글 ' + cn + '개"' : '') + '>' + LZ.ic(x[2]) + x[1] + (cn ? '<i class="tn9">' + (cn > 99 ? '99+' : cn) + '</i>' : '') + '</button>'; }).join('');
   };
   /* 깊은 링크: #club:id · #course:id · #round:id · #event:code · #inv=코드 · #pwreq 등 */
   LZ.goTo = function (to) {
     to = String(to || ''); var m = /^([a-z]+)(?::(.*))?$/.exec(to); if (!m) return;
     if (m[1] === 'adm') { if (S.asAdm) return LZ.goTo(m[2] || 'dash'); return LZ.admEnter(m[2] || ''); }   // v9.1.1 관리자 알림 → 관리 화면
-    var map = { myclubs: ['myclubs'], stdHub: ['stdHub'], gifts: ['gifts'], gift: ['giftOpen', { id: m[2] }], dm: ['dmList'], home: ['home'], howto: ['howto'], chat: ['chat', { mid: m[2] }], meet: ['meet', { mid: m[2] }], vs: ['versus', { code: m[2] }], rank: ['rank', { mid: m[2] }], album: ['album', { mid: m[2] }], me: ['me'], pay: [LZ.S.user && LZ.S.user.kind === 'admin' ? 'pays' : 'meTier'], join: ['join'], courses: ['courses'], club: ['club', { id: m[2] }], reqs: ['club', { id: m[2], reqs: 1 }], keep: ['clubKeep', { id: m[2] }], course: ['holes', { id: m[2] }], round: ['round', { id: m[2] }], event: ['event', { code: m[2] }], find: ['find'], qna: ['qnaList'], notices: ['notices'], dash: ['dash'], members: ['members'], pwreq: ['pwreqs'], refund: ['refunds'], fb: ['feedbacks'], meTier: ['meTier'], goldList: ['goldList'], points: ['mePoints'], mePoints: ['mePoints'] };
+    var map = { myclubs: ['myclubs'], stdHub: ['stdHub'], chats: ['chats'], gifts: ['gifts'], gift: ['giftOpen', { id: m[2] }], dm: ['chats'], home: ['home'], howto: ['howto'], chat: ['chat', { mid: m[2] }], meet: ['meet', { mid: m[2] }], vs: ['versus', { code: m[2] }], rank: ['rank', { mid: m[2] }], album: ['album', { mid: m[2] }], me: ['me'], pay: [LZ.S.user && LZ.S.user.kind === 'admin' ? 'pays' : 'meTier'], join: ['join'], courses: ['courses'], club: ['club', { id: m[2] }], reqs: ['club', { id: m[2], reqs: 1 }], keep: ['clubKeep', { id: m[2] }], course: ['holes', { id: m[2] }], round: ['round', { id: m[2] }], event: ['event', { code: m[2] }], find: ['find'], qna: ['qnaList'], notices: ['notices'], dash: ['dash'], members: ['members'], pwreq: ['pwreqs'], refund: ['refunds'], fb: ['feedbacks'], meTier: ['meTier'], goldList: ['goldList'], points: ['mePoints'], mePoints: ['mePoints'] };
     var x = map[m[1]]; if (x) LZ.go(x[0], x[1] || {});
   };
   /* 단추 공통 처리: data-go / data-tab / data-act */

@@ -1220,3 +1220,13 @@ body[data-scr="me"] .pts,body[data-scr="me"] .ptwo,body[data-scr="me"] .kwrow,la
 .upr9 input[type=checkbox]{flex:0 0 auto;width:26px;height:26px;margin:0}
 .upr9 b{min-width:0;word-break:break-all;font-size:calc(16px*var(--k,1))}.upr9 .pill{flex:0 0 auto}
 .upr9 .btn{flex:0 0 auto;width:auto;margin:0;min-height:44px;padding:0 12px}
+
+/* v9.27 채팅 탭 */
+.tabs button .tn9{position:absolute;top:8px;left:50%;margin-left:8px;min-width:20px;height:20px;padding:0 5px;border-radius:99px;background:#D32F2F;color:#fff;font-style:normal;font-size:12px;font-weight:700;line-height:20px;text-align:center}
+.chm9 .mrow .chs9{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chm9 .mrow .t{min-width:0;flex:1 1 auto}.chm9 .cha9{flex:0 0 auto;font-size:calc(13px*var(--k,1));opacity:.65;white-space:nowrap}
+.chc9{display:grid;place-items:center;background:var(--g);color:#fff}.chc9 svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2}
+.chh9{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.chh9 button{flex:0 0 auto;width:48px;height:48px;border-radius:50%;border:0;background:var(--g);color:#fff;display:grid;place-items:center}
+.chh9 button svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
+.chpl9{max-height:52vh;overflow-y:auto;margin-top:10px}
