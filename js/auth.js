@@ -217,7 +217,7 @@
     nobar: true,
     show: async function (p, root) {
       var cfg = null; try { cfg = await LZ.api('cfg', { inv: store.get('lz.inv') || '' }, { noAuth: true }); if (cfg && cfg.appVer && LZ.pwa && LZ.pwa.verCheck) LZ.pwa.verCheck(cfg.appVer); LZ._kk = cfg.kakao ? cfg.kakao.key : ''; } catch (e) { /* 무시 */ }
-      var ref = store.get('lz.ref') || '', refNick = '', kon = !!(cfg && cfg.kakao), kerr = '';
+      var ref = store.get('lz.ref') || '', refNick = '', kon = !!(cfg && cfg.kakao && cfg.kjoin), kerr = '';   /* v9.30 카카오 확인은 관리자가 켰을 때만 */
       if (ref) { try { refNick = (await LZ.api('refName', { ref: ref }, { noAuth: true })).nick; } catch (e) { /* 무시 */ } }
       var dr = store.json('lz.jdraft'); if (dr && Date.now() - dr.at < 3600000) JK.nick = dr.nick || JK.nick; store.del('lz.jdraft');
       if (p.kcode) { var kc0 = p.kcode; p.kcode = ''; root.innerHTML = LZ.hdr('가입하기', { back: true, noBell: 1 }) + LZ.skeleton(3); try { var kc = await LZ.kakaoConfirm(kc0, 'join'); if (kc) { var k = await LZ.api('kakaoCheck', { kc: kc }, { noAuth: true, retry: 0 }); JK.kt = k.kt; JK.adm = k.adm; JK.at = Date.now(); } else kerr = '본인 카카오가 아니라고 하셨어요. 본인 카카오로 다시 확인해 주세요.'; } catch (e) { kerr = e.message; } }
@@ -277,11 +277,13 @@
       await LZ.refreshMe().catch(function () {});
       LZ.firstGuide = true;
       LZ.go(LZ.start(), {}, { reset: true });
-      LZ.sheet('<h2>가입했어요</h2><p class="muted">로그인은 닉네임 <b>' + esc(nick) + '</b>과 비밀번호 4자리로 해요. 비밀번호를 잊으면 로그인 화면의 "비밀번호를 잊었어요"에서 카카오로 찾아요.</p>' + (r.inv ? '<div class="box">' + esc(r.inv.name) + ' 클럽에 ' + (r.inv.joined ? '들어왔어요' : '가입 신청했어요. 캡틴이 함께하기를 누르면 홈에 생겨요') + '</div>' : '') +
+      LZ.sheet('<h2>가입했어요</h2><div class="jwel9"><div><b>' + esc(nick) + '</b><span>닉네임</span></div><div><b>숫자 4자리</b><span>비밀번호</span></div></div>' +
+        (r.inv ? '<div class="box jinv9"><b>' + esc(r.inv.name) + '</b> 클럽에 ' + (r.inv.joined ? '들어왔어요' + (r.inv.seed ? '<br>많이 가진 코스 <b>' + r.inv.seed + '개</b>를 내 수첩에 담았어요' : '') : '가입 신청했어요. 캡틴이 받아 주면 클럽 탭에 생겨요') + '</div>' + (r.inv.joined ? '<div class="row2"><button type="button" class="btn" data-act="sheetClose">내 수첩 보기</button><button type="button" class="btn o" data-act="jwChat" data-v="' + esc(r.inv.id || '') + '">클럽 채팅 가기</button></div>' : '') : '') +
         (LZ.store.get('lz.fsAsked') ? '' : '<div class="card tight fsask" style="margin-top:12px"><b>파크골프가 처음이세요?</b><p class="muted" style="margin:4px 0 10px">규칙 · 점수 세는 법 · 매너를 쉽게 정리했어요.</p><button type="button" class="btn" data-act="fsAskGo">' + LZ.ic('ball') + '파크골프 첫걸음 보기</button><button type="button" class="btn g" data-act="sheetClose">괜찮아요</button></div>'));
       try { LZ.store.set('lz.fsAsked', '1'); } catch (e2) { /* 기억 못 해도 한 번만(가입 직후) 보여요 */ }
     } catch (e) { LZ.busy(false); pin = ''; paintDots(); if (e.code === 'needkid') { JK.kt = ''; LZ.redraw(); } LZ.toast(e.message, 5500); }
   };
+  LZ.act.jwChat = function (el, mid) { LZ.closeSheet(); if (mid) LZ.go('chat', { mid: mid }); else LZ.go('chats', {}, { reset: true }); };
   LZ.act.fsAskGo = function () { LZ.closeSheet(); LZ.go('firstSteps'); };   // v7.0 #11 가입 직후 한 번: 첫걸음 안내
   /* 기존 회원: 다음 로그인 때 한 번 카카오 확인(카카오 화면을 못 열면 "다음에 하기") */
   LZ.screens.kakaoAsk = {

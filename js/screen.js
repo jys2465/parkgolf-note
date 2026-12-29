@@ -64,7 +64,7 @@
         var nsel = SEL ? Object.keys(SEL).length : 0, gn = S.me && S.me.gift ? S.me.gift : 0;
         if (!LZ.warmC9 && S.me && S.user.kind !== 'admin') { LZ.warmC9 = 1; setTimeout(function () { (S.me.moims || []).slice(0, 2).forEach(function (m, i) { setTimeout(function () { LZ.warm('moimGet', { id: m.id }); }, i * 500); }); }, 2000); }   // v9.22 내 클럽 화면을 미리 받아 둬요
         setTimeout(function () { var tb = document.querySelector('#app > .top'); if (tb) document.documentElement.style.setProperty('--topH', Math.round(tb.getBoundingClientRect().height) + 'px'); }, 0);   // v9.21.4 거르기 줄이 위 막대에 가리지 않게
-        root.innerHTML = LZ.hdr('내 수첩', { btns: '<button type="button" class="tb selb9' + (SEL ? ' on' : '') + '" data-act="cSelOn" aria-pressed="' + !!SEL + '"><span class="gat9">' + (SEL ? '해제' : '선택') + '</span></button>' }) + '<div id="syncbar" class="sync wait" hidden></div><div class="wrap clist v9list">' + (LZ.admNote ? LZ.admNote('홀 기록(내 수첩)·클럽 가입·라운드 기록') : '') + obCard() + askTop(r.asks) +
+        root.innerHTML = LZ.hdr('내 수첩', { btns: '<button type="button" class="tb selb9' + (SEL ? ' on' : '') + '" data-act="cSelOn" aria-pressed="' + !!SEL + '"><span class="gat9">' + (SEL ? '해제' : '선택') + '</span></button>' }) + '<div id="syncbar" class="sync wait" hidden></div><div class="wrap clist v9list">' + (LZ.admNote ? LZ.admNote('홀 기록(내 수첩)·클럽 가입·라운드 기록') : '') + obCard() + (SEL || q ? '' : (LZ.resumeBtn ? LZ.resumeBtn() : '')) + askTop(r.asks) +
           '<div class="stk9"><div class="flt9" role="tablist">' + FLT.map(function (x) { var cn = all.filter(function (c) { return fHit(c, x[0]); }).length; return '<button type="button" role="tab" aria-selected="' + (flt === x[0]) + '" class="' + (flt === x[0] ? 'on' : '') + '" data-act="cFltSet" data-v="' + x[0] + '">' + x[1] + ' <b>' + cn + '</b></button>'; }).join('') + '</div>' +
           '<label class="srch9">' + LZ.ic('search') + '<input type="search" id="cq" value="' + esc(q) + '" placeholder="코스 이름 찾기 · 초성도 돼요(ㅇㅅ)" aria-label="코스 이름이나 전장 거리로 찾기"></label>' +
           '<div class="srt9" role="group" aria-label="정렬">' + SORTS.map(function (x) { var on = sort === x[0]; return '<button type="button" class="' + (on ? 'on' : '') + '" data-act="cSortSet" data-v="' + x[0] + '" aria-pressed="' + on + '">' + x[1] + (on ? (dir > 0 ? ' ↑' : ' ↓') : '') + '</button>'; }).join('') + '</div></div>' +
@@ -378,9 +378,16 @@
   /* ═════════ 코스 화면(v8) ═════════ */
   var EDIT = '', NOTE = -1;
   function fixRecs(d) { if (!d.mine || !d.mine.length) d.mine = []; for (var i = 0; i < 18; i++) d.mine[i] = d.mine[i] || emptyRec(); if (!d.authors) d.authors = []; if (!d.clubs) d.clubs = []; if (!d.cmp) d.cmp = { id: '', name: '', n: 0 }; if (d.pub === undefined) d.pub = 1; if (d.course) { ['lay', 'slope', 'lay2', 'ca', 'hEd'].forEach(function (k) { if (!d.course[k]) d.course[k] = []; }); } return d; }
-  async function loadCourse(id, force) {
+  var BGN = 0, BGQ = Promise.resolve();   /* v9.28.1 뒤에서 저장 중인 홀 수 · 차례대로 보내는 줄 */
+  async function loadCourse(id, force, soft) {
     var who = store.get('lz.who.' + id) || '', cmp = store.get('lz.cmpBr') || '', key = id + '|' + cmp + '|' + who;
-    if (!force && CUR.key === key && CUR.d && Date.now() - CUR.at < 120000) return CUR.d;
+    if (!force && CUR.key === key && CUR.d) {
+      var age = Date.now() - CUR.at; if (age < 120000) return CUR.d;
+      if (soft && age < 6 * 3600000) {   /* v9.28.1 플레이: 가진 것으로 바로 그리고, 뒤에서 새로 받아요(그 사이 저장한 것이 없을 때만 바꿈) */
+        if (!CUR.bg && !BGN) { CUR.bg = 1; var k0 = key, w0 = LZ.wseq || 0; LZ.api('course', { id: id, who: who, cmp: cmp }, { quiet: 1 }).then(function (x) { if (CUR.key !== k0) return; if (!BGN && (LZ.wseq || 0) === w0 && !(ED && ED.dirty)) { CUR = { id: id, d: fixRecs(x), at: Date.now(), key: k0 }; } else { CUR.bg = 0; CUR.at = Date.now() - 100000; } }).catch(function () { if (CUR.key === k0) CUR.bg = 0; }); }
+        return CUR.d;
+      }
+    }
     var d = fixRecs(await LZ.api('course', { id: id, who: who, cmp: cmp }));
     CUR = { id: id, d: d, at: Date.now(), key: key }; S.unit = d.unit || S.unit;
     return d;
@@ -841,11 +848,11 @@
   LZ.screens.play = {
     wake: true, nobar: true,
     show: async function (p, root, alive) {
-      root.innerHTML = playHdr() + LZ.skeleton(3);
-      var d = await loadCourse(p.id); if (!alive()) return;
+      if (!(CUR.d && CUR.id === p.id)) root.innerHTML = playHdr() + LZ.skeleton(3);   /* 가진 코스면 빈 화면 없이 바로 */
+      var d = await loadCourse(p.id, false, true); if (!alive()) return;
       var c = d.course, n = nOf(c);
       plState(c.id);
-      if (p.done) { ED = null; paintDone(root, d, p.done); return; }
+      if (p.done) { ED = null; BIGV = false; bigOff(); paintDone(root, d, p.done); return; }
       var i = Math.max(0, Math.min(n - 1, p.hole || 0)), v = viewOf(d);
       store.set('lz.playAt.' + c.id, String(i));
       edInit(d, i, +p.shot || 0);
@@ -986,10 +993,35 @@
     root.innerHTML = playHdr() + '<div class="wrap play3 play2 v9play">' + playBody() + '</div>' + playFix();
     var ez = easyOn() && !ED.empty; document.body.classList.toggle('easy9', ez); document.body.classList.toggle('easyx', ez && EASYX);
     var tp = !SIMPLE && ED.d && ED.d.tips; if (tp && !ED.empty) { var tw = root.querySelector('.v9play'); if (tw) tw.insertAdjacentHTML('afterbegin', '<button type="button" class="tip9c" data-act="plTips">' + LZ.ic('bulb') + '<b>클럽 팁</b>' + (tp[ED.i] ? '<span>' + tp[ED.i] + '</span>' : '<small>첫 팁 남기기</small>') + '</button>'); }   // v9.3
+    var hr9 = root.querySelector('.v9play .hrow9'); if (hr9 && !ED.empty) hr9.insertAdjacentHTML('beforeend', '<button type="button" class="bgb9" data-act="plBig" aria-label="크게 보기">확대</button>');   /* v9.30 */
+    if (BIGV) bigPaint(); else bigOff();
     fitPad();
-    if (!ED.empty) setTimeout(playCoach, 450);
+    if (!ED.empty && !BIGV) setTimeout(function () { if (!BIGV) playCoach(); }, 450);
     var o = $('#plO'); if (o) o.addEventListener('input', function () { ED.r.o = o.value; ED.dirty = true; var t = $('.nrow .tx'); if (t) { t.innerHTML = o.value ? hiNote(o.value) : '없음'; t.classList.toggle('e', !o.value); } var ps = $('.pfix .pst'); if (ps) { ps.textContent = '● 고침 · “다음”을 누르면 저장'; ps.classList.add('no'); } });
   }
+  /* v9.30 크게 보기: 멀리서도 보이게 홀 · 파 거리 · 방향 · 볼스피드 · 특이사항만 화면 가득 — 이전/다음으로 넘기고, 고칠 때는 닫기 */
+  var BIGV = false;
+  function bigOff() { var e = document.getElementById('bigv9'); if (e) e.remove(); }
+  function bigPaint() {
+    bigOff(); if (!ED || ED.empty || LZ.cur().name !== 'play') { BIGV = false; return; }
+    var d = ED.d, c = d.course, i = ED.i, r = ED.r, h = c.holes[i] || [0, 0], L = layAt(c, i), ns = L && r.s2 ? nSh(c, i) : 1, rows = '';
+    for (var k = 0; k < ns; k++) { var x = ns > 1 ? shotOf(r, k) : r, bp = LZ.bsParts(ED.disp[k]); rows += '<div class="br"><small>' + (ns > 1 ? SHN[k] + ' · ' : '') + esc(LZ.refTxt(x)) + '</small><div class="lr lrb">' + LZ.lrTxt(x) + '</div><div class="bs">' + bp.t + '</div></div>'; }
+    var cn = String((d.cnote && (d.cnote.t || d.cnote)) || '').trim(), on = String(r.o || '').trim();
+    var e = document.createElement('div'); e.id = 'bigv9'; e.setAttribute('role', 'dialog'); e.setAttribute('aria-label', '크게 보기');
+    e.innerHTML = '<div class="bh"><b>' + (i > 8 ? '후반 ' + (i - 8) : i + 1) + '<small>홀</small></b><span>' + (+h[0] ? '파' + h[0] : '') + (+h[1] ? ' · ' + LZ.fmtM(h[1]) + 'm' : '') + '</span><button type="button" data-act="plBigOff">닫기</button></div>' +
+      '<div class="bb">' + (ED.isNew && !ED.dirty ? '<p class="be">아직 적지 않은 홀이에요<br><small>닫고 적어 주세요</small></p>' : rows) + (on ? '<p class="bn">' + esc(on).replace(/\n/g, '<br>') + '</p>' : '') + (typeof cn === 'string' && cn && cn !== '[object Object]' ? '<p class="bn c">' + esc(cn).replace(/\n/g, '<br>') + '</p>' : '') + '</div>' +
+      '<div class="bf"><button type="button" data-act="plBigNav" data-v="-1"' + (i ? '' : ' disabled') + '>‹ 이전</button><button type="button" class="nx" data-act="plBigNav" data-v="1">' + (i >= nOf(c) - 1 ? '끝' : '다음 ›') + '</button></div>';
+    document.body.appendChild(e);
+  }
+  LZ.act.plBig = function () { if (!ED || ED.empty) return; BIGV = true; try { if (LZ.coachOff) LZ.coachOff(); } catch (e) { /* 없으면 그만 */ } [].forEach.call(document.querySelectorAll('.coach,.coach9'), function (x) { x.remove(); }); bigPaint(); };
+  LZ.act.plBigOff = function () { BIGV = false; bigOff(); };
+  LZ.act.plBigNav = async function (el, v) {
+    if (!ED) return; var i = ED.i + (+v), id = ED.d.course.id, n = nOf(ED.d.course);
+    if (ED.dirty && !(await plSaveHole(true))) return;
+    if (i < 0) return; if (i >= n) { BIGV = false; bigOff(); LZ.go('play', { id: id, done: 'end' }, { replace: true, skipGuard: true }); return; }
+    await LZ.go('play', { id: id, hole: i, auto: 1 }, { replace: true, skipGuard: true });
+  };
+  window.addEventListener('popstate', function () { BIGV = false; bigOff(); });
   window.addEventListener('resize', function () { if (LZ.cur && LZ.cur().name === 'play') fitPad(); });
   LZ.act.plTips = function () { if (!ED) return; var c = ED.d.course, h = c.holes && c.holes[ED.i]; LZ.tipSheet(c.id, ED.i, c.name, h ? +h[0] : 0); };
   LZ.tipCount = function (cid, h, n) { if (ED && ED.d && ED.d.course.id === cid && ED.d.tips) { ED.d.tips[h] = n; if (ED.i === h && LZ.cur().name === 'play') { var b = $('.tip9c'); if (b) b.innerHTML = LZ.ic('bulb') + '<b>클럽 팁</b>' + (n ? '<span>' + n + '</span>' : '<small>첫 팁 남기기</small>'); } } };
@@ -1027,7 +1059,8 @@
     ED.dirty = true; rep();
     LZ.undo ? LZ.undo('예전 값으로 바꿨어요 · “다음”을 누르면 저장', function () { ED.r = bk; ED.disp = bkD; ED.dirty = bkDirty; rep(); }) : LZ.toast('예전 값으로 바꿨어요');
   };
-  async function plSaveHole() {
+  /** bg = 다음 홀로 넘어갈 때: 휴대폰에 먼저 반영하고 바로 넘어가요(서버에는 뒤에서 차례대로 · 신호가 약하면 보낼 것에 담아 둠) */
+  async function plSaveHole(bg) {
     if (!ED || ED.empty) return true; var d = ED.d, r = ED.r, i = ED.i, bm = basisOf(d), c = d.course;
     if (!ED.dirty && !ED.isNew) return true;
     if (S.user.st === 'expired') { LZ.toast('이용 기간이 끝나서 기록은 볼 수만 있어요', 4000); ED.dirty = false; return true; }
@@ -1035,17 +1068,23 @@
     if (r.s2 && layAt(c, i)) rec.s2 = Object.assign({}, r.s2, { vp: ED.disp[1] }); else delete rec.s2;
     if (rec.s2 && r.s3 && lay2At(c, i)) rec.s3 = Object.assign({}, r.s3, { vp: ED.disp[2] }); else delete rec.s3;
     var body = { cid: c.id, items: [{ i: i, rec: rec }], g: bm.g, h: bm.h, vg: v.g, vh: v.h };
-    try {
-      var out = await LZ.api('save', body);
-      if (Array.isArray(out.recs) && out.recs.length) { d.mine = out.recs; fixRecs(d); } else { d.mine[i] = Object.assign({}, r, { upd: out.upd }); delete d.mine[i].chg; }
+    var done = function (out) {
+      if (Array.isArray(out.recs) && out.recs.length) { if (bg && !out.switched) { var keep = d.mine; d.mine = out.recs; fixRecs(d); var one = d.mine[i]; d.mine = keep; d.mine[i] = one; } else { d.mine = out.recs; fixRecs(d); } } else { d.mine[i] = Object.assign({}, r, { upd: out.upd }); delete d.mine[i].chg; }
       if (out.mode && out.mode.g) d.mode = out.mode; else if (!d.mode) d.mode = { g: bm.g, h: bm.h };
       if (out.switched) basisSwitched(d, out.switched.to);
-      plState(c.id).pts += out.pts || (out.bonus && out.bonus.pts) || 0; plKeep();
-      ED.dirty = false; ED.isNew = false; CUR.at = Date.now(); return true;
-    } catch (e) {
-      if (e.code === 'net' || e.code === 'server') { LZ.queue.push('save', Object.assign({ br: S.br }, body)); d.mine[i] = Object.assign({}, r); ED.dirty = false; ED.isNew = false; LZ.toast('신호가 약해서 휴대폰에 먼저 저장했어요. 연결되면 보내요', 4000); return true; }
+      plState(c.id).pts += out.pts || (out.bonus && out.bonus.pts) || 0; plKeep(); if (CUR.d === d) CUR.at = Date.now();
+    };
+    var fail = function (e) {
+      if (e.code === 'net' || e.code === 'server') { LZ.queue.push('save', Object.assign({ br: S.br }, body)); d.mine[i] = Object.assign({}, r); LZ.toast('신호가 약해서 휴대폰에 먼저 저장했어요. 연결되면 보내요', 4000); return true; }
       LZ.toast(LZ.errText(e), 5000); return false;
+    };
+    if (bg) {
+      d.mine[i] = Object.assign({}, r, { upd: Date.now() }); delete d.mine[i].chg; if (!d.mode) d.mode = { g: bm.g, h: bm.h }; ED.dirty = false; ED.isNew = false; BGN++;
+      BGQ = BGQ.then(function () { return LZ.api('save', body, { quiet: 1 }).then(done, fail); }).catch(function () { /* 화면은 그대로 */ }).then(function () { BGN--; });
+      return true;
     }
+    try { var out = await LZ.api('save', body); done(out); ED.dirty = false; ED.isNew = false; return true; }
+    catch (e) { var ok9 = fail(e); if (ok9) { ED.dirty = false; ED.isNew = false; } return ok9; }
   }
   function basisSwitched(d, to) {
     d.mode = { g: to.g, h: to.h };
@@ -1059,7 +1098,7 @@
     var d = ED.d, i = ED.i, n = nOf(d.course), id = d.course.id, ns = nSh(d.course, i);
     if (!ED.empty && layAt(d.course, i) && ED.r.s2 && ED.shot < ns - 1) { ED.shot++; rep(); return; }   // 1st → 2nd → 3rd → 다음 홀
     var wrote = !ED.empty && (ED.dirty || ED.isNew);
-    if (!(await plSaveHole())) return;
+    if (!(await plSaveHole(true))) return;
     if (wrote) { flash('✓ ' + (i > 8 ? (i - 8) + '홀 (' + (i + 1) + '홀)' : (i + 1) + '홀') + ' 저장'); LZ.v9 && LZ.v9.buzz && LZ.v9.buzz(); }
     if (i >= n - 1) LZ.go('play', { id: id, done: 'end' }, { replace: true, skipGuard: true });
     else if (n === 18 && i === 8) LZ.go('play', { id: id, done: 'rest' }, { replace: true, skipGuard: true });
@@ -1067,7 +1106,7 @@
   };
   LZ.act.plNav = async function (el, v) {
     if (+v < 0 && ED.shot > 0) { ED.shot--; rep(); return; }
-    var i = ED.i + (+v), id = ED.d.course.id; if (i < 0) return; if (ED.dirty && !(await plSaveHole())) return; goHole(id, i);
+    var i = ED.i + (+v), id = ED.d.course.id; if (i < 0) return; if (ED.dirty && !(await plSaveHole(true))) return; goHole(id, i);
   };
 
   /* ═════════ 파 · 거리 넣기(플레이하며): 파 3·4·5·6 + 숫자판(소수 한 자리) ═════════ */

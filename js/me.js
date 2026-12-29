@@ -245,7 +245,6 @@
         '<div class="hdr9">배우기</div><div class="hg9">' +
           tile('ball', '파크골프 첫걸음', '규칙 · 점수 · 매너', 'data-go="firstSteps"') +
           tile('book', '사용 안내', '그림으로 보는 기준', 'data-go="guide"') +
-          tile('trophy', '시상식 안내', '상 · 발표 · 결과 그림', 'data-go="awGuide"') +
           tile('help', '따라 하기 다시', '홈 · 플레이 말풍선', 'data-act="coachAgain"') + '</div>' +
         '<div class="hdr9">도움 받기</div><div class="hg9">' +
           (m.qnaOn ? tile('chat', '문의하기', '관리자에게 1:1' + (m.qna ? ' · 답변 ' + m.qna : ''), 'data-go="qnaList"') : '') +

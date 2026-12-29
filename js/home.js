@@ -50,13 +50,14 @@
       var li = function (icon, t, s, attrs) { return '<button type="button" class="li cont" ' + attrs + '>' + LZ.ic(icon, 'gi') + '<div class="t"><b>' + t + '</b>' + (s ? '<span class="su">' + s + '</span>' : '') + '</div>' + LZ.ic('chev') + '</button>'; };
       root.innerHTML = LZ.hdr('클럽') + '<div id="syncbar" class="sync wait" hidden></div><div class="wrap v8">' +
         '<div class="hme"><button type="button" class="hav" data-go="me" aria-label="내 정보 · 프로필 사진">' + LZ.avatar(me, 'lg') + '</button><div class="t"><h1 class="vt hi hname">' + (adm ? '관리자님, 안녕하세요' : esc(LZ.nim(me.nick)) + ', 안녕하세요') + '</h1><span class="su">' + (adm ? '관리자' : '') + (me.created ? (adm ? ' · ' : '') + '함께한 지 ' + LZ.daysSince(me.created) + '일' : '') + '</span></div></div>' +
-        (!adm && m.own ? (function (o) { var n = (o.pay || 0) + (o.refund || 0) + (o.qna || 0) + (o.pw || 0) + (o.gold || 0); return n ? '<button type="button" class="admtodo9" data-act="admEnter">' + LZ.ic('shield') + '<span><b>관리 · 처리할 일 ' + n + '건</b><small>' + [['결제', o.pay], ['환불', o.refund], ['문의', o.qna], ['비밀번호', o.pw], ['골드 만기', o.gold]].filter(function (x) { return x[1]; }).map(function (x) { return x[0] + ' ' + x[1]; }).join(' · ') + '</small></span>' + LZ.ic('chev') + '</button>' : ''; })(m.own) : '') +
-        homeAlerts(me, m) + (adm ? '' : resumeCard(m) + banner(me, m, book)) +
+        (!adm && m.own ? (function (o) { var n = (o.pay || 0) + (o.refund || 0) + (o.qna || 0) + (o.pw || 0) + (o.gold || 0); return n ? '<div class="admtd9"><button type="button" class="admtodo9" data-act="admEnter">' + LZ.ic('shield') + '<span><b>관리 · 처리할 일 ' + n + '건</b></span>' + LZ.ic('chev') + '</button><div class="admch9">' + [['결제', o.pay, 'pay'], ['환불', o.refund, 'refund'], ['문의', o.qna, 'qna'], ['비밀번호', o.pw, 'pwreq']].filter(function (x) { return x[1]; }).map(function (x) { return '<button type="button" data-act="admTo" data-v="' + x[2] + '">' + x[0] + ' <b>' + x[1] + '</b> ›</button>'; }).join('') + '</div></div>' : ''; })(m.own) : '') +
+        homeAlerts(me, m) + (adm ? '' : banner(me, m, book)) +
         (adm ? LZ.admNote() + '<button type="button" class="btn o" data-go="dash">' + LZ.ic('gear') + '관리 현황판</button>'
           : '') +
         (m.round ? '<div class="sec">진행 중</div><div class="list">' + li('flag', '라운드 ' + esc(m.round.code), esc(m.round.fname), 'data-go="round" data-p=\'' + esc(JSON.stringify({ id: m.round.id })) + '\'') + '</div>' : '') +
         (adm ? '' :   // v7.1.1 §13 관리자 계정 홈에는 '내 클럽'·클럽 수를 보이지 않음
         '<div class="mk9 mk9t"><button type="button" data-go="find">' + LZ.ic('search') + '클럽 찾기</button><button type="button" data-go="make">' + LZ.ic('plus') + '클럽 만들기</button></div>' +
+        '<button type="button" class="kinv9" data-act="homeInvite">' + LZ.ic('kakao') + '<b>카카오로 친구 초대하기</b></button>' + waitRows(m) +
         '<div class="hdrr9"><span>내 클럽' + (moims.length ? ' ' + moims.length : '') + '</span>' + (moims.length ? '<button type="button" data-go="myclubs">모두 보기' + LZ.ic('chev') + '</button>' : '') + '</div>' +
         (moims.length ? '<div class="list clubs clubs9">' + moims.slice(0, 2).map(clubRow).join('') + '</div>' + (moims.length > 2 ? '<button type="button" class="lnk more9" data-go="myclubs">' + (moims.length - 2) + '개 더 보기</button>' : '')
           : '<div class="list clubs clubs9"><p class="muted" style="margin:0;padding:16px">아직 함께하는 클럽이 없어요. 위에서 클럽을 찾거나 만들어 보세요.</p></div>')) + '' + '</div>';
@@ -71,6 +72,7 @@
   function banner(me, m, book) {
     var sl = [], one = (m.moims || [])[0];
     sl.push({ c: 'b1', k: '처음이세요?', t: '그림 3장으로 바로 시작', s: '코스 등록 · 수첩 받기 · 홀 적기', a: 'data-go="howto"' });
+    sl.push({ c: 'b4', k: '파크골프 첫걸음', t: '규칙 · 점수 · 매너 여섯 가지', s: '처음 치는 분도 바로 함께', a: 'data-go="firstSteps"' });   /* v9.29 */
     sl.push({ c: 'b2', k: '내 수첩', t: book, s: '코스를 열고 홀마다 적어요', a: 'data-act="openMyBook"' });
     sl.push({ c: 'b3', k: '코스 등록', t: '수첩을 찍거나 이름만 넣어요', s: '사진으로 등록 · 직접 등록', a: 'data-tabgo="courses"' });
     sl.push(one ? { c: 'b5', k: '클럽', t: '수첩 나누기 · 채팅 · 사진첩', s: esc(one.name) + '에서 함께해요', a: 'data-go="club" data-p=\'' + esc(JSON.stringify({ id: one.id })) + '\'' } : { c: 'b5', k: '클럽', t: '클럽에서 함께 기록해요', s: '찾기 · 만들기 · 초대 링크', a: 'data-go="find"' });
@@ -79,6 +81,24 @@
   }
   document.addEventListener('click', function (e) { var b = e.target.closest('[data-tabgo]'); if (b) LZ.go(b.dataset.tabgo, {}, { reset: true }); });
   /** 이어서 플레이: 코스 이름 · 진행 막대 · “7홀 ›” */
+  /* v9.30 첫 화면(내 수첩) 맨 위: 이어서 치기 큰 단추 — 마지막에 적던 코스 · 그 홀로 바로 */
+  LZ.resumeBtn = function () {
+    var l = S.me && S.me.last; if (!l || !S.user || S.user.kind === 'admin') return '';
+    var n = l.n || 18, f = l.filled || 0, hn = l.hole > 8 ? '후반 ' + (l.hole - 8) + '홀' : (l.hole + 1) + '홀';
+    return '<button type="button" class="rsb9" data-act="resume" aria-label="이어서 치기 · ' + esc(l.name) + ' ' + hn + '부터"><span class="pl">' + LZ.ic('play') + '</span><span class="t"><small>이어서 치기</small><b>' + esc(l.name) + '</b><span class="bar"><i style="width:' + Math.round(f / n * 100) + '%"></i></span></span><em>' + hn + '<small>부터</small></em></button>';
+  };
+  /* v9.30 캡틴 승인을 기다리는 클럽 */
+  function waitRows(m) { var w = (m && m.waits) || []; return w.length ? '<div class="list clubs clubs9 wt9">' + w.map(function (x) { return '<div class="li"><div class="t"><b>' + esc(x.name) + '</b><span class="su">캡틴이 받아 주면 여기에 생겨요</span></div><span class="pill wtp9">캡틴 승인 대기 중</span></div>'; }).join('') + '</div>' : ''; }
+  LZ.waitRows = waitRows;
+  /* v9.30 클럽 탭: 카카오로 친구 초대하기 — 클럽이 하나면 바로, 여럿이면 고르고, 없으면 앱만 소개 */
+  function homeInvGo(m) { if (m && m.code) LZ.kakaoShare(clubInvText(m), inviteUrl(m)); else LZ.kakaoShare('⛳ 파크골프 공략수첩\n홀마다 방향 · 볼스피드를 적는 수첩 · 무료', LZ.APP_URL + '?ref=' + S.user.uid + '&inv=0'); }
+  LZ.act.admTo = function (el, v) { LZ.goTo('adm:' + v); };   /* v9.30 처리할 일 단추 → 그 화면으로 바로 */
+  LZ.act.homeInvite = function () {
+    var ms = ((S.me && S.me.moims) || []).filter(function (x) { return x.code; });
+    if (ms.length < 2) { homeInvGo(ms[0]); return; }
+    LZ.sheet('<h2>어느 클럽으로 초대할까요?</h2>' + ms.map(function (x, i) { return '<button type="button" class="opt" data-act="homeInvPick" data-v="' + i + '"><b>' + esc(x.name) + '</b><span>링크를 누르면 가입 신청까지</span></button>'; }).join(''));
+  };
+  LZ.act.homeInvPick = function (el, v) { LZ.closeSheet(); var ms = ((S.me && S.me.moims) || []).filter(function (x) { return x.code; }); homeInvGo(ms[+v]); };
   function resumeCard(m) {
     var l = m.last; if (!l) return '';
     var n = l.n || 18, f = l.filled || 0, hn = l.hole > 8 ? (l.hole - 8) + '홀 (' + (l.hole + 1) + ')' : (l.hole + 1) + '홀';
@@ -114,7 +134,7 @@
       var me = S.user, moims = S.me.moims || [], capN = moims.filter(function (x) { return x.role === 'cap'; }).length, sc = S.me.seat || {};
       root.innerHTML = LZ.hdr('내 클럽', { back: true }) + '<div class="wrap">' +
         '<h1 class="ct9">내 클럽 ' + moims.length + '개</h1><p class="cap9">운영 ' + capN + '개' + (me.pass && !me.pass.blue.unl ? ' · 무료 만들기 ' + me.pass.blue.left + '번 남음' : '') + '</p>' +
-        (moims.length ? '<div class="list clubs clubs9">' + moims.map(clubRow).join('') + '</div>' : '<div class="list"><p class="muted" style="margin:0;padding:16px">아직 함께하는 클럽이 없어요. 아래에서 찾거나 만들어 보세요.</p></div>') +
+        waitRows(S.me) + (moims.length ? '<div class="list clubs clubs9">' + moims.map(clubRow).join('') + '</div>' : '<div class="list"><p class="muted" style="margin:0;padding:16px">아직 함께하는 클럽이 없어요. 아래에서 찾거나 만들어 보세요.</p></div>') +
         '<div class="mk9"><button type="button" data-go="find">' + LZ.ic('search') + '클럽 찾기</button><button type="button" data-go="make">' + LZ.ic('plus') + '클럽 만들기</button></div></div>';
     }
   };
