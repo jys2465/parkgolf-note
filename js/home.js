@@ -20,7 +20,7 @@
     if (m.reqs) sub.push('가입 신청 ' + m.reqs + '건');
     var cn = S.me && S.me.chat && S.me.chat[m.id]; if (cn) sub.push('새 채팅 ' + cn);
     if (m.live) extra = '지금 기록 중 ' + m.live + '명'; 
-    return '<button type="button" class="li clr"' + LZ.clubCol(m) + ' data-go="club" data-p=\'' + esc(JSON.stringify({ id: m.id })) + '\'><div class="t"><b>' + esc(m.name) + (m.role === 'cap' ? ' <span class="chip cap">캡틴</span>' : m.role === 'mgr' ? ' <span class="chip mgr">매니저</span>' : '') + (m.locked ? ' <span class="chip gray">' + LZ.ic('lock') + ' 잠김</span>' : m.meLock ? ' <span class="chip gray">' + LZ.ic('lock') + ' 보기만</span>' : '') + '</b><span class="su">' + esc(sub.join(' · ')) + '</span>' + (extra ? '<span class="su">' + esc(extra) + '</span>' : '') + '</div>' + LZ.ic('chev') + '</button>';
+    return '<button type="button" class="li clr" data-oid="' + esc(m.id) + '"' + LZ.clubCol(m) + ' data-go="club" data-p=\'' + esc(JSON.stringify({ id: m.id })) + '\'><div class="t"><b>' + esc(m.name) + (m.role === 'cap' ? ' <span class="chip cap">캡틴</span>' : m.role === 'mgr' ? ' <span class="chip mgr">매니저</span>' : '') + (m.locked ? ' <span class="chip gray">' + LZ.ic('lock') + ' 잠김</span>' : m.meLock ? ' <span class="chip gray">' + LZ.ic('lock') + ' 보기만</span>' : '') + '</b><span class="su">' + esc(sub.join(' · ')) + '</span>' + (extra ? '<span class="su">' + esc(extra) + '</span>' : '') + '</div>' + LZ.ic('chev') + '</button>';
   }
   /** v8 홈 알림 한 줄: 가장 급한 것 하나(회원권 끝남 → 잠긴 클럽 → 캡틴 넘겨받기 → 이용 정지), 나머지는 ⓘ 안 */
   function homeAlerts(me, m) {
@@ -87,6 +87,12 @@
     var n = l.n || 18, f = l.filled || 0, hn = l.hole > 8 ? '후반 ' + (l.hole - 8) + '홀' : (l.hole + 1) + '홀';
     return '<button type="button" class="rsb9" data-act="resume" aria-label="이어서 치기 · ' + esc(l.name) + ' ' + hn + '부터"><span class="pl">' + LZ.ic('play') + '</span><span class="t"><small>이어서 치기</small><b>' + esc(l.name) + '</b><span class="bar"><i style="width:' + Math.round(f / n * 100) + '%"></i></span></span><em>' + hn + '<small>부터</small></em></button>';
   };
+  /* v9.31 목록 끌어서 차례 바꾸기(회원마다 기억) — 줄이 둘 넘을 때만 손잡이 */
+  function ordOn(box, k, local) {
+    if (!box || !LZ.dragSort) return; var rows = box.querySelectorAll('[data-oid]'); if (rows.length < 2) return;
+    [].forEach.call(rows, function (r) { if (!r.querySelector('.dh9')) { var b = r.querySelector('b'); r.insertAdjacentHTML('afterbegin', LZ.dh9(b ? b.textContent : '')); } });
+    LZ.dragSort(box, '[data-oid]', function (ids) { try { if (local) local(ids); } catch (e) { /* 화면만 */ } LZ.api('ordSet', { k: k, ids: ids }, { retry: 0, quiet: 1 }).then(function () { LZ.toast('차례를 기억했어요', 1800); }).catch(function (e) { LZ.toast(LZ.errText(e), 4000); }); });
+  }
   /* v9.30 캡틴 승인을 기다리는 클럽 */
   function waitRows(m) { var w = (m && m.waits) || []; return w.length ? '<div class="list clubs clubs9 wt9">' + w.map(function (x) { return '<div class="li"><div class="t"><b>' + esc(x.name) + '</b><span class="su">캡틴이 받아 주면 여기에 생겨요</span></div><span class="pill wtp9">캡틴 승인 대기 중</span></div>'; }).join('') + '</div>' : ''; }
   LZ.waitRows = waitRows;
@@ -136,6 +142,7 @@
         '<h1 class="ct9">내 클럽 ' + moims.length + '개</h1><p class="cap9">운영 ' + capN + '개' + (me.pass && !me.pass.blue.unl ? ' · 무료 만들기 ' + me.pass.blue.left + '번 남음' : '') + '</p>' +
         waitRows(S.me) + (moims.length ? '<div class="list clubs clubs9">' + moims.map(clubRow).join('') + '</div>' : '<div class="list"><p class="muted" style="margin:0;padding:16px">아직 함께하는 클럽이 없어요. 아래에서 찾거나 만들어 보세요.</p></div>') +
         '<div class="mk9"><button type="button" data-go="find">' + LZ.ic('search') + '클럽 찾기</button><button type="button" data-go="make">' + LZ.ic('plus') + '클럽 만들기</button></div></div>';
+      ordOn(root.querySelector('.clubs9:not(.wt9)'), 'clubs', function (ids) { S.me.moims = ids.map(function (id) { return moims.filter(function (x) { return x.id === id; })[0]; }).filter(Boolean); });
     }
   };
 
@@ -847,14 +854,21 @@
   LZ.act.memTap = function (el, v) { var o = typeof v === 'string' ? JSON.parse(v) : v; LZ.go('memberBook', { uid: o.uid, nick: o.nick }); };   // v9.24 회원을 누르면 그분 수첩 화면(1:1 대화 · 수첩 보내기도 거기)
   /* v9.27 채팅 탭: 위에 내 클럽 채팅(가입한 순) · 아래에 1:1 대화 · + 를 누르면 대화할 회원 목록 */
   var CHM = null;
-  function chmRow(x, club) { return '<button type="button" class="li mrow" data-go="chat" data-p=\'' + esc(JSON.stringify({ mid: x.mid })) + '\'>' + (club ? '<div class="av chc9"' + LZ.clubCol(x) + '>' + LZ.ic('club') + '</div>' : LZ.avatar(x)) + '<div class="t"><b>' + esc(club ? x.name : x.nick) + (x.blk ? ' <span class="pill">막음</span>' : '') + '</b><span class="su chs9">' + esc(x.text || (club ? '아직 글이 없어요' : '')) + '</span></div>' + (x.n ? '<em class="cnt">' + (x.n > 99 ? '99+' : x.n) + '</em>' : x.at ? '<span class="cha9">' + LZ.ago(x.at) + '</span>' : '') + '</button>'; }
+  function chmRow(x, club) { return '<button type="button" class="li mrow' + (club ? '' : ' dmr9') + '" data-oid="' + esc(x.mid) + '" data-go="chat" data-p=\'' + esc(JSON.stringify({ mid: x.mid })) + '\'>' + (club ? '<div class="av chc9"' + LZ.clubCol(x) + '>' + LZ.ic('club') + '</div>' : LZ.avatar(x)) + '<div class="t"><b>' + esc(club ? x.name : x.nick) + (x.blk ? ' <span class="pill">막음</span>' : '') + '</b><span class="su chs9">' + esc(x.text || (club ? '아직 글이 없어요' : '')) + '</span></div>' + (x.n ? '<em class="cnt">' + (x.n > 99 ? '99+' : x.n) + '</em>' : x.at ? '<span class="cha9">' + LZ.ago(x.at) + '</span>' : '') + '</button>'; }
   function chmPaint(root) {
     var d = CHM;
     root.innerHTML = LZ.hdr('채팅', {}) + '<div class="wrap v8 chm9"><div class="hdr9">클럽 채팅</div>' +
-      (d.clubs.length ? '<div class="list">' + d.clubs.map(function (x) { return chmRow(x, 1); }).join('') + '</div>' : '<div class="list"><p class="muted" style="margin:0;padding:16px">아직 함께하는 클럽이 없어요.</p></div>') +
+      (d.clubs.length ? '<div class="list chl9" id="chmC">' + d.clubs.map(function (x) { return chmRow(x, 1); }).join('') + '</div>' : '<div class="list"><p class="muted" style="margin:0;padding:16px">아직 함께하는 클럽이 없어요.</p></div>') +
       '<div class="hdr9 chh9"><span>1:1 대화</span><button type="button" data-act="chNew" aria-label="새 대화">' + LZ.ic('plus') + '</button></div>' +
-      (d.dms.length ? '<div class="list">' + d.dms.map(function (x) { return chmRow(x, 0); }).join('') + '</div>' : '<div class="list"><p class="muted" style="margin:0;padding:16px">아직 1:1 대화가 없어요.</p></div>') + '</div>';
+      (d.dms.length ? '<div class="list chl9" id="chmD">' + d.dms.map(function (x) { return chmRow(x, 0); }).join('') + '</div>' : '<div class="list"><p class="muted" style="margin:0;padding:16px">아직 1:1 대화가 없어요.</p></div>') + '</div>';
     LZ.fillImgs && LZ.fillImgs(root);
+    var re = function (k) { return function (ids) { var by = {}; d[k].forEach(function (x) { by[x.mid] = x; }); d[k] = ids.map(function (id) { return by[id]; }).filter(Boolean); }; };
+    ordOn($('#chmC'), 'chats', re('clubs')); ordOn($('#chmD'), 'dms', re('dms'));
+    if (LZ.swipeDel) LZ.swipeDel($('#chmD'), '.dmr9', async function (r) {   /* v9.31 1:1 대화 줄을 왼쪽으로 밀어 나가기(물어보고) */
+      var mid = r.getAttribute('data-oid'), nm = (r.querySelector('b') || {}).textContent || '';
+      if (!(await LZ.confirm('“' + nm.trim() + '” 대화방에서 나갈까요?', '내 화면에서 대화 내용이 모두 지워져요. 상대 화면은 그대로예요.', '나가기', 'r'))) return;
+      try { await LZ.api('dmLeave', { mid: mid }, { retry: 0 }); CHM.dms = CHM.dms.filter(function (x) { return x.mid !== mid; }); chmPaint($('#app')); LZ.toast('나갔어요', 2000); } catch (e) { LZ.toast(LZ.errText(e), 4000); }
+    });
   }
   LZ.screens.chats = {
     tab: 'chats',

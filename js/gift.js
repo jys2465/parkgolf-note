@@ -367,10 +367,11 @@
   LZ.act.cDrop = async function (el, v) {
     var o = typeof v === 'string' ? JSON.parse(v) : v; LZ.closeSheet();
     var y = await LZ.confirm('코스를 지울까요?', '“' + o.name + '”에 적은 내 기록까지 지워요. 지운 뒤 5초 동안 되돌릴 수 있어요.', '지우기', 'r'); if (!y) return;
-    var gone = false; LZ.delPend = o.id; fresh(); LZ.go('courses', {}, { reset: true });
-    var run = async function () { if (gone) return; gone = true; clearTimeout(t); LZ.delFlush = null; try { await LZ.api('courseDrop', { id: o.id }, { retry: 0 }); } catch (e) { LZ.toast(LZ.errText(e), 4500); } LZ.delPend = ''; fresh(); if (LZ.cur().name === 'courses') LZ.redraw(); };
+    var gone = false, last0 = S.me && S.me.last; if (last0 && last0.cid === o.id) S.me.last = null;   /* v9.31 지운 코스는 이어서 치기에서도 바로 빠짐 */
+    LZ.delPend = o.id; fresh(); LZ.go('courses', {}, { reset: true });
+    var run = async function () { if (gone) return; gone = true; clearTimeout(t); LZ.delFlush = null; try { await LZ.api('courseDrop', { id: o.id }, { retry: 0 }); } catch (e) { LZ.toast(LZ.errText(e), 4500); } LZ.delPend = ''; fresh(); try { await LZ.refreshMe(true); } catch (e3) { /* 다음에 */ } if (LZ.cur().name === 'courses') LZ.redraw(); };
     var t = setTimeout(run, 5500); LZ.delFlush = run;   /* 앱을 닫거나 다른 앱으로 가면 바로 지워요 */
-    LZ.undo('“' + o.name + '”을 지웠어요', function () { if (gone) return; gone = true; clearTimeout(t); LZ.delFlush = null; LZ.delPend = ''; fresh(); LZ.toast('되돌렸어요'); if (LZ.cur().name === 'courses') LZ.redraw(); }, 5000);
+    LZ.undo('“' + o.name + '”을 지웠어요', function () { if (gone) return; gone = true; clearTimeout(t); LZ.delFlush = null; LZ.delPend = ''; if (last0 && S.me && !S.me.last) S.me.last = last0; fresh(); LZ.toast('되돌렸어요'); if (LZ.cur().name === 'courses') LZ.redraw(); }, 5000);
   };
   /* 채팅 [＋]: 수첩 보내기 · 코스 요청 · 회원 부르기 */
   LZ.act.chatPlus = function () {

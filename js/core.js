@@ -417,6 +417,35 @@
      → 응답이 끊겨 다시 보내도 결제·환불·회원권 옮기기·클럽 만들기가 두 번 되지 않아요. 번호 없이 보내는 쓰기(o.rq === false)는 저절로 다시 보내지 않아요 */
   var READS = /^(chatList|mStay|chatHome|stdHub|stdPull|memberBook|courseFind|clog|clogList|backup|cfg|firstSteps|firstAdmin|guideCards|guideAdmin|me|ping|bye|nickCheck|depGet|courses|course|nameCheck|prefs|trust|qnaList|noticeList|payInfo|payList|points|ptLook|ptOwe|packList|goldList|goldCand|members|dash|adminCfg|log|refundInfo|refundList|imgGet|joinCheck|refName|moimFind|moimCode|moimGet|moimAll|feedbackList|fieldList|roundGet|roundMine|eventGet|eventBoard|capDash|eventMine|kakaoCheck|kakaoPeek|pwKakao|pwReqStatus|pwReqList|meetGet|stamps|clubRank|tipList|albumList|vsGet|bioList|giftPeers|giftList|giftGet|giftClub|giftWho|dmRooms|scanPing|bookExport|chatList|chatFind|chatMedia)$/;
   LZ.isRead = function (a) { return READS.test(a); };
+  /* v9.31 목록 끌어서 차례 바꾸기: 줄 안의 손잡이(.dh9)를 잡고 위아래로 — 놓으면 done(줄들의 data-oid 차례) */
+  LZ.dragSort = function (box, rowSel, done) {
+    if (!box || box._ds9) return; box._ds9 = 1; var row = null, moved = false, pid = null;
+    var rows = function () { return [].filter.call(box.querySelectorAll(rowSel), function (r) { return r.parentNode === box || box.contains(r); }); };
+    box.addEventListener('pointerdown', function (e) { var h = e.target.closest ? e.target.closest('.dh9') : null; if (!h || !box.contains(h)) return; row = h.closest(rowSel); if (!row) return; e.preventDefault(); e.stopPropagation(); moved = false; pid = e.pointerId; try { h.setPointerCapture(pid); } catch (e1) { /* 없어도 됨 */ } row.classList.add('drag9'); LZ.buzz && LZ.buzz(); });
+    box.addEventListener('pointermove', function (e) {
+      if (!row || e.pointerId !== pid) return; e.preventDefault(); var y = e.clientY, all = rows(), i;
+      for (i = 0; i < all.length; i++) { var r = all[i]; if (r === row) continue; var b = r.getBoundingClientRect(), mid = b.top + b.height / 2, mine = row.getBoundingClientRect();
+        if (mine.top > b.top && y < mid) { r.parentNode.insertBefore(row, r); moved = true; break; }
+        if (mine.top < b.top && y > mid) { r.parentNode.insertBefore(row, r.nextSibling); moved = true; break; } }
+    });
+    var end = function (e) { if (!row || (e && e.pointerId !== pid)) return; row.classList.remove('drag9'); var m = moved; row = null; pid = null; if (m) done(rows().map(function (r) { return r.getAttribute('data-oid'); }).filter(Boolean)); };
+    box.addEventListener('pointerup', end); box.addEventListener('pointercancel', end);
+    box.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('.dh9')) { e.preventDefault(); e.stopPropagation(); } }, true);
+  };
+  LZ.dh9 = function (name) { return '<span class="dh9" role="button" aria-label="' + esc(name || '') + ' 차례 바꾸기 · 잡고 위아래로">' + LZ.ic('sort') + '</span>'; };
+  /* v9.31 줄을 왼쪽으로 밀어 지우기: 90px 넘게 밀고 놓으면 ask(줄) — 물어보고 지우는 것은 ask 가 함 */
+  LZ.swipeDel = function (box, rowSel, ask) {
+    if (!box || box._sw9) return; box._sw9 = 1; var row = null, x0 = 0, y0 = 0, dx = 0, on = false, kill = 0;
+    box.addEventListener('touchstart', function (e) { var t = e.target.closest ? e.target.closest(rowSel) : null; if (!t || !box.contains(t) || e.touches.length !== 1 || (e.target.closest && e.target.closest('.dh9, input, textarea'))) { row = null; return; } row = t; x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; dx = 0; on = false; }, { passive: true });
+    box.addEventListener('touchmove', function (e) {
+      if (!row) return; var mx = e.touches[0].clientX - x0, my = e.touches[0].clientY - y0;
+      if (!on) { if (Math.abs(my) > 12 && Math.abs(my) > Math.abs(mx)) { row = null; return; } if (mx < -14 && Math.abs(mx) > Math.abs(my) * 1.5) { on = true; row.classList.add('sw9'); } else return; }
+      dx = Math.min(0, Math.max(-140, mx)); row.style.transform = 'translateX(' + dx + 'px)'; row.classList.toggle('sw9go', dx < -90);
+    }, { passive: true });
+    var end = function () { if (!row) return; var r = row, go = on && dx < -90; row = null; r.style.transition = 'transform .18s'; r.style.transform = ''; setTimeout(function () { r.style.transition = ''; r.classList.remove('sw9', 'sw9go'); }, 200); if (on) kill = Date.now(); if (go) { LZ.buzz && LZ.buzz(); ask(r); } };
+    box.addEventListener('touchend', end); box.addEventListener('touchcancel', function () { if (row) { row.style.transform = ''; row.classList.remove('sw9', 'sw9go'); row = null; } });
+    box.addEventListener('click', function (e) { if (Date.now() - kill < 400) { e.preventDefault(); e.stopPropagation(); } }, true);
+  };
   /* v9.23 화면 오류 · 사진 읽기 시간을 서버에 남겨요(이름 없이 · 한 번 켤 때 5건까지 · 같은 오류는 한 번만) */
   var ERRN = 0, ERRS = {};
   LZ.clog = function (k, o) { try { if (!S.user || !navigator.onLine) return; LZ.api('clog', Object.assign({ k: k, ver: window.LZ_VER || '', scr: ((LZ.cur && LZ.cur()) || {}).name || '' }, o), { retry: 0, quiet: 1 }).catch(function () { /* 기록은 덤 */ }); } catch (e) { /* 기록은 덤 */ } };
