@@ -1302,3 +1302,6 @@ body[data-scr="me"] .pts,body[data-scr="me"] .ptwo,body[data-scr="me"] .kwrow,la
 .sw9::after{content:"지우기";position:absolute;top:0;bottom:0;left:100%;width:140px;display:flex;align-items:center;padding-left:18px;background:#C62828;color:#fff;font-weight:700;font-size:calc(16px*var(--k,1))}
 .dmr9.sw9::after{content:"나가기"}.sw9go::after{background:#8E1B1B}
 .chl9,.v9list{overflow-x:clip}
+
+/* v9.31.1 후반 탭: 홀 번호 아래에 전체 홀 번호 */
+.tr9 td.h .hn9{display:block;font-size:calc(11px*var(--k,1));font-weight:500;opacity:.6;line-height:1.1;white-space:nowrap}

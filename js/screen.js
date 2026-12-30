@@ -416,6 +416,7 @@
     var diff = v.g !== bm.g || v.h !== bm.h, filled = d.mine.slice(0, n).filter(function (r) { return r.r; }).length, ed = EDIT === c.id;
     var cmpName = mode === 'avg' ? '클럽 평균' : mode === 'mem' ? (d.pick ? d.pick.nick : '클럽 회원') : '끔';
     var empt = 0; if (mode === 'mem' && d.pick) d.pick.recs.forEach(function (r, i) { if (i < n && r.r && !d.mine[i].r) empt++; });
+    if (n === 18 && HV9 !== c.id) store.set('lz.half2.' + c.id, start > 8 ? 'b' : 'f');   /* v9.31.1 코스를 열면 이어서 칠 홀이 있는 쪽(전반/후반)이 먼저 — 탭을 직접 누르면 그 화면에 있는 동안은 그대로 */
     var half = n === 18 && store.get('lz.half2.' + c.id) === 'b' ? 'b' : 'f', A = '', nn = nineNames(c);   // 9.11 수첩 표: 9홀씩
     for (var i = (half === 'b' ? 9 : 0), e9 = Math.min(n, half === 'b' ? 18 : 9); i < e9; i++) A += tRow(d, i, v, mode);
     var more = '<button type="button" class="tb" data-act="cMore" aria-label="더보기" title="더보기">' + LZ.ic('more') + '</button>';
@@ -448,7 +449,7 @@
     noteLines(r.o).forEach(function (t) { mid += '<div class="n">' + lineHtml(t) + '</div>'; });
     if (!mid) mid = '<span class="e">눌러서 적기</span>';
     if (cm.one || cm.all) mid += '<div class="cm">' + (cm.one || cm.all) + '</div>';
-    return '<tr class="tr9' + (r.r ? '' : ' e') + '" data-act="rwOpen" data-v="' + i + '" role="button" tabindex="0" aria-label="' + hNm(i) + ' 고치기"><td class="h">' + (i > 8 ? i - 8 : i + 1) + '</td>' +
+    return '<tr class="tr9' + (r.r ? '' : ' e') + '" data-act="rwOpen" data-v="' + i + '" role="button" tabindex="0" aria-label="' + hNm(i) + ' 고치기"><td class="h">' + (i > 8 ? (i - 8) + '<small class="hn9">' + (i + 1) + '홀</small>' : i + 1) + '</td>' +
       '<td class="p p' + par + '">' + (par ? '<span>' + par + '</span>' : '<span class="e emp9">파</span>') + (+h[1] > 0 ? '' : '<small class="emp9 nod9">거리</small>') + '</td><td class="m">' + mid + '</td>' +
       '<td class="s">' + (r.r ? LZ.bsTxt(LZ.conv(r.p, r.g, r.h, v.g, v.h)) : '<span class="e emp9">–</span>') + '</td></tr>';
   }
@@ -496,6 +497,7 @@
     tab: 'courses', wake: true,   // 9.14 코스(수첩 표)를 보는 동안에도 화면이 꺼지지 않아요
     show: async function (p, root, alive) {
       if (EDIT && EDIT !== p.id) EDIT = '';
+      if (!p.h9) { p.h9 = 1; HV9 = ''; }   /* 새로 들어온 코스 화면 */
       if (ED && ED.sheet && !$('#rwsheet')) { ED = null; LZ.guard = null; }
       var ck = 'course2:' + p.id + '|' + (store.get('lz.cmpBr') || '') + '|' + (store.get('lz.who.' + p.id) || '');
       var cachedD = !p.fresh && !(CUR.d && CUR.id === p.id) && LZ.cacheGet(ck);
@@ -514,7 +516,8 @@
   function reCourse(force) { var p = LZ.cur().p; LZ.go('holes', Object.assign({}, p, { fresh: force ? 1 : 0 }), { replace: true }); }
   LZ.act.hHole = function (el, i) { if (EDIT) return; LZ.go('play', { id: CUR.d.course.id, hole: +i, auto: 1 }); };
   LZ.act.hPlay = function (el, i) { LZ.go('play', { id: CUR.d.course.id, hole: +i || 0, auto: 1 }); };
-  LZ.act.hHalf = function (el, v) { store.set('lz.half2.' + CUR.d.course.id, v); LZ.redraw(); };
+  var HV9 = '';
+  LZ.act.hHalf = function (el, v) { HV9 = CUR.d.course.id; store.set('lz.half2.' + CUR.d.course.id, v); LZ.redraw(); };
   LZ.act.cNote = function (el, i) { NOTE = NOTE === +i ? -1 : +i; LZ.redraw(); };
   LZ.act.hPub = async function () { var d = CUR.d; await setPub(d.course.id, !d.pub); LZ.redraw(); };
   LZ.act.hPubSheet = function () { var d = CUR.d; LZ.sheet('<h2>이 코스 기록</h2><p class="muted">공개면 클럽 수첩에 “가진 회원”으로 보여요. 비공개면 나만 봐요.</p>' + [[1, '공개', '클럽 회원이 볼 수 있어요'], [0, '비공개', '나만 봐요 · 클럽 평균에도 안 들어가요']].map(function (x) { var on = !!d.pub === !!x[0]; return '<button type="button" class="opt ' + (on ? 'on' : '') + '" data-act="hPubSet" data-v="' + x[0] + '"><b>' + x[1] + '</b><span>' + x[2] + (on ? ' · ✓ 지금' : '') + '</span></button>'; }).join('')); };
