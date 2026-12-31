@@ -1305,3 +1305,6 @@ body[data-scr="me"] .pts,body[data-scr="me"] .ptwo,body[data-scr="me"] .kwrow,la
 
 /* v9.31.1 후반 탭: 홀 번호 아래에 전체 홀 번호 */
 .tr9 td.h .hn9{display:block;font-size:calc(11px*var(--k,1));font-weight:500;opacity:.6;line-height:1.1;white-space:nowrap}
+
+/* v9.32 정리함: 자동 삭제까지 남은 날 */
+.pill.dl9{display:inline-block;white-space:normal;word-break:keep-all;line-height:1.3;padding:4px 10px;margin-top:2px;justify-self:start}
