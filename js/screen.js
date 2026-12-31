@@ -1892,7 +1892,7 @@
     } catch (e2) { LZ.busy(false); LZ.toast(LZ.errText(e2), 5000); }
   };
   LZ.act.plOffSheet = function () {
-    LZ.sheet('<h2>오늘 전체 볼스피드</h2><p class="muted">오늘 스크린이 세거나 약하면 골라요. 보기만 바뀌고 적은 값은 그대로예요.</p><div class="seg off9" role="group" aria-label="전체 높게 낮게 보기">' + [-2, -1, 0, 1, 2].map(function (o) { return '<button type="button" class="' + (OFF9 === o ? 'on' : '') + '" data-act="plOff" data-v="' + o + '" aria-pressed="' + (OFF9 === o) + '">' + (o ? (o > 0 ? '+' : '') + o : '그대로') + '</button>'; }).join('') + '</div>');
+    LZ.sheet('<h2>오늘 전체 볼스피드</h2><p class="muted">오늘 스크린이 세거나 약할 때 · 엘프로 · GTR 마스터즈는 +2쯤. 보기만 바뀌고 적은 값은 프로 기준 그대로예요.</p><div class="seg off9 off7" role="group" aria-label="전체 높게 낮게 보기">' + [-3, -2, -1, 0, 1, 2, 3].map(function (o) { return '<button type="button" class="' + (OFF9 === o ? 'on' : '') + '" data-act="plOff" data-v="' + o + '" aria-pressed="' + (OFF9 === o) + '">' + (o ? (o > 0 ? '+' : '') + o : '그대로') + '</button>'; }).join('') + '</div>');
   };
   LZ.act.plOff = function (el, v) { OFF9 = +v || 0; LZ.closeSheet(); rep(); if (OFF9) LZ.toast('모든 홀 볼스피드를 ' + (OFF9 > 0 ? '+' : '') + OFF9 + ' 해서 보여요 · 적은 값은 그대로', 3000); };
 })();

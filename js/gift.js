@@ -329,23 +329,40 @@
   };
 
   /* ───── 클럽 수첩: 회원님이 가진 코스 → 부탁하기 ───── */
+  /* ───── v9.33 코스 가진 회원(클럽 수첩 대신): 코스를 찾으면 그 코스를 적은 회원이 많이 적은 순으로 · 회원마다 [요청] ───── */
   var CB = null;
+  function cwBar(label, n, cls) { return '<div class="cwm9"><span>' + label + '</span><i><em class="' + cls + '" style="width:' + Math.round(n / 18 * 100) + '%"></em></i><b>' + n + '<small>/18</small></b></div>'; }
+  function cwRow(x, std, rank, me) {
+    return '<div class="cwr9' + (me ? ' me' : '') + '"><div class="cwh9"><b class="rk">' + (me ? '' : rank) + '</b>' + LZ.avatar(x) + '<span class="t"><b>' + esc(x.nick) + (me ? ' (나)' : '') + '</b><small>모두 ' + x.sum + '칸</small></span>' +
+      (me ? '<span class="tk9">내 수첩</span>' : x.asked ? '<span class="pill wtp9">요청함</span>' : '<button type="button" class="btn sm" data-act="cwAsk" data-v="' + esc(x.uid) + '">요청</button>') + '</div>' +
+      cwBar('볼스피드', x.bs, 'b') + cwBar('특이사항', x.note, 'n') + (std ? '' : cwBar('파', x.par, 'p') + cwBar('거리', x.dist, 'd')) + '</div>';
+  }
   function cbPaint(root) {
-    root = root || $('#app'); var d = CB.d, q = CB.q.replace(/\s+/g, '').toLowerCase(), isCho = /^[ㄱ-ㅎ]+$/.test(q), list = d.list.filter(function (c) { var nm = c.name.replace(/\s+/g, '').toLowerCase(); return !q || (isCho ? LZ.cho9(nm).indexOf(q) >= 0 : nm.indexOf(q) >= 0); }).sort(function (a, b) { return (a.have - b.have) || a.name.localeCompare(b.name, 'ko'); });   // v9.25.1 내게 없는 코스 먼저 · 초성으로도 찾기
-    root.innerHTML = LZ.hdr('클럽 수첩', { back: true }) + '<div class="wrap v8 cbk9"><h1 class="ctn9">' + esc(d.name) + '</h1><p class="cbn9">코스 ' + d.list.length + '개 · 내게 없는 ' + d.list.filter(function (c) { return !c.have; }).length + '개</p>' +
-      '<label class="srch9 big9s">' + LZ.ic('search') + '<input type="search" id="cbQ" value="' + esc(CB.q) + '" placeholder="코스 찾기 · 초성도 돼요" aria-label="코스 이름으로 찾기"></label>' +
-      (list.length ? '<div class="list">' + list.map(function (c) { return '<div class="li cbr9"><span class="t"><b>' + esc(c.name) + '</b><span>가진 회원 ' + c.n + '명 · ' + esc(c.who.join(' · ')) + (c.n > c.who.length ? ' …' : '') + '</span></span>' + (c.have ? '<span class="tk9">내 수첩에 있음</span>' : '<button type="button" class="btn sm" data-act="cbAsk" data-v="' + esc(c.id) + '">부탁</button>') + '</div>'; }).join('') + '</div>'
-        : '<div class="empty">' + (d.list.length ? '찾는 코스가 없어요.' : '아직 회원님이 공개한 코스가 없어요.') + '<br><span class="muted">이름만 적어서 요청할 수도 있어요.</span></div>') +
-      '<button type="button" class="btn g" data-go="giftAsk" data-p=\'' + P({ mid: CB.mid }) + '\'>이름을 적어 요청하기</button></div>';
-    var i = $('#cbQ', root); if (i) i.addEventListener('input', function () { CB.q = i.value; clearTimeout(CB.tm); CB.tm = setTimeout(function () { var p = i.selectionStart; cbPaint(); var j = $('#cbQ'); if (j) { j.focus(); try { j.setSelectionRange(p, p); } catch (e) { /* 그만 */ } } }, 350); });
+    root = root || $('#app'); var d = CB.d, w = CB.w;
+    root.innerHTML = LZ.hdr('코스 가진 회원', { back: true }) + '<div class="wrap v8 cbk9 cw9">' +
+      '<label class="srch9 big9s">' + LZ.ic('search') + '<input type="search" id="cbQ" value="' + esc(CB.q) + '" placeholder="코스 찾기 · 초성도 돼요" aria-label="코스 이름으로 찾기" autocomplete="off"></label>' +
+      (w ? '<button type="button" class="lnk cwb9" data-act="cwBack">‹ 코스 목록</button><div class="card cwc9"><div class="cwt9"><b>' + esc(w.course.name) + '</b><small>적은 회원 ' + w.who.length + '명 · 많이 적은 순</small></div>' +
+          (w.who.length ? w.who.map(function (x, i) { return cwRow(x, w.course.std, i + 1, 0); }).join('') : '<p class="muted" style="margin:10px 0">이 코스를 적은 클럽 회원이 아직 없어요.</p>') + (w.me ? cwRow(w.me, w.course.std, '', 1) : '') + '</div>'
+        : (d.list.length ? '<div class="list">' + d.list.map(function (c) { return '<button type="button" class="li cbr9" data-act="cwOpen" data-v="' + esc(c.id) + '"><span class="t"><b>' + esc(c.name) + '</b><span>적은 회원 ' + c.n + '명</span></span>' + (c.have ? '<span class="tk9">내 수첩</span>' : '') + LZ.ic('chev') + '</button>'; }).join('') + '</div>'
+          : '<div class="empty">' + (CB.q ? '찾는 코스를 적은 회원이 없어요.' : d.peers ? '아직 회원님이 적은 코스가 없어요.' : '같은 클럽 회원이 아직 없어요.') + '</div>')) + '</div>';
+    LZ.fillImgs && LZ.fillImgs(root);
+    var i = $('#cbQ', root); if (i) i.addEventListener('input', function () { CB.q = i.value; CB.w = null; clearTimeout(CB.tm); CB.tm = setTimeout(async function () { try { CB.d = await LZ.api('courseWho', { q: CB.q }); } catch (e) { return; } if (LZ.cur().name !== 'clubBook') return; var p = i.selectionStart; cbPaint(); var j = $('#cbQ'); if (j) { j.focus(); try { j.setSelectionRange(p, p); } catch (e2) { /* 그만 */ } } }, 400); });
   }
   LZ.screens.clubBook = {
     tab: 'home',
     show: async function (p, root, alive) {
-      if (!CB || CB.mid !== p.mid) CB = { mid: p.mid, q: '', d: null };
-      if (CB.d) cbPaint(root); else root.innerHTML = LZ.hdr('클럽 수첩', { back: true }) + LZ.skeleton(5);
-      var d = await LZ.api('giftClub', { mid: p.mid }); if (!alive()) return; CB.d = d; cbPaint(root);
+      if (!CB || !p.keep) { CB = { q: '', d: null, w: null, tm: 0 }; p.keep = 1; }
+      if (CB.d) cbPaint(root); else root.innerHTML = LZ.hdr('코스 가진 회원', { back: true }) + LZ.skeleton(5);
+      var d = await LZ.api('courseWho', { q: CB.q }); if (!alive()) return; CB.d = d;
+      if (p.cid && !CB.w) { try { CB.w = await LZ.api('courseWho', { cid: p.cid }); } catch (e) { /* 목록만 */ } if (!alive()) return; }
+      cbPaint(root);
     }
+  };
+  LZ.act.cwOpen = async function (el, id) { try { CB.w = await LZ.api('courseWho', { cid: id }); cbPaint(); LZ.sto(0); } catch (e) { LZ.toast(LZ.errText(e), 4000); } };
+  LZ.act.cwBack = function () { CB.w = null; cbPaint(); };
+  LZ.act.cwAsk = async function (el, uid) {
+    if (!CB || !CB.w) return; var x = CB.w.who.filter(function (y) { return y.uid === uid; })[0]; if (!x) return;
+    try { await LZ.api('giftAskTo', { uid: uid, cid: CB.w.course.id }, { retry: 0 }); x.asked = 1; cbPaint(); LZ.toast(LZ.nim(x.nick) + '께 요청했어요 · 받아 주면 알림이 와요', 3500); } catch (e) { LZ.toast(LZ.errText(e), 4500); }
   };
   LZ.act.cbAsk = async function (el, id) {
     var c = CB.d.list.filter(function (x) { return x.id === id; })[0]; if (!c) return;

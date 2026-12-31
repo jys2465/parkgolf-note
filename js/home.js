@@ -56,7 +56,7 @@
           : '') +
         (m.round ? '<div class="sec">진행 중</div><div class="list">' + li('flag', '라운드 ' + esc(m.round.code), esc(m.round.fname), 'data-go="round" data-p=\'' + esc(JSON.stringify({ id: m.round.id })) + '\'') + '</div>' : '') +
         (adm ? '' :   // v7.1.1 §13 관리자 계정 홈에는 '내 클럽'·클럽 수를 보이지 않음
-        '<div class="mk9 mk9t"><button type="button" data-go="find">' + LZ.ic('search') + '클럽 찾기</button><button type="button" data-go="make">' + LZ.ic('plus') + '클럽 만들기</button></div>' +
+        '<div class="mk9 mk9t mk3"><button type="button" data-go="find">' + LZ.ic('search') + '클럽 찾기</button><button type="button" data-go="make">' + LZ.ic('plus') + '클럽 만들기</button><button type="button" data-go="memFind">' + LZ.ic('user') + '회원 찾기</button></div>' +
         '<button type="button" class="kinv9" data-act="homeInvite">' + LZ.ic('kakao') + '<b>카카오로 친구 초대하기</b></button>' + waitRows(m) +
         '<div class="hdrr9"><span>내 클럽' + (moims.length ? ' ' + moims.length : '') + '</span>' + (moims.length ? '<button type="button" data-go="myclubs">모두 보기' + LZ.ic('chev') + '</button>' : '') + '</div>' +
         (moims.length ? '<div class="list clubs clubs9">' + moims.slice(0, 2).map(clubRow).join('') + '</div>' + (moims.length > 2 ? '<button type="button" class="lnk more9" data-go="myclubs">' + (moims.length - 2) + '개 더 보기</button>' : '')
@@ -70,14 +70,10 @@
   };
   /* ───── v9 색이 흐르는 배너: 첫 장 사용법 · 5초마다 넘어가고 밀어서 넘겨요 ───── */
   function banner(me, m, book) {
-    var sl = [], one = (m.moims || [])[0];
-    sl.push({ c: 'b1', k: '처음이세요?', t: '그림 3장으로 바로 시작', s: '코스 등록 · 수첩 받기 · 홀 적기', a: 'data-go="howto"' });
-    sl.push({ c: 'b4', k: '파크골프 첫걸음', t: '규칙 · 점수 · 매너 여섯 가지', s: '처음 치는 분도 바로 함께', a: 'data-go="firstSteps"' });   /* v9.29 */
-    sl.push({ c: 'b2', k: '내 수첩', t: book, s: '코스를 열고 홀마다 적어요', a: 'data-act="openMyBook"' });
-    sl.push({ c: 'b3', k: '코스 등록', t: '수첩을 찍거나 이름만 넣어요', s: '사진으로 등록 · 직접 등록', a: 'data-tabgo="courses"' });
-    sl.push(one ? { c: 'b5', k: '클럽', t: '수첩 나누기 · 채팅 · 사진첩', s: esc(one.name) + '에서 함께해요', a: 'data-go="club" data-p=\'' + esc(JSON.stringify({ id: one.id })) + '\'' } : { c: 'b5', k: '클럽', t: '클럽에서 함께 기록해요', s: '찾기 · 만들기 · 초대 링크', a: 'data-go="find"' });
+    /* v9.33 길잡이 배너: 열 때마다 다른 6장(아직 안 본 것부터) · 누르면 그 길잡이 한 장 */
+    var sl = (LZ.gdPick ? LZ.gdPick(6) : []).map(function (g, i) { return { c: 'b' + (i % 5 + 1), k: g.k + ' · 길잡이 ' + g.no + ' / ' + g.of, t: g.t, s: esc(g.s), a: 'data-go="gd" data-p=\'' + esc(JSON.stringify({ id: g.id })) + '\'' }; });
     return '<div class="hbn" role="region" aria-roledescription="배너" aria-label="안내 배너"><div class="hbn-t">' + sl.map(function (x, i) { return '<button type="button" class="hbn-s ' + x.c + '" ' + x.a + ' aria-label="' + esc(x.k + ' · ' + x.t) + '"><span class="k">' + esc(x.k) + '</span><b class="v9one">' + esc(x.t) + '</b><span class="s v9one">' + x.s + '</span></button>'; }).join('') + '</div>' +
-      '<div class="hbn-d" aria-hidden="true">' + sl.map(function (x, i) { return '<i class="' + (i ? '' : 'on') + '"></i>'; }).join('') + '</div></div>';
+      '<div class="hbn-d" aria-hidden="true">' + sl.map(function (x, i) { return '<i class="' + (i ? '' : 'on') + '"></i>'; }).join('') + '</div><button type="button" class="lnk gdall9" data-go="gdList">길잡이 모두 보기</button></div>';
   }
   document.addEventListener('click', function (e) { var b = e.target.closest('[data-tabgo]'); if (b) LZ.go(b.dataset.tabgo, {}, { reset: true }); });
   /** 이어서 플레이: 코스 이름 · 진행 막대 · “7홀 ›” */
@@ -87,6 +83,48 @@
     var n = l.n || 18, f = l.filled || 0, hn = l.hole > 8 ? '후반 ' + (l.hole - 8) + '홀' : (l.hole + 1) + '홀';
     return '<button type="button" class="rsb9" data-act="resume" aria-label="이어서 치기 · ' + esc(l.name) + ' ' + hn + '부터"><span class="pl">' + LZ.ic('play') + '</span><span class="t"><small>이어서 치기</small><b>' + esc(l.name) + '</b><span class="bar"><i style="width:' + Math.round(f / n * 100) + '%"></i></span></span><em>' + hn + '<small>부터</small></em></button>';
   };
+  /* ───── v9.33 회원 찾기 · 회원 묶음: 여러 명 체크 → 새 클럽 만들기 / 내 클럽에 넣기(그 클럽 회원이면 누구나 · 한 번에 10명 · 자리만큼) ───── */
+  var MF = { mid: '', q: '', f: 'new', sel: {}, d: null, tm: 0 };
+  function mfMax() { var d = MF.d || {}, mx = d.max || 10; return d.club && d.club.room < 999 ? Math.min(mx, Math.max(0, d.club.room)) : mx; }
+  function mfPaint(root) {
+    root = root || $('#app'); var d = MF.d, n = Object.keys(MF.sel).length, mx = mfMax(), ch = function (k, t, c) { return '<button type="button" class="' + (MF.f === k && !MF.q ? 'on' : '') + '" data-act="mfF" data-v="' + k + '" aria-pressed="' + (MF.f === k && !MF.q) + '">' + t + ' <b>' + c + '</b></button>'; };
+    root.innerHTML = LZ.hdr('회원 찾기', { back: true }) + '<div class="wrap v8 mf9">' + (d.club ? '<p class="mfk9"><b>' + esc(d.club.name) + '</b>에 넣기 · ' + (d.club.room < 0 ? '지금은 새 회원을 받을 수 없어요' : d.club.room >= 999 ? '자리 넉넉함' : '남은 자리 ' + d.club.room + '개') + '</p>' : '') +
+      '<label class="srch9 big9s">' + LZ.ic('search') + '<input type="search" id="mfQ" value="' + esc(MF.q) + '" placeholder="닉네임 찾기 · 초성도 돼요" aria-label="닉네임으로 회원 찾기" autocomplete="off"></label>' +
+      '<div class="mfl9" role="group" aria-label="회원 고르기">' + ch('new', '새 회원', d.cnt.neu) + ch('none', '클럽 없는 회원', d.cnt.none) + ch('all', '모두', d.cnt.all) + '</div>' +
+      (d.list.length ? '<div class="list mfr9">' + d.list.map(function (x) { var on = !!MF.sel[x.uid]; return '<button type="button" class="li mrow' + (on ? ' on' : '') + (x.no ? ' no' : '') + '" data-act="mfTg" data-v="' + esc(x.uid) + '" aria-pressed="' + on + '"' + (x.no ? ' aria-disabled="true"' : '') + '><i class="ckb9' + (on ? ' on' : '') + '" aria-hidden="true"></i>' + LZ.avatar(x) + '<div class="t"><b>' + esc(x.nick) + '</b><span class="su">' + (x.no ? esc(x.no) : '가입 ' + x.days + '일 · ' + (x.clubs ? '클럽 ' + x.clubs + '개' : '클럽 없음')) + '</span></div></button>'; }).join('') + '</div>' : '<div class="empty">찾는 회원이 없어요.</div>') +
+      '</div><div class="mfb9"><b>' + n + '명 고름<small>' + (d.club && d.club.room < 999 ? '자리 ' + Math.max(0, d.club.room) + '개' : '한 번에 ' + (d.max || 10) + '명까지') + '</small></b>' + (d.club ? '<button type="button" class="btn" data-act="mfAdd"' + (n && mx > 0 ? '' : ' disabled') + '>이 클럽에 넣기</button>' : '<button type="button" class="btn o" data-act="mfMine"' + (n ? '' : ' disabled') + '>내 클럽에 넣기</button><button type="button" class="btn" data-act="mfNew"' + (n ? '' : ' disabled') + '>새 클럽 만들기</button>') + '</div>';
+    LZ.fillImgs && LZ.fillImgs(root);
+    var i = $('#mfQ', root); if (i) i.addEventListener('input', function () { MF.q = i.value; clearTimeout(MF.tm); MF.tm = setTimeout(async function () { try { MF.d = await LZ.api('memFind', { q: MF.q, f: MF.f, mid: MF.mid }); } catch (e) { return; } if (LZ.cur().name !== 'memFind') return; var p = i.selectionStart; mfPaint(); var j = $('#mfQ'); if (j) { j.focus(); try { j.setSelectionRange(p, p); } catch (e2) { /* 그만 */ } } }, 400); });
+  }
+  LZ.screens.memFind = {
+    tab: 'home',
+    show: async function (p, root, alive) {
+      var mid = p.mid || ''; if (MF.mid !== mid || !p.keep) { MF = { mid: mid, q: '', f: 'new', sel: {}, d: null, tm: 0 }; p.keep = 1; }
+      root.innerHTML = LZ.hdr('회원 찾기', { back: true }) + LZ.skeleton(5);
+      var d = await LZ.api('memFind', { q: MF.q, f: MF.f, mid: mid }); if (!alive()) return; if (d.cnt.neu === 0 && MF.f === 'new' && !MF.q) { MF.f = 'all'; d = await LZ.api('memFind', { f: 'all', mid: mid }); if (!alive()) return; } MF.d = d; mfPaint(root);
+    }
+  };
+  LZ.act.mfF = async function (el, v) { MF.f = v; MF.q = ''; try { MF.d = await LZ.api('memFind', { f: v, mid: MF.mid }); mfPaint(); } catch (e) { LZ.toast(LZ.errText(e), 4000); } };
+  LZ.act.mfTg = function (el, uid) {
+    var x = (MF.d.list || []).filter(function (y) { return y.uid === uid; })[0]; if (!x) return; if (x.no) { LZ.toast(x.no + ' · 넣을 수 없어요', 2500); return; }
+    if (MF.sel[uid]) delete MF.sel[uid]; else { var mx = mfMax(); if (Object.keys(MF.sel).length >= mx) { LZ.toast(MF.d.club && MF.d.club.room < (MF.d.max || 10) ? '자리가 ' + Math.max(0, MF.d.club.room) + '개 남았어요. ' + Math.max(0, MF.d.club.room) + '명만 골라 주세요' : '한 번에 ' + (MF.d.max || 10) + '명까지 넣을 수 있어요', 3500); return; } MF.sel[uid] = x.nick; }
+    var y = LZ.sy(); mfPaint(); LZ.sto(y);
+  };
+  function mfIds() { return Object.keys(MF.sel); }
+  async function mfDo(mid, name) {
+    var ids = mfIds(), nm = ids.map(function (k) { return MF.sel[k]; });
+    if (!(await LZ.confirm(nm.length + '명을 “' + name + '”에 넣을까요?', nm.join(' · ') + ' · 바로 회원이 되고 알림이 가요. 원하지 않는 분은 탈퇴하기로 나갈 수 있어요.', '넣기'))) return;
+    try { LZ.busy(true, '넣는 중…'); var r = await LZ.api('memAdd', { mid: mid, uids: ids }, { retry: 0 }); LZ.busy(false); await LZ.refreshMe().catch(function () {}); LZ.toast(r.added.length + '명을 넣었어요' + (r.skip.length ? ' · ' + r.skip.length + '명은 건너뜀(' + r.skip[0].why + ')' : ''), 4500); MF.sel = {}; LZ.go('club', { id: mid }, { replace: true }); }
+    catch (e) { LZ.busy(false); LZ.toast(LZ.errText(e), 5000); if (e.code === 'seat') { try { MF.d = await LZ.api('memFind', { q: MF.q, f: MF.f, mid: mid }); if (MF.mid === mid) mfPaint(); } catch (e2) { /* 그대로 */ } } }
+  }
+  LZ.act.mfAdd = function () { if (MF.d && MF.d.club && mfIds().length) mfDo(MF.d.club.id, MF.d.club.name); };
+  LZ.act.mfNew = function () { LZ.mfSel = mfIds().map(function (k) { return { uid: k, nick: MF.sel[k] }; }); LZ.go('make'); };
+  LZ.act.mfMine = function () {
+    var ms = (S.me && S.me.moims) || []; if (!ms.length) { LZ.toast('아직 함께하는 클럽이 없어요 · 새 클럽을 만들어 주세요', 3500); return; }
+    if (ms.length === 1) { mfDo(ms[0].id, ms[0].name); return; }
+    LZ.sheet('<h2>어느 클럽에 넣을까요?</h2>' + ms.map(function (x, i) { return '<button type="button" class="opt" data-act="mfPick" data-v="' + i + '"><b>' + esc(x.name) + '</b><span>회원 ' + Number(x.n !== undefined ? x.n : Math.max(0, (x.members || 0) - 1)) + '명</span></button>'; }).join(''));
+  };
+  LZ.act.mfPick = function (el, v) { LZ.closeSheet(); var m = ((S.me && S.me.moims) || [])[+v]; if (m) mfDo(m.id, m.name); };
   /* v9.31 목록 끌어서 차례 바꾸기(회원마다 기억) — 줄이 둘 넘을 때만 손잡이 */
   function ordOn(box, k, local) {
     if (!box || !LZ.dragSort) return; var rows = box.querySelectorAll('[data-oid]'); if (rows.length < 2) return;
@@ -153,7 +191,6 @@
     show: async function (p, root, alive) {
       root.innerHTML = LZ.hdr('클럽', { back: true }) + LZ.skeleton(6);
       var d = await LZ.api('moimGet', { id: p.id }); if (!alive()) return; CL.d = d;
-      LZ.api('giftClub', { mid: p.id }, { quiet: 1 }).then(function (g9) { var e9 = $('#cbkS'); if (e9 && LZ.cur().name === 'club' && LZ.cur().p.id === p.id) e9.textContent = '코스 ' + g9.n + '개 · 내게 없는 ' + g9.lack + '개'; }).catch(function () { /* 현황은 덤 */ });   // v9.25 클럽 수첩 채움 현황
       /* v9.22 안 쓰는 화면(모임 · 소식)을 미리 받던 것은 뺐어요 */
       var m = d.moim, cap = d.cap, staff = d.staff || cap, me = S.user, s = d.seat || {}, nReq = (d.reqs || []).length;
       var li = function (icon, t, su, attr, end) { return '<button type="button" class="li" ' + attr + '>' + (icon ? LZ.ic(icon, 'gi') : '') + '<div class="t"><b>' + t + '</b>' + (su ? '<span class="su">' + su + '</span>' : '') + '</div>' + (end || '') + LZ.ic('chev') + '</button>'; };
@@ -176,7 +213,7 @@
         (d.me ? (function () {
           var pm = esc(JSON.stringify({ mid: m.id })), cl = d.chatLast, cim = cl && cl.kind && cl.kind.indexOf('img:') === 0, ab = d.album || { n: 0, imgs: [] }, nn = newsNew(m.id, d.news), n0 = (d.news || [])[0];
           return '<button type="button" class="cc9 chat" data-go="chat" data-p=\'' + pm + '\'><span class="ci">' + LZ.ic('chat') + '</span><span class="cb"><b>채팅' + (d.chatNew ? '<em class="cnt">새 글 ' + (d.chatNew > 99 ? '99+' : d.chatNew) + '</em>' : '') + '</b><small>' + (cl ? (cl.nick ? esc(cl.nick) + ' · ' : '') + esc(cim ? '사진' + (cl.text ? ' · ' + cl.text : '') : cl.text || '(지운 글)') : '첫 인사를 남겨 보세요') + '</small></span>' + (cl ? '<span class="ct">' + LZ.ago(cl.at) + '</span>' : '') + LZ.ic('chev') + '</button>' +
- '<button type="button" class="cc9 cbk" data-go="clubBook" data-p=\'' + pm + '\'><span class="ci">' + LZ.ic('book') + '</span><span class="cb"><b>클럽 수첩</b><small id="cbkS">우리 클럽이 가진 코스</small></span>' + LZ.ic('chev') + '</button>' +
+ '<button type="button" class="cc9 cbk" data-go="clubBook" data-p=\'' + pm + '\'><span class="ci">' + LZ.ic('book') + '</span><span class="cb"><b>코스 가진 회원</b><small>찾아서 요청</small></span>' + LZ.ic('chev') + '</button>' +
             '<button type="button" class="cc9 alb" data-go="album" data-p=\'' + pm + '\'><span class="cb"><b>사진첩' + (ab.n ? '<em class="n">사진 ' + ab.n + '</em>' : '') + '</b>' + (ab.imgs.length ? '<span class="th">' + ab.imgs.map(function (id) { return '<img data-img="' + esc(id) + '" alt="">'; }).join('') + '</span>' : '<small>모임 · 라운드 사진을 올려 함께 봐요</small>') + '</span>' + LZ.ic('chev') + '</button>' +
             '';
         })() : '') +
@@ -190,7 +227,7 @@
         }).join('') + '</div>' : '') +
         (d.me && d.seat ? LZ.seatCard(m, d, staff) : '') +
         (d.me ? '<div class="cinv9"><span class="lb9">클럽 코드</span><button type="button" class="code9" data-act="copy" data-v="' + esc(m.code) + '" aria-label="클럽 코드 ' + esc(m.code) + ' 복사">' + esc(m.code.slice(0, 3) + ' ' + m.code.slice(3)) + '</button><small class="cp9">눌러서 복사</small>' +
-          '<button type="button" class="btn kakao" data-act="clubInvSheet">' + LZ.ic('kakao') + '회원 초대하기</button></div>' : '') +
+          '<button type="button" class="btn kakao" data-act="clubInvSheet">' + LZ.ic('kakao') + '회원 초대하기</button><button type="button" class="btn o" data-go="memFind" data-p=\'' + esc(JSON.stringify({ mid: m.id })) + '\'>' + LZ.ic('user') + '회원 찾아 넣기</button></div>' : '') +
         (d.me ? '<button type="button" class="btn g cexit9" data-act="clubExit">클럽 나가기</button>' : '') +
         (d.me && d.me !== 'cap' ? '<button type="button" class="lnk cquit9" data-act="clubLeave">클럽 탈퇴하기</button>' : '') + '</div>';
       if (LZ.fillImgs) LZ.fillImgs(root);
@@ -443,6 +480,7 @@
           return '<div class="card mkc9">' + (MK.mode === 'free' ? '<p class="mkfree9"><b>무료</b> · 회원 ' + sc.seat_size + '자리' + (adm ? '' : ' · 무료 만들기 ' + left + '번 남음') + '</p>'
             : MK.mode === 'stored' ? '<p class="mkfree9"><b>무료</b> · 회원 ' + sc.seat_size + '자리 · 받아 둔 만들기 1번을 써요</p>'
             : '<p class="mkfree9"><b>' + LZ.won(sc.club_price) + '</b> · 회원 ' + sc.seat_size + '자리</p><ul class="rule9"><li>무료 ' + free + '개는 다 만들었어요</li><li>' + (free + 1) + '번째부터 ' + LZ.won(sc.club_price) + '</li><li>환불되지 않아요</li></ul>') +
+            (LZ.mfSel && LZ.mfSel.length ? '<div class="mfc9"><b>함께 넣을 회원 ' + LZ.mfSel.length + '명</b><span>' + LZ.mfSel.map(function (x) { return esc(x.nick); }).join(' · ') + '</span>' + (MK.mode === 'buy' ? '<small>결제가 확인된 뒤 클럽에서 [회원 찾아 넣기]로 넣어 주세요</small>' : '') + '</div>' : '') +
             '<button type="button" class="btn" data-act="makeOk" id="mkGo">' + LZ.ic('plus') + (MK.mode === 'buy' ? LZ.won(sc.club_price) + ' 내고 만들기' : '클럽 만들기') + '</button></div></div>';
         })();
     }
@@ -453,7 +491,7 @@
     if (MK.mode === 'buy') { LZ.go('pay', { plan: 'red', newClub: 1, n: 1, name: nm0, area: $('#marea').value, meet: '', color: $('#ccolor').value, pub: $('#mpub').value === '1' ? 1 : 0 }); return; }
     var blue = MK.mode === 'free' ? 1 : 0, packs = MK.mode === 'stored' && MK.mine[0] ? [MK.mine[0].id] : [];
     LZ.busy(true, '만드는 중…');
-    try { var r = await LZ.api('moimCreate', { name: $('#mname').value, area: $('#marea').value, meet: '', color: $('#ccolor').value, pub: $('#mpub').value === '1' ? 1 : 0, blue: blue, packs: packs }); LZ.busy(false); await LZ.refreshMe(); LZ.go('club', { id: r.id }, { replace: true }); LZ.toast('클럽을 만들었어요. 회원님을 초대해 보세요'); }
+    try { var r = await LZ.api('moimCreate', { name: $('#mname').value, area: $('#marea').value, meet: '', color: $('#ccolor').value, pub: $('#mpub').value === '1' ? 1 : 0, blue: blue, packs: packs, invite: (LZ.mfSel || []).map(function (x) { return x.uid; }) }); LZ.busy(false); LZ.mfSel = null; await LZ.refreshMe(); LZ.go('club', { id: r.id }, { replace: true }); LZ.toast(r.add ? (r.add.added.length ? '클럽을 만들고 ' + r.add.added.length + '명을 넣었어요' : '클럽을 만들었어요 · ' + (r.add.err || '회원은 넣지 못했어요')) + (r.add.skip && r.add.skip.length ? ' · ' + r.add.skip.length + '명은 건너뜀' : '') : '클럽을 만들었어요. 회원님을 초대해 보세요', 4500); }
     catch (e) { LZ.busy(false); if (e.code === 'needpass' || e.code === 'noblue') { await LZ.refreshMe(); LZ.redraw(); } LZ.toast(e.message, 5000); }
   };
   /* 회원권을 사서 새 클럽 열기: 적은 클럽 정보로 결제 화면(레드·골드) */
@@ -884,7 +922,7 @@
   LZ.act.chNew = async function () {
     try { var d = await LZ.api('giftPeers', {}); CHP = d.mem || []; } catch (e) { LZ.toast(LZ.errText(e), 4000); return; }
     if (!CHP.length) { LZ.toast('같은 클럽 회원이 아직 없어요', 3000); return; }
-    LZ.sheet('<div id="chpsheet"><h2>새 대화</h2><input type="search" id="chpQ" placeholder="회원 찾기" autocomplete="off"><div class="list v8 chpl9" id="chpL"></div></div>');
+    LZ.sheet('<div id="chpsheet"><h2>새 대화</h2><button type="button" class="opt" data-go="memFind"><b>여러 명 골라 클럽에 넣기</b><span>새 클럽 만들기 · 내 클럽에 넣기</span></button><input type="search" id="chpQ" placeholder="회원 찾기" autocomplete="off"><div class="list v8 chpl9" id="chpL"></div></div>');
     chpList(); var q = $('#chpQ'); if (q) q.oninput = chpList;
   };
   LZ.act.chpGo = function (el, uid) { LZ.closeSheet(); LZ.go('chat', { mid: LZ.dmMid(uid) }); };

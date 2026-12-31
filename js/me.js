@@ -244,6 +244,7 @@
         '<button type="button" class="start9" data-go="howto"><span class="k">처음이세요?</span><b>그림 3장으로 바로 시작</b><span class="s">코스 등록 · 수첩 받기 · 홀 적기</span><i>' + LZ.ic('chev') + '</i></button>' +
         '<div class="hdr9">배우기</div><div class="hg9">' +
           tile('ball', '파크골프 첫걸음', '규칙 · 점수 · 매너', 'data-go="firstSteps"') +
+          tile('bulb', '길잡이', '짧게 한 장씩 · 스크린 잘 치기', 'data-go="gdList"') +
           tile('book', '사용 안내', '그림으로 보는 기준', 'data-go="guide"') +
           tile('help', '따라 하기 다시', '홈 · 플레이 말풍선', 'data-act="coachAgain"') + '</div>' +
         '<div class="hdr9">도움 받기</div><div class="hg9">' +
@@ -514,4 +515,76 @@
   LZ.act.kakaoLinkGo = function () { store.set('lz.kakaoBack', '1'); location.href = 'https://kauth.kakao.com/oauth/authorize?client_id=' + encodeURIComponent(NC.kakaoKey) + '&redirect_uri=' + encodeURIComponent(LZ.APP_URL) + '&response_type=code&scope=talk_message'; };
   LZ.kakaoReturn = async function (code) { try { LZ.busy(true, '카카오를 연결하는 중…'); await LZ.api('kakaoLink', { code: code, redirect: LZ.APP_URL }); await new Promise(function (r) { setTimeout(r, 2500); }); LZ.busy(false); LZ.toast('카카오톡 연결을 요청했어요. 잠시 뒤 알림 설정에서 확인해 주세요', 5000); LZ.go('notiCfg'); } catch (e) { LZ.busy(false); LZ.toast(LZ.errText(e), 5000); } };
   LZ.act.kakaoUnlink = async function () { if (!(await LZ.confirm('카카오 연결을 끊을까요?', '', '끊기', 'r'))) return; try { await LZ.api('kakaoUnlink', {}); LZ.redraw(); } catch (e) { LZ.toast(LZ.errText(e)); } };
+  /* ───── v9.33 길잡이: 짧은 한 장씩(두 화면 길이 안) · 클럽 탭 배너에 열 때마다 다른 차례로 · [해 보기]는 그 화면으로 ───── */
+  var S9 = LZ.S, esc9 = LZ.esc;
+  function pw9() { var p = (S9.pw && S9.pw.p) || {}, d0 = S9.pw && S9.pw.d0 !== undefined ? +S9.pw.d0 : 50; return { base: +p.base || 17, step: +p.step || 5, d0: d0 || 50 }; }   /* 레저로 스크린 "프로" 모드 기준(관리자 설정값) */
+  function mOf(bs) { var p = pw9(); return Math.round((p.d0 + (bs - p.base) * p.step) * 10) / 10; }
+  function gPlay() { if (S9.me && S9.me.last && LZ.act.resume) LZ.act.resume(); else LZ.go('courses', {}, { reset: true }); }
+  function gHome() { LZ.go('home', {}, { reset: true }); }
+  function gBook() { LZ.go('courses', {}, { reset: true }); }
+  function gClub() { var m = ((S9.me && S9.me.moims) || [])[0]; if (m) LZ.go('club', { id: m.id }); else LZ.go('find'); }
+  function gWho() { var m = ((S9.me && S9.me.moims) || [])[0]; if (m) LZ.go('clubBook', { mid: m.id }); else LZ.go('find'); }
+  var CATS = { start: '처음 시작', course: '코스', play: '플레이', club: '클럽 · 채팅', skill: '스크린 잘 치기' };
+  function ladder() { var p = pw9(), a = [p.base - 4, p.base - 2, p.base, p.base + 2, p.base + 4, p.base + 10], mx = mOf(p.base + 10) || 100; return a.map(function (b) { return [String(b), mOf(b) + 'm', Math.max(6, Math.round(mOf(b) / mx * 100)), b === p.base ? '기본 · 여기부터 연습' : '']; }); }
+  LZ.GUIDES = function () {
+    var p = pw9(), sc9 = (S9.me && S9.me.seat) || {}, B = p.base;
+    return [
+      { id: 'g1', c: 'start', t: '그림 3장으로 바로 시작', s: '코스 등록 · 수첩 받기 · 홀 적기', d: [['S', [['코스를 등록해요', '수첩 사진을 찍거나 이름만 적어요'], ['클럽에서 수첩을 받아요', '다른 회원이 적어 둔 값으로 시작'], ['치면서 홀마다 적어요', '좌우 · 볼스피드 · 다음']]]], go: ['그림으로 보기', 'howto'] },
+      { id: 'g2', c: 'start', t: '홈 화면에 앱처럼 두기', s: '설치 없이 아이콘 하나', d: [['S', [['브라우저 메뉴를 열어요', '아이폰은 공유 단추 · 갤럭시는 점 세 개'], ['“홈 화면에 추가”를 눌러요', ''], ['다음부터 아이콘으로 열어요', '주소를 치지 않아도 돼요']]], ['T', ['알림도 아이콘에 숫자로 보여요(되는 휴대폰만)']]], go: ['방법 보기', function () { if (LZ.pwa && LZ.pwa.guide) LZ.pwa.guide(); else gBook(); }] },
+      { id: 'g3', c: 'start', t: '글자 크게 보기', s: '위 막대의 [크게]', d: [['K', [['크게', '한 번 누르면 큰 글씨'], ['작게', '다시 누르면 보통']]], ['T', ['모든 화면에 함께 적용돼요', '플레이 화면은 화면 높이에 맞춰 더 크게 보여요']]], go: ['내 수첩으로', gBook] },
+      { id: 'g4', c: 'start', t: '이어서 치기', s: '첫 화면 맨 위 큰 단추', d: [['S', [['마지막에 치던 코스가 떠요', '다음에 적을 홀 번호와 함께'], ['누르면 그 홀로 바로', ''], ['그 전에 치던 코스는 1홀부터', '적어 둔 값은 그대로 있어요']]]], go: ['내 수첩으로', gBook] },
+      { id: 'g5', c: 'course', t: '사진으로 코스 등록', s: '종이 수첩을 찍으면 표로', d: [['S', [['[사진으로 등록]을 눌러요', ''], ['수첩 한 쪽을 반듯하게 찍어요', '빛이 번지지 않게'], ['읽은 표를 확인하고 담아요', '틀린 칸은 눌러서 고쳐요']]], ['T', ['읽는 데 몇 초 걸려요', '안 읽히면 [직접 등록]으로 이름부터 적어요']]], go: ['사진으로 등록', 'scan'] },
+      { id: 'g6', c: 'course', t: '이름으로 직접 등록', s: '두 글자만 적어도 비슷한 이름이 나와요', d: [['S', [['코스 이름을 적어요', '예: 가평'], ['비슷한 이름이 있으면 그것을 골라요', '같은 코스를 두 번 만들지 않게'], ['없으면 새 코스로 등록', '끝의 ab는 AB로 바뀌어요']]]], go: ['직접 등록', 'reg'] },
+      { id: 'g7', c: 'course', t: '표준 코스와 자물쇠', s: '이름 · 파 · 거리는 모두 같아요', d: [['K', [['표준', '이름 · 파 · 거리 = 모든 회원 같음'], ['내 것', '방향 · 볼스피드 · 특이사항']]], ['S', [['값이 틀렸으면 자물쇠를 눌러요', '관리자에게 알려요'], ['빈 칸은 내가 채워도 돼요', '채우면 모두에게 보여요']]]], go: ['내 수첩으로', gBook] },
+      { id: 'g8', c: 'course', t: '빈 파 · 거리 채우기', s: '18홀을 다 채워야 코스가 남아요', d: [['S', [['코스 화면 [메뉴]를 눌러요', ''], ['[파 · 거리 한 번에 넣기]', '최대 3코스를 한 화면에서'], ['플레이 중에도 빈 홀은 바로 넣어요', '']]], ['T', ['표준이 아닌 코스는 18홀이 4주 동안 안 채워지면 지워져요', '7일 전에 알림이 와요']]], go: ['내 수첩으로', gBook] },
+      { id: 'g9', c: 'course', t: '코스 찾기 · 초성으로', s: '“ㄱㅍ”만 쳐도 가평', d: [['K', [['가평', '이름 일부'], ['ㄱㅍ', '초성만']]], ['T', ['전체 · 완료 · 파거리 · 볼속도로 걸러요', '이름 · 거리 · 기록 · 최근 순으로 줄 세워요', '다시 로그인하면 전체 · 이름순으로 돌아와요']]], go: ['내 수첩으로', gBook] },
+      { id: 'g10', c: 'play', t: '치고 나서 단추 세 번', s: '좌우 → 볼스피드 → 다음', d: [['S', [['◀ 좌 · 우 ▶', '공이 간 쪽으로 한 칸씩 · 똑바로면 그대로'], ['▼ 낮게 · 높게 ▲', '화면에 나온 볼스피드와 같게'], ['다음 ›', '누르면 저장되고 다음 홀로']]], ['T', ['다음에 같은 홀에 오면 적어 둔 값이 그대로 보여요']]], go: ['플레이로 가기', gPlay] },
+      { id: 'g11', c: 'play', t: '방향 기준 세 가지', s: '첫화면 · 홀컵 · 직접', d: [['K', [['첫화면', '처음 보이는 화면 가운데에서'], ['홀컵', '홀컵을 가운데 두고'], ['직접', '내가 정한 곳(나무 · 깃발)']]], ['T', ['기준을 고른 뒤 좌 · 우로 몇 칸인지 적어요', '끊어 치는 홀은 샷마다 한 줄']]], go: ['플레이로 가기', gPlay] },
+      { id: 'g12', c: 'play', t: '볼스피드 읽는 법', s: B + '~ 와 ~' + (B + 1), d: [['K', [[B + '~', B + ' 넘게 ' + (B + 1) + ' 전까지'], ['~' + (B + 1), (B + 1) + '까지']]], ['T', ['▼▲는 반 칸씩 · 길게 누르면 빨리', '8보다 작으면 Min · 40보다 크면 Max', '기준과 1 넘게 다르면 기준 줄에 차이가 보여요']]], go: ['플레이로 가기', gPlay] },
+      { id: 'g13', c: 'play', t: '코스 전체 특이사항', s: '노란 줄에 한 번만', d: [['S', [['코스 화면의 노란 줄을 눌러요', ''], ['코스 전체에 해당하는 말을 적어요', '예: 5~10m 적게 치기'], ['플레이 화면 맨 위에 늘 보여요', '']]], ['T', ['내 수첩에만 보여요 · 회원마다 따로']]], go: ['내 수첩으로', gBook] },
+      { id: 'g14', c: 'play', t: '홀 특이사항 두 줄', s: '그 홀에서만 기억할 것', d: [['S', [['[이 홀 특이사항 적기]를 눌러요', ''], ['두 줄까지 적어요', '예: 벽 조심 / 내리막']]], ['T', ['크고 굵게 보여요', '코스 화면 표에도 함께 나와요']]], go: ['플레이로 가기', gPlay] },
+      { id: 'g15', c: 'play', t: '전반 · 후반 탭', s: 'A 코스와 B 코스', d: [['K', [['A 코스', '전반 1~9홀'], ['B 코스', '후반 1~9홀 = 10~18홀']]], ['T', ['코스를 열면 이어서 칠 쪽이 먼저 열려요', '후반 탭은 번호 아래에 전체 홀 번호가 작게 보여요']]], go: ['내 수첩으로', gBook] },
+      { id: 'g16', c: 'play', t: '오늘 전체 볼스피드', s: '−3 부터 +3 까지', d: [['K', [['−3 · −2 · −1', '오늘 공이 잘 나갈 때'], ['그대로', '평소'], ['+1 · +2 · +3', '오늘 공이 덜 나갈 때']]], ['S', [['플레이 아래 [전체 그대로 ▾]를 눌러요', ''], ['오늘 스크린에 맞게 골라요', '모든 홀이 그만큼 더하거나 빼서 보여요']]], ['T', ['보이는 값만 바뀌어요 · 적어 둔 값은 프로 기준 그대로', '코스를 바꾸면 그대로로 돌아가요']]], go: ['플레이로 가기', gPlay] },
+      { id: 'g17', c: 'club', t: '클럽 만들기', s: '무료 ' + (sc9.free_clubs || 2) + '개 · ' + (sc9.seat_size || 10) + '자리', d: [['S', [['클럽 탭 [클럽 만들기]', ''], ['이름과 지역을 적어요', ''], ['회원을 초대하거나 찾아 넣어요', '']]], ['T', ['만든 분이 캡틴이에요', '석 달 동안 아무도 안 오면 2주 전에 알리고 지워져요']]], go: ['클럽 만들기', 'make'] },
+      { id: 'g18', c: 'club', t: '카카오로 친구 초대', s: '링크를 누르면 가입 신청까지', d: [['S', [['클럽 탭 노란 단추를 눌러요', ''], ['카카오톡 대화방을 골라 보내요', ''], ['친구가 링크로 가입해요', '닉네임과 숫자 4자리만']]]], go: ['클럽 탭으로', gHome] },
+      { id: 'g19', c: 'club', t: '회원 찾아 클럽에 넣기', s: '여러 명 체크 · 한 번에 10명', d: [['S', [['클럽 탭 [회원 찾기]', '닉네임 · 새 회원 · 클럽 없는 회원'], ['넣을 회원을 체크해요', '클럽 자리만큼만'], ['[새 클럽 만들기] 또는 [내 클럽에 넣기]', '바로 회원이 되고 알림이 가요']]], ['T', ['원하지 않는 분은 탈퇴하기로 나갈 수 있어요']]], go: ['회원 찾기', 'memFind'] },
+      { id: 'g20', c: 'club', t: '코스 가진 회원에게 요청', s: '많이 적은 순으로 보여요', d: [['S', [['클럽 화면 [코스 가진 회원]', ''], ['코스 이름을 찾아요', ''], ['막대를 보고 [요청]을 눌러요', '그분께만 알림이 가요']]], ['K', [['볼스피드', '적은 홀 수 / 18'], ['특이사항', '적은 홀 수 / 18']]], ['T', ['받으면 모두 담기 · 빈 홀만 · 골라서 담기 가운데 골라요']]], go: ['코스 가진 회원', gWho] },
+      { id: 'g21', c: 'club', t: '채팅 · 1:1 대화', s: '아래 [채팅] 탭', d: [['K', [['위', '내 클럽 채팅'], ['아래', '1:1 대화'], ['+', '새 대화 · 회원 고르기']]], ['T', ['손잡이(⇅)를 잡고 끌면 차례가 바뀌어요', '1:1 줄을 왼쪽으로 밀면 나가기', '내가 쓴 글은 길게 눌러 지워요']]], go: ['채팅으로', function () { LZ.go('chats', {}, { reset: true }); }] },
+      { id: 'g22', c: 'skill', t: '볼스피드 ' + B + ' = ' + mOf(B) + 'm', s: '1 올리면 ' + p.step + 'm 더 · 프로 모드 기준', d: [['B', ladder()], ['T', ['거리 ÷ ' + p.step + ' + ' + (B - mOf(B) / p.step) + ' = 볼스피드 (' + mOf(B + 2) + 'm → ' + (B + 2) + ')', '레저로 스크린 “프로” 모드 기준이에요']]], go: ['플레이에서 해 보기', gPlay] },
+      { id: 'g23', c: 'skill', t: B + '부터 익히는 연습 차례', s: '기본 → 약하게 → 기본 → 세게', d: [['S', [[B + '을 몸에 익혀요', '평소대로 쳤을 때 ' + B + '이 나오게 · ' + mOf(B) + 'm'], ['조금 약하게 ' + (B - 2) + ' · ' + (B - 4), mOf(B - 2) + 'm · ' + mOf(B - 4) + 'm'], ['다시 ' + B + '로 돌아와요', '기본이 흔들리지 않게'], ['조금 세게 ' + (B + 2) + ' · ' + (B + 4), mOf(B + 2) + 'm · ' + mOf(B + 4) + 'm'], [(B + 10) + '까지 올려요', mOf(B + 10) + 'm']]]], go: ['플레이에서 해 보기', gPlay] },
+      { id: 'g24', c: 'skill', t: '오르막 · 내리막', s: '볼스피드 1~3 더하거나 빼기', d: [['K', [['오르막', '+1 ~ +3 더 세게'], ['내리막', '−1 ~ −3 더 약하게']]], ['B', [['조금', '±1 · ' + p.step + 'm', 34, ''], ['보통', '±2 · ' + p.step * 2 + 'm', 67, ''], ['심함', '±3 · ' + p.step * 3 + 'm', 100, '']]], ['T', ['화면에 보이는 기울기가 심할수록 더 많이', '홀 특이사항에 “오르막 +2”처럼 적어 두면 다음에 편해요']]], go: ['플레이에서 해 보기', gPlay] },
+      { id: 'g25', c: 'skill', t: '다른 기계에서 칠 때', s: '엘프로 · GTR 마스터즈는 +2쯤', d: [['K', [['레저로 프로', '수첩 값 그대로'], ['엘프로 · GTR 마스터즈', '볼스피드 +2쯤 더']]], ['S', [['플레이 아래 [전체 그대로 ▾]', ''], ['+2를 골라요', '모든 홀이 +2 해서 보여요']]], ['T', ['적어 둔 값은 프로 기준 그대로 남아요', '기계마다 조금씩 달라요 · 쳐 보고 맞춰요']]], go: ['플레이에서 해 보기', gPlay] },
+      { id: 'g26', c: 'skill', t: '파크골프 첫걸음', s: '규칙 · 점수 · 매너 여섯 가지', d: [['T', ['처음 치는 분도 바로 함께할 수 있게 쉽게 줄였어요', '대회와 구장마다 조금씩 다를 수 있어요']]], go: ['첫걸음 보기', 'firstSteps'] }
+    ];
+  };
+  function gdSeen() { try { return JSON.parse(LZ.store.get('lz.gdSeen') || '[]'); } catch (e) { return []; } }
+  /** 배너에 보여 줄 길잡이 n개: 아직 안 본 것부터 · 열 때마다 섞어서 */
+  LZ.gdPick = function (n) { var all = LZ.GUIDES(), seen = gdSeen(), mix = function (a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }; var a = mix(all.filter(function (g) { return seen.indexOf(g.id) < 0; })).concat(mix(all.filter(function (g) { return seen.indexOf(g.id) >= 0; }))); return a.slice(0, n).map(function (g) { return { id: g.id, k: CATS[g.c], t: g.t, s: g.s, no: all.indexOf(g) + 1, of: all.length }; }); };
+  function gdBlock(b) {
+    var k = b[0], a = b[1];
+    if (k === 'S') return '<div class="gds9">' + a.map(function (x, i) { return '<div><i>' + (i + 1) + '</i><span><b>' + esc9(x[0]) + '</b>' + (x[1] ? '<small>' + esc9(x[1]) + '</small>' : '') + '</span></div>'; }).join('') + '</div>';
+    if (k === 'B') return '<div class="gdb9">' + a.map(function (x) { return '<div class="' + (x[3] ? 'hi' : '') + '"><b>' + esc9(x[0]) + '</b><i><em style="width:' + x[2] + '%"></em></i><span>' + esc9(x[1]) + '</span>' + (x[3] ? '<small>' + esc9(x[3]) + '</small>' : '') + '</div>'; }).join('') + '</div>';
+    if (k === 'K') return '<div class="gdk9 n' + a.length + '">' + a.map(function (x) { return '<div><b>' + esc9(x[0]) + '</b><span>' + esc9(x[1]) + '</span></div>'; }).join('') + '</div>';
+    return '<ul class="gdt9">' + a.map(function (x) { return '<li>' + esc9(x) + '</li>'; }).join('') + '</ul>';
+  }
+  var GD = null;
+  LZ.screens.gd = {
+    tab: 'home',
+    show: function (p, root) {
+      var all = LZ.GUIDES(), ix = Math.max(0, all.map(function (g) { return g.id; }).indexOf(p.id)), g = all[ix]; GD = g;
+      var seen = gdSeen(); if (seen.indexOf(g.id) < 0) { seen.push(g.id); if (seen.length >= all.length) seen = [g.id]; LZ.store.set('lz.gdSeen', JSON.stringify(seen)); }
+      root.innerHTML = LZ.hdr('길잡이', { back: true, noBell: 1 }) + '<div class="wrap gd9"><div class="gdh9"><span class="pill">' + CATS[g.c] + '</span><small>' + (ix + 1) + ' / ' + all.length + '</small></div><h1 class="gdt1">' + esc9(g.t) + '</h1><p class="gdt2">' + esc9(g.s) + '</p>' +
+        g.d.map(gdBlock).join('') + '<div class="gdf9"><button type="button" class="btn g" data-act="gdNext" data-v="' + all[(ix + 1) % all.length].id + '">다음 길잡이</button><button type="button" class="btn" data-act="gdGo">' + esc9(g.go[0]) + '</button></div>' +
+        '<button type="button" class="lnk gdall9" data-go="gdList">길잡이 ' + all.length + '개 모두 보기</button></div>';
+    }
+  };
+  LZ.act.gdNext = function (el, id) { LZ.go('gd', { id: id }, { replace: true }); };
+  LZ.act.gdGo = function () { if (!GD) return; var t = GD.go[1]; if (typeof t === 'function') t(); else LZ.go(t); };
+  LZ.screens.gdList = {
+    tab: 'home',
+    show: function (p, root) {
+      var all = LZ.GUIDES(), seen = gdSeen();
+      root.innerHTML = LZ.hdr('길잡이 ' + all.length + '개', { back: true, noBell: 1 }) + '<div class="wrap v8 gdl9">' + Object.keys(CATS).map(function (c) { var l = all.filter(function (g) { return g.c === c; }); return '<div class="hdr9">' + CATS[c] + ' <span>' + l.length + '</span></div><div class="list">' + l.map(function (g) { return '<button type="button" class="li" data-go="gd" data-p=\'' + esc9(JSON.stringify({ id: g.id })) + '\'><i class="no">' + (all.indexOf(g) + 1) + '</i><div class="t"><b>' + esc9(g.t) + '</b><span class="su">' + esc9(g.s) + '</span></div>' + (seen.indexOf(g.id) >= 0 ? '<span class="tk9">봄</span>' : '') + LZ.ic('chev') + '</button>'; }).join('') + '</div>'; }).join('') + '</div>';
+    }
+  };
 })();
