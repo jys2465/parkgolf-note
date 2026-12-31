@@ -1355,3 +1355,6 @@ body[data-scr="me"] .pts,body[data-scr="me"] .ptwo,body[data-scr="me"] .kwrow,la
 :root[data-theme="dark"] .gdt9{background:#3a3414;border-color:#5a5020;color:#f3e9b0}
 .gdf9{display:grid;grid-template-columns:1fr 1.4fr;gap:8px}.gdf9 .btn{margin:0;min-height:56px;white-space:normal;word-break:keep-all;line-height:1.15;padding:0 8px}
 .gdl9 .li{display:flex;align-items:center;gap:10px;width:100%;text-align:left;min-height:60px}.gdl9 .li .t{flex:1 1 auto;min-width:0}.gdl9 .no{flex:0 0 26px;font-style:normal;font-weight:700;color:var(--g)}
+/* v9.33.1 회원 찾기: 아이폰에서 아래 단추 줄이 탭 막대 밑에 깔림 → 이 화면에서는 탭 막대를 숨김 */
+body[data-scr="memFind"] .tabs{display:none!important}body[data-scr="memFind"] #app{padding-bottom:0!important}
+.mf9{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
