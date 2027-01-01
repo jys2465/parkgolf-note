@@ -109,7 +109,9 @@
       '<div class="shk9"><div><b>' + d.std + '</b><small>표준 코스</small></div><div><b class="' + (d.reps.length ? 'r' : '') + '">' + d.reps.length + '</b><small>알려 온 곳</small></div><div><b class="' + (d.news.length ? 'r' : '') + '">' + d.news.length + '</b><small>표준에 없는 코스</small></div></div>' +
       (d.on ? '<button type="button" class="btn o shw9" data-go="clubBook">' + LZ.ic('search') + '모든 회원 수첩에서 코스 찾아 비교</button>' : '') +
       (d.reps.length ? '<div class="hdr9">알려 온 곳</div>' + d.reps.map(function (r) { return '<div class="card shc9"><b>' + esc(r.cname) + '</b><span class="su">' + esc(r.nick) + ' · ' + LZ.ago(r.at) + '</span>' + (r.name ? '<span class="shv9">이름 → <b>' + esc(r.name) + '</b></span>' : '') + (r.i >= 0 ? '<span class="shv9">' + hole(r.i) + ' 파' + (+(r.cur || [])[0] || '–') + ' · ' + (+(r.cur || [])[1] ? LZ.fmtM(r.cur[1]) + 'm' : '–') + ' → <b>파' + (r.par || +(r.cur || [])[0] || '–') + ' · ' + (r.m ? LZ.fmtM(r.m) : (+(r.cur || [])[1] ? LZ.fmtM(r.cur[1]) : '–')) + 'm</b></span>' : '') + '<div class="shb9"><button type="button" class="btn sm" data-act="shRep" data-v=\'' + P({ id: r.id, ok: 1 }) + '\'>이대로 고치기</button><button type="button" class="btn g sm" data-act="shRep" data-v=\'' + P({ id: r.id, ok: 0 }) + '\'>지우기</button></div></div>'; }).join('') : '') +
-      (d.news.length ? '<div class="hdr9">표준에 없는 코스</div>' + d.news.map(function (c) { return '<div class="card shc9"><b>' + esc(c.name) + '</b><span class="su">' + esc(c.nick || '') + ' 등록 · 파 · 거리 ' + c.info + '홀 · 쓰는 회원 ' + c.n + '명</span>' + (c.left >= 0 ? '<span class="pill ' + (c.left <= 7 ? 'off9' : 'wtp9') + ' dl9">' + (c.left ? c.left + '일 뒤 자동 삭제' : '곧 자동 삭제') + ' · 18홀 파 · 거리를 채우면 남아요</span>' : '') + '<div class="shb9"><button type="button" class="btn sm" data-act="shUp" data-v="' + esc(c.id) + '">표준으로 올리기</button></div></div>'; }).join('') : '') +
+      (d.news.length ? '<div class="hdr9">표준에 없는 코스</div>' + d.news.map(function (c) { return '<div class="card shc9"><b>' + esc(c.name) + '</b><span class="su">' + esc(c.nick || '') + ' 등록 · 파 · 거리 ' + c.info + '홀 · 쓰는 회원 ' + c.n + '명</span>' + (c.left >= 0 ? '<span class="pill ' + (c.left <= 7 ? 'off9' : 'wtp9') + ' dl9">' + (c.left ? c.left + '일 뒤 자동 삭제' : '곧 자동 삭제') + ' · 18홀 파 · 거리를 채우면 남아요</span>' : '') + '<div class="shb9"><button type="button" class="btn sm" data-go="stdCheck" data-p=\'' + P({ cid: c.id }) + '\'>표준 검사</button></div></div>'; }).join('') : '') +
+      ((d.pairs || []).length ? '<div class="hdr9">같은 코스로 보이는 표준 <span>' + d.pairs.length + '</span></div>' + d.pairs.map(function (x) { return '<div class="card shc9"><b>' + esc(x.an) + '</b><span class="shv9">↔ <b>' + esc(x.bn) + '</b></span><span class="su">파 · 거리 ' + x.both + '홀 중 ' + x.same + '홀 같음</span><div class="shb9"><button type="button" class="btn sm" data-go="stdCheck" data-p=\'' + P({ cid: x.a, b: x.b }) + '\'>표준 검사</button></div></div>'; }).join('') : '') +
+      ((d.undo || []).length ? '<div class="hdr9">되돌릴 수 있는 일 <span>7일 안</span></div>' + d.undo.map(function (x) { return '<div class="card shc9 und9"><b>' + esc(x.label) + '</b><span class="su">' + (x.kind === 'del' ? '강제 삭제' : '합치기') + ' · ' + LZ.ago(x.at) + ' · ' + x.left + '일 남음</span><div class="shb9"><button type="button" class="btn g sm" data-act="shUndo" data-v=\'' + P({ id: x.id, label: x.label, kind: x.kind }) + '\'>되돌리기</button></div></div>'; }).join('') : '') +
       (d.logs.length ? '<div class="hdr9">고친 기록</div><div class="list">' + d.logs.map(function (l) { return '<div class="li"><div class="t"><b style="font-weight:500;word-break:break-all">' + esc(l.info) + '</b><span class="su">' + esc(l.act) + ' · ' + esc(LZ.fmtDate(l.ts)) + '</span></div></div>'; }).join('') + '</div>' : '') +
       (!d.reps.length && !d.news.length && !d.logs.length ? '<div class="empty">확인할 것이 없어요.</div>' : '') + '</div>';
   }
@@ -130,6 +132,74 @@
   function shAfter() { SH = null; fresh(); if (LZ.dropCourse) LZ.dropCourse(); if (LZ.cur().name === 'stdHub') LZ.redraw(); }
   LZ.act.shRep = async function (el, v) { var o = typeof v === 'string' ? JSON.parse(v) : v; try { await LZ.api('stdDo', { k: 'rep', id: o.id, ok: o.ok }, { retry: 0 }); LZ.toast(o.ok ? '고쳤어요 · 모든 회원에게 바뀌어요' : '지웠어요', 3000); shAfter(); } catch (e) { LZ.toast(LZ.errText(e), 4500); } };
   /* v9.26.2 표준으로 올리기: 표준 이름 + 비슷한 기존 이름을 모두 보여 주고, 체크한 코스를 그 이름 하나로 */
+  LZ.act.shUndo = async function (el, v) {
+    var o = typeof v === 'string' ? JSON.parse(v) : v;
+    if (!(await LZ.confirm('되돌릴까요?', '“' + o.label + '” · ' + (o.kind === 'del' ? '지운 코스와 회원 기록이 다시 생겨요.' : '합치기 전의 두 코스로 돌아가요. 그 뒤 남은 코스의 이름 · 파 · 거리를 고친 것은 합치기 전 값이 돼요.'), '되돌리기'))) return;
+    try { LZ.busy(true, '되돌리는 중…'); var r = await LZ.api('stdUndo', { id: o.id }, { retry: 0, timeout: 60000 }); LZ.busy(false); LZ.toast('“' + r.name + '”을 되돌렸어요', 3500); shAfter(); } catch (e) { LZ.busy(false); LZ.toast(LZ.errText(e), 5000); shAfter(); }
+  };
+  /* ───── v9.36 표준 검사: 비슷한 코스와 홀마다 파 · 거리를 견줌 → 합치기(고른 값) · 새 이름으로 표준 등록 · 강제 삭제 ───── */
+  var SC = null;
+  function scH(h) { return h ? '파' + (h[0] || '–') + ' · ' + (h[1] ? LZ.fmtM(h[1]) + 'm' : '–') : '없음'; }
+  function scHole(i) { return (i > 8 ? '후' : '') + (i % 9 + 1) + '홀'; }
+  function scBar(same, both) { return '<div class="scb9"><i><em style="width:' + (both ? Math.round(same / 18 * 100) : 0) + '%"></em></i><b>' + (both ? both + '홀 중 ' + same + '홀 같음' : '견줄 파 · 거리가 없어요') + '</b></div>'; }
+  function scHalf(hs, an, bn) { return (hs || []).filter(function (h) { return h.same >= 7; }).map(function (h) { return '<span class="pill wtp9 sch9">' + (h.a ? '후반' : '전반') + ' = ' + esc(bn || '상대') + ' ' + (h.b ? '후반' : '전반') + ' · 9홀 중 ' + h.same + '홀 같음</span>'; }).join(''); }
+  function scCard(x, tag) { return '<div class="card scc9"><small>' + tag + (x.std ? ' · <em>표준</em>' : '') + '</small><b>' + esc(x.name) + '</b><span class="su">' + (x.nick ? esc(x.nick) + ' 등록 · ' : '') + '파 · 거리 ' + x.info + '/18 · 쓰는 회원 ' + x.users + '명</span></div>'; }
+  function scPaint(root) {
+    root = root || $('#app'); var d = SC.d, a = d.a, out = '';
+    if (d.b) {   /* 두 코스 견주기 */
+      var keep = SC.keep, from = SC.from, nPick = Object.keys(SC.pick).length;
+      out += scCard(keep, '남는 코스') + scCard(from, '합쳐지는 코스') + '<div class="card scs9">' + scBar(d.same, d.both) + (d.both && d.same >= d.both - 2 ? '' : scHalf(SC.half, '', '상대')) + '</div>';
+      if (d.both && d.same < d.both - 6 && !(SC.half || []).some(function (h) { return h.same >= 8 && h.a === h.b; })) out += '<p class="scw9">다른 홀이 많아요. 같은 코스가 맞는지 한 번 더 봐 주세요.</p>';
+      if (!d.both) out += '<p class="scw9">파 · 거리가 비어 있어 내용으로는 견줄 수 없어요.</p>';
+      out += '<div class="sdh9">남길 이름</div><div class="seg scn9" role="group" aria-label="남길 이름"><button type="button" class="' + (SC.name === 'keep' ? 'on' : '') + '" data-act="scName" data-v="keep" aria-pressed="' + (SC.name === 'keep') + '">' + esc(keep.name) + '</button><button type="button" class="' + (SC.name === 'from' ? 'on' : '') + '" data-act="scName" data-v="from" aria-pressed="' + (SC.name === 'from') + '">' + esc(from.name) + '</button></div>';
+      if (SC.diff.length) out += '<div class="sdh9">다른 홀 ' + SC.diff.length + '곳 <span>남길 값을 눌러 주세요</span></div><div class="card spc9"><div class="idh9"><span></span><span>남는 코스</span><span>합쳐지는 코스</span></div>' + SC.diff.map(function (x) { var on = !!SC.pick[x.i]; return '<div class="idr9"><b>' + scHole(x.i) + '<small>파 · 거리</small></b><button type="button" class="' + (on ? '' : 'on') + '" aria-pressed="' + !on + '" data-act="scPick" data-v="' + x.i + '|0"' + (x.k ? '' : ' disabled') + '>' + scH(x.k) + '</button><button type="button" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '" data-act="scPick" data-v="' + x.i + '|1"' + (x.f ? '' : ' disabled') + '>' + scH(x.f) + '</button></div>'; }).join('') + '</div>';
+      else out += '<div class="empty">파 · 거리가 다른 홀이 없어요.</div>';
+      out += '<p class="muted scm9">회원마다 적은 방향 · 볼스피드 · 특이사항은 그대로 옮겨져요. 두 코스를 모두 적은 회원은 다른 홀을 직접 골라요. 7일 안에 되돌릴 수 있어요.</p>';
+      root.innerHTML = LZ.hdr('표준 검사', { back: true }) + '<div class="wrap v8 sck9">' + out + '</div><div class="v9foot"><button type="button" class="btn" data-act="scMerge">' + (nPick ? '고른 값으로 합치기' : '합치기') + '</button></div>';
+      return;
+    }
+    out += scCard(a, '검사할 코스');
+    out += '<div class="sdh9">같은 코스일 수 있는 코스 <span>' + d.cand.length + '</span></div>' + (d.cand.length ? d.cand.map(function (x) { return '<button type="button" class="card scr9" data-go="stdCheck" data-p=\'' + P({ cid: a.id, b: x.id }) + '\'><span class="t"><b>' + esc(x.name) + (x.std ? '<em class="pill on9">표준</em>' : '') + '</b>' + scBar(x.same, x.both) + (x.both && x.same >= x.both - 2 ? '' : scHalf(x.half, a.name, '이 코스')) + '</span>' + LZ.ic('chev') + '</button>'; }).join('') : '<div class="empty">비슷한 이름이나 같은 파 · 거리의 코스가 없어요.</div>');
+    out += '<div class="sdh9">이 코스를</div><div class="sca9">' + (a.std ? '' : '<button type="button" class="btn" data-act="scNew">' + (d.cand.length ? '다른 코스예요 · 새 표준으로 등록' : '새 표준으로 등록') + '</button>') + '<button type="button" class="btn g dng9" data-act="scDel">강제 삭제</button></div>';
+    root.innerHTML = LZ.hdr('표준 검사', { back: true }) + '<div class="wrap v8 sck9">' + out + '</div>';
+  }
+  LZ.screens.stdCheck = {
+    tab: 'me',
+    show: async function (p, root, alive) {
+      root.innerHTML = LZ.hdr('표준 검사', { back: true }) + LZ.skeleton(5);
+      var d = await LZ.api('stdCheck', p.b ? { cid: p.cid, b: p.b } : { cid: p.cid }, { retry: 0 }); if (!alive()) return;
+      SC = { d: d, pick: {}, name: 'keep' };
+      if (d.b) {   /* 남는 쪽: 표준인 코스(둘 다 표준이거나 둘 다 아니면 견줄 상대) */
+        var swap = d.a.std && !d.b.std; SC.keep = swap ? d.a : d.b; SC.from = swap ? d.b : d.a;
+        SC.diff = d.diff.map(function (x) { return { i: x.i, k: swap ? x.a : x.b, f: swap ? x.b : x.a }; }); SC.half = (d.half || []).map(function (h) { return swap ? h : { a: h.b, b: h.a, same: h.same, both: h.both }; });
+      }
+      scPaint(root);
+    }
+  };
+  LZ.act.scPick = function (el, v) { var a = String(v).split('|'); if (a[1] === '1') SC.pick[a[0]] = 1; else delete SC.pick[a[0]]; var y = LZ.sy(); scPaint(); LZ.sto(y); };
+  LZ.act.scName = function (el, v) { SC.name = v === 'from' ? 'from' : 'keep'; var y = LZ.sy(); scPaint(); LZ.sto(y); };
+  LZ.act.scMerge = async function () {
+    if (!SC || !SC.d.b) return; var nm = SC.name === 'from' ? SC.from.name : SC.keep.name, picks = Object.keys(SC.pick).map(Number), us = SC.from.users;
+    if (!(await LZ.confirm('“' + nm + '” 하나로 합칠까요?', '“' + SC.from.name + '”은 없어지고 쓰던 회원 ' + us + '명의 기록이 옮겨져요.' + (picks.length ? ' 고른 ' + picks.length + '홀은 합쳐지는 코스의 파 · 거리로 바뀌어요.' : '') + ' 7일 안에 되돌릴 수 있어요.', '합치기'))) return;
+    try { LZ.busy(true, '합치는 중…'); var r = await LZ.api('stdCheckDo', { k: 'merge', from: SC.from.id, to: SC.keep.id, pick: picks, keep: SC.name === 'from' ? 'from' : '' }, { retry: 0, timeout: 90000 }); LZ.busy(false); SH = null; fresh(); if (LZ.dropCourse) LZ.dropCourse();
+      LZ.toast('“' + r.name + '”로 합쳤어요' + (r.conf ? ' · 회원 ' + r.conf + '명은 다른 홀을 직접 골라요' : '') + ' · 7일 안에 되돌릴 수 있어요', 5000); LZ.go('stdHub', {}, { replace: true }); }
+    catch (e) { LZ.busy(false); LZ.toast(LZ.errText(e), 5000); }
+  };
+  LZ.act.scNew = function () {
+    if (!SC) return; var a = SC.d.a;
+    LZ.sheet('<h2>새 표준으로 등록</h2><p class="muted" style="margin-top:0">이름을 확인해 주세요 · 모든 회원에게 이 이름으로 보여요</p><label class="srch9 big9s"><input type="text" id="scNm" value="' + esc(a.name) + '" maxlength="30" aria-label="표준 코스 이름" autocomplete="off"></label><button type="button" class="btn" data-act="scNewGo">표준으로 등록</button>');
+  };
+  LZ.act.scNewGo = async function () {
+    var a = SC.d.a, nm = ($('#scNm') || {}).value || a.name;
+    try { LZ.busy(true, '등록 중…'); var r = await LZ.api('stdDo', { k: 'up', cid: a.id, name: nm }, { retry: 0, timeout: 60000 }); LZ.busy(false); LZ.closeSheet(); SH = null; fresh(); if (LZ.dropCourse) LZ.dropCourse(); LZ.toast('“' + r.name + '”이 표준이 됐어요' + (r.merged ? ' · 같은 이름의 코스에 합침' : '') + (r.fill ? ' · ' + r.from + ' 기록 ' + r.fill + '홀 가져옴' : ''), 4500); LZ.go('stdHub', {}, { replace: true }); }
+    catch (e) { LZ.busy(false); LZ.toast(LZ.errText(e), 5000); }
+  };
+  LZ.act.scDel = async function () {
+    if (!SC) return; var a = SC.d.a;
+    if (!(await LZ.confirm('“' + a.name + '”을 지울까요?', '쓰는 회원 ' + a.users + '명의 수첩에서 이 코스와 기록이 사라지고 알림이 가요. 7일 안에 되돌릴 수 있어요.', '강제 삭제'))) return;
+    try { LZ.busy(true, '지우는 중…'); await LZ.api('stdCheckDo', { k: 'del', cid: a.id }, { retry: 0, timeout: 60000 }); LZ.busy(false); SH = null; fresh(); if (LZ.dropCourse) LZ.dropCourse(); LZ.toast('지웠어요 · 7일 안에 정리함에서 되돌릴 수 있어요', 4500); LZ.go('stdHub', {}, { replace: true }); }
+    catch (e) { LZ.busy(false); LZ.toast(LZ.errText(e), 5000); }
+  };
   var UP = null;
   LZ.act.shUp = function (el, v) {
     var c = ((SH && SH.news) || []).filter(function (x) { return x.id === String(v); })[0]; if (!c) return;
@@ -183,7 +253,7 @@
     var rows = [], n = d.holes.length, df = [];
     for (var i = 0; i < n; i++) {
       var th = d.holes[i] || [0, 0], mh = d.my.holes[i] || [0, 0], tr = d.recs[i] || {}, mr = d.my.recs[i] || {}, it = [];
-      if ((+th[0] || +th[1]) && (+th[0] !== +mh[0] || +th[1] !== +mh[1])) it.push({ k: 'i' + i, t: '파 · 거리', a: hTxt(mh), b: hTxt(th) });
+      if (!d.std && (+th[0] || +th[1]) && (+th[0] !== +mh[0] || +th[1] !== +mh[1])) it.push({ k: 'i' + i, t: '파 · 거리', a: hTxt(mh), b: hTxt(th) });
       if (tr.r && (!mr.r || tr.r !== mr.r || (tr.r === 'u' && tr.t !== mr.t) || (tr.n | 0) !== (mr.n | 0) || ((tr.n | 0) && tr.d !== mr.d) || +tr.p !== +mr.p)) { var dv = mr.r ? Math.round((+tr.p - +mr.p) * 10) / 10 : 0; it.push({ k: 'r' + i, t: '방향 · 볼스피드', a: recTxt(mr), b: recTxt(tr), x: dv ? '볼스피드 ' + (dv > 0 ? '+' : '') + dv : '' }); }
       if (tr.r && mr.r) df.push(+tr.p - +mr.p);
       var ml = nl(mr.o), add = nl(tr.o).filter(function (l) { return ml.indexOf(l) < 0; });
@@ -191,15 +261,16 @@
       if (it.length) rows.push({ i: i, it: it });
     }
     df.sort(function (a, b) { return a - b; }); var med = df.length >= 3 ? df[Math.floor(df.length / 2)] : 0; med = Math.round(med * 2) / 2;
-    return { rows: rows, nameDiff: !d.gift.sys && d.gift.name && d.gift.name !== d.my.name, med: med, both: df.length };
+    return { rows: rows, cn: d.cn && d.cn.theirs && d.cn.theirs !== d.cn.mine ? { a: d.cn.mine || '없음', b: d.cn.theirs } : null, nameDiff: !d.std && !d.gift.sys && d.gift.name && d.gift.name !== d.my.name, med: med, both: df.length };
   }
   function gcCount() { return Object.keys(GC.on).length; }
   function gcPaint(root) {
-    root = root || $('#app'); var d = GC.d, b = GC.b, n = gcCount(), tot = b.rows.reduce(function (t, r) { return t + r.it.filter(function (x) { return !x.full; }).length; }, 0) + (b.nameDiff ? 1 : 0);
+    root = root || $('#app'); var d = GC.d, b = GC.b, n = gcCount(), tot = b.rows.reduce(function (t, r) { return t + r.it.filter(function (x) { return !x.full; }).length; }, 0) + (b.nameDiff ? 1 : 0) + (b.cn ? 1 : 0);
     var ck = function (k, dis) { var on = !!GC.on[k]; return '<button type="button" class="gck9' + (on ? ' on' : '') + '" data-act="gcTgl" data-v="' + k + '" aria-pressed="' + on + '"' + (dis ? ' disabled' : '') + ' aria-label="고르기"></button>'; };
     var line = function (x) { return '<div class="gcl9' + (x.full ? ' full' : '') + '">' + ck(x.k, x.full) + '<div class="gcb9"><small>' + x.t + (x.x ? ' <em>' + esc(x.x) + '</em>' : '') + (x.full ? ' <em class="r">내 특이사항이 세 줄이라 못 담아요</em>' : '') + '</small><div class="gcv9"><span class="a">' + esc(x.a) + '</span><i>→</i><span class="b">' + esc(x.b) + '</span></div></div></div>'; };
     var body = '';
     if (b.nameDiff) body += '<div class="gch9"><b>이름</b></div>' + line({ k: 'n', t: '코스 이름', a: d.my.name, b: d.gift.name });
+    if (b.cn) body += '<div class="gch9"><b>코스 전체</b></div>' + line({ k: 'c', t: '코스 전체 특이사항', a: b.cn.a, b: b.cn.b });
     b.rows.forEach(function (r) { body += '<div class="gch9"><b>' + (d.holes.length === 18 ? (r.i < 9 ? '전반 ' : '후반 ') : '') + (r.i % 9 + 1) + '홀</b></div>' + r.it.map(line).join(''); });
     var offBox = b.med ? '<button type="button" class="gco9' + (GC.off ? ' on' : '') + '" data-act="gcOff" aria-pressed="' + !!GC.off + '"><span class="gck9' + (GC.off ? ' on' : '') + '"></span><span><b>볼스피드 기준 맞추기</b><small>보낸 분이 나보다 보통 ' + (b.med > 0 ? '+' : '') + b.med + ' · 켜면 ' + (b.med > 0 ? '−' : '+') + Math.abs(b.med) + ' 해서 담아요</small></span></button>' : '';
     root.innerHTML = LZ.hdr('비교해서 담기', { back: true }) + '<div class="wrap v8 gcs9"><h1 class="ctn9">' + esc(d.my.name) + '</h1><p class="muted">' + (d.gift.sys ? '합치기 전 “' + esc(d.gift.name) + '”의 내 기록과' : esc(d.gift.nick) + '님 수첩과') + ' <b>다른 곳 ' + tot + '개</b> · 담을 것만 체크해 두세요</p>' +
@@ -213,17 +284,17 @@
       root.innerHTML = LZ.hdr('비교해서 담기', { back: true }) + LZ.skeleton(5);
       var d = await LZ.api('giftGet', { id: p.id }); if (!alive()) return;
       GC = { id: p.id, d: d, b: gcBuild(d), on: {}, off: 0 };
-      if (GC.b.nameDiff) GC.on.n = 1; GC.b.rows.forEach(function (r) { r.it.forEach(function (x) { if (!x.full) GC.on[x.k] = 1; }); });
+      if (GC.b.nameDiff) GC.on.n = 1; if (GC.b.cn) GC.on.c = 1; GC.b.rows.forEach(function (r) { r.it.forEach(function (x) { if (!x.full) GC.on[x.k] = 1; }); });
       gcPaint(root);
     }
   };
   LZ.act.gcTgl = function (el, k) { if (GC.on[k]) delete GC.on[k]; else GC.on[k] = 1; var y = LZ.sy(); gcPaint(); LZ.sto(y); };
   LZ.act.gcOff = function () { GC.off = GC.off ? 0 : -GC.b.med; var y = LZ.sy(); gcPaint(); LZ.sto(y); };
-  LZ.act.gcAll = function () { var all = {}; if (GC.b.nameDiff) all.n = 1; GC.b.rows.forEach(function (r) { r.it.forEach(function (x) { if (!x.full) all[x.k] = 1; }); }); GC.on = gcCount() >= Object.keys(all).length ? {} : all; var y = LZ.sy(); gcPaint(); LZ.sto(y); };
+  LZ.act.gcAll = function () { var all = {}; if (GC.b.nameDiff) all.n = 1; if (GC.b.cn) all.c = 1; GC.b.rows.forEach(function (r) { r.it.forEach(function (x) { if (!x.full) all[x.k] = 1; }); }); GC.on = gcCount() >= Object.keys(all).length ? {} : all; var y = LZ.sy(); gcPaint(); LZ.sto(y); };
   LZ.act.gcGo = async function () {
     var ks = Object.keys(GC.on), pick = function (c) { return ks.filter(function (k) { return k.charAt(0) === c; }).map(function (k) { return +k.slice(1); }); }; if (!ks.length) return;
     try {
-      LZ.busy(true, '내 수첩에 담는 중…'); var r = await LZ.api('giftMerge', { id: GC.id, name: GC.on.n ? 1 : 0, info: pick('i'), rec: pick('r'), note: pick('o'), off: GC.off }, { retry: 0 }); LZ.busy(false);
+      LZ.busy(true, '내 수첩에 담는 중…'); var r = await LZ.api('giftMerge', { id: GC.id, name: GC.on.n ? 1 : 0, cnote: GC.on.c ? 1 : 0, info: pick('i'), rec: pick('r'), note: pick('o'), off: GC.off }, { retry: 0 }); LZ.busy(false);
       GL = null; fresh(); if (LZ.dropCourse) LZ.dropCourse(); var cid = r.cid; LZ.go('holes', { id: cid, fresh: 1 }, { replace: true });
       LZ.undo('“' + r.name + '”에 ' + r.n + '개를 담았어요', async function () { try { await LZ.api('giftUndo', { cid: cid }, { retry: 0 }); fresh(); if (LZ.dropCourse) LZ.dropCourse(); LZ.toast('담기 전으로 되돌렸어요', 3000); if (LZ.cur().name === 'holes') LZ.go('holes', { id: cid, fresh: 1 }, { replace: true }); } catch (e) { LZ.toast(LZ.errText(e), 4000); } }, 8000);
     } catch (e) { LZ.busy(false); LZ.toast(LZ.errText(e), 4500); }

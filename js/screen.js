@@ -511,7 +511,7 @@
       else paint(CUR.d);
       var d = await loadCourse(p.id, p.fresh); if (!alive()) return;
       LZ.cacheSet(ck, d); paint(d);
-      if (p.edit) { p.edit = 0; setTimeout(function () { if (LZ.cur().name === 'holes' && CUR.d && CUR.d.course.id === d.course.id) LZ.act.cInfoEdit(); }, 200); }   // 목록 ⋯ > 코스 정보 고치기
+      if (p.edit) { p.edit = 0; setTimeout(function () { if (LZ.cur().name === 'holes' && CUR.d && CUR.d.course.id === d.course.id) { if (d.course.std && !d.course.canEdit) LZ.toast('표준 코스는 관리자가 고쳐요 · 틀린 곳은 자물쇠를 눌러 알려 주세요', 4500); else LZ.act.cInfoEdit(); } }, 200); }   // 목록 ⋯ > 코스 정보 고치기
       function paint(d) { root.innerHTML = coursePage(d); LZ.fillImgs && LZ.fillImgs(root); }
     }
   };
@@ -678,7 +678,7 @@
     var body = { id: CE.id, name: nm, front: hs.slice(0, 9) }; if (CE.n === 18) body.back = hs.slice(9);
     LZ.busy(true, '저장 중…');
     try { var er = await LZ.api('editCourse', body, { retry: 0 }), eid = CE.id; LZ.busy(false); LZ.closeSheet(); CE = null; CUR.id = ''; CUR.key = ''; LZ.cacheSet('courses2', null); LZ.toast('내 수첩에 저장했어요', 2500); LZ.redraw(); LZ.sibAsk(er, eid); }
-    catch (e) { LZ.busy(false); LZ.toast(LZ.errText(e), 5000); }
+    catch (e) { LZ.busy(false); if (e && e.code === 'dup' && e.data && e.data.id && (S.user.kind === 'admin' || (S.me && S.me.own))) { var cid9 = CE.id; if (await LZ.confirm('같은 이름의 코스가 있어요', '“' + e.data.name + '” · 표준 검사에서 홀마다 견준 뒤 하나로 합칠 수 있어요.', '표준 검사')) { LZ.closeSheet(); CE = null; LZ.go('stdCheck', { cid: cid9, b: e.data.id }); } return; } LZ.toast(LZ.errText(e), 5000); }
   };
   LZ.dropCourse = function () { CUR.id = ''; CUR.key = ''; };
   /** 같은 9홀을 쓰는 내 다른 코스: 알려 주고, 고르면 같이 바꿔요 */
