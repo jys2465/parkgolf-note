@@ -34,6 +34,14 @@
     }
   };
   function after() { GL = null; fresh(); var n = LZ.cur().name; if (n === 'gifts' || n === 'chat' || n === 'courses') LZ.redraw(); }
+  /** v9.34 묶음 한 번에 담기: 빈 칸만 채움(내가 적은 홀은 그대로) · 감사 인사는 한 번 */
+  LZ.act.gfTakeAll = async function (el, v) {
+    var o = typeof v === 'string' ? JSON.parse(v) : v, mid = (LZ.cur().p || {}).mid || '';
+    if (!(await LZ.confirm('수첩 ' + o.n + '개를 모두 담을까요?', '“' + o.name + '”' + (o.n > 1 ? ' 외 ' + (o.n - 1) + '개' : '') + ' · 내가 적은 홀은 그대로 두고 빈 칸만 채워요.', '모두 담기'))) return;
+    try { var did = 0, left = o.n, g = 0; while (left > 0 && g++ < 20) { LZ.busy(true, '내 수첩에 담는 중 ' + did + ' / ' + o.n); var r = await LZ.api('giftTakeAll', { bid: o.bid, mid: mid, lim: 15 }, { retry: 0 }); did += r.did; left = r.left; if (!r.did) break; }
+      LZ.busy(false); LZ.toast(did ? '수첩 ' + did + '개를 담았어요' : '담을 수첩이 없어요', 3500); after(); if (LZ.dropCourse) LZ.dropCourse(); }
+    catch (e) { LZ.busy(false); LZ.toast(LZ.errText(e), 4500); after(); }
+  };
   /** 담기: 내 기록이 이미 있으면 먼저 물어봐요 */
   LZ.act.gfTake = async function (el, id, mode) {
     mode = mode === 'fill' || mode === 'over' ? mode : '';   // 단추로 눌렀을 때 셋째 값은 누름 정보라서 버려요
@@ -93,6 +101,7 @@
     var d = SH, hole = function (i) { return (i > 8 ? '후반 ' : '') + (i % 9 + 1) + '홀'; };
     root.innerHTML = LZ.hdr('코스 정리함', { back: true }) + '<div class="wrap v8 sh9">' + (d.on ? '' : '<div class="card"><b>아직 표준이 켜지지 않았어요</b><span class="su">관리자 설정에서 “관리자로 쓸 내 회원 계정”을 정하면 그 수첩이 표준이 돼요.</span></div>') +
       '<div class="shk9"><div><b>' + d.std + '</b><small>표준 코스</small></div><div><b class="' + (d.reps.length ? 'r' : '') + '">' + d.reps.length + '</b><small>알려 온 곳</small></div><div><b class="' + (d.news.length ? 'r' : '') + '">' + d.news.length + '</b><small>표준에 없는 코스</small></div></div>' +
+      (d.on ? '<button type="button" class="btn o shw9" data-go="clubBook">' + LZ.ic('search') + '모든 회원 수첩에서 코스 찾아 비교</button>' : '') +
       (d.reps.length ? '<div class="hdr9">알려 온 곳</div>' + d.reps.map(function (r) { return '<div class="card shc9"><b>' + esc(r.cname) + '</b><span class="su">' + esc(r.nick) + ' · ' + LZ.ago(r.at) + '</span>' + (r.name ? '<span class="shv9">이름 → <b>' + esc(r.name) + '</b></span>' : '') + (r.i >= 0 ? '<span class="shv9">' + hole(r.i) + ' 파' + (+(r.cur || [])[0] || '–') + ' · ' + (+(r.cur || [])[1] ? LZ.fmtM(r.cur[1]) + 'm' : '–') + ' → <b>파' + (r.par || +(r.cur || [])[0] || '–') + ' · ' + (r.m ? LZ.fmtM(r.m) : (+(r.cur || [])[1] ? LZ.fmtM(r.cur[1]) : '–')) + 'm</b></span>' : '') + '<div class="shb9"><button type="button" class="btn sm" data-act="shRep" data-v=\'' + P({ id: r.id, ok: 1 }) + '\'>이대로 고치기</button><button type="button" class="btn g sm" data-act="shRep" data-v=\'' + P({ id: r.id, ok: 0 }) + '\'>지우기</button></div></div>'; }).join('') : '') +
       (d.news.length ? '<div class="hdr9">표준에 없는 코스</div>' + d.news.map(function (c) { return '<div class="card shc9"><b>' + esc(c.name) + '</b><span class="su">' + esc(c.nick || '') + ' 등록 · 파 · 거리 ' + c.info + '홀 · 쓰는 회원 ' + c.n + '명</span>' + (c.left >= 0 ? '<span class="pill ' + (c.left <= 7 ? 'off9' : 'wtp9') + ' dl9">' + (c.left ? c.left + '일 뒤 자동 삭제' : '곧 자동 삭제') + ' · 18홀 파 · 거리를 채우면 남아요</span>' : '') + '<div class="shb9"><button type="button" class="btn sm" data-act="shUp" data-v="' + esc(c.id) + '">표준으로 올리기</button></div></div>'; }).join('') : '') +
       (d.logs.length ? '<div class="hdr9">고친 기록</div><div class="list">' + d.logs.map(function (l) { return '<div class="li"><div class="t"><b style="font-weight:500;word-break:break-all">' + esc(l.info) + '</b><span class="su">' + esc(l.act) + ' · ' + esc(LZ.fmtDate(l.ts)) + '</span></div></div>'; }).join('') + '</div>' : '') +
@@ -132,7 +141,7 @@
       LZ.busy(true, '올리는 중…'); var r = await LZ.api('stdDo', { k: 'up', cid: c.id, name: nm }, { retry: 0, timeout: 90000 });
       ids = ids.filter(function (id) { return id !== r.id; });
       for (var i = 0; i < ids.length; i++) { LZ.busy(true, '합치는 중 ' + (i + 1) + ' / ' + ids.length); await LZ.api('stdDo', { k: 'merge', from: ids[i], to: r.id }, { retry: 0, timeout: 90000 }); done++; }
-      LZ.busy(false); LZ.closeSheet(); UP = null; LZ.toast('“' + r.name + '”이 표준이 됐어요' + (done ? ' · ' + done + '개 합침' : ''), 3500); shAfter();
+      LZ.busy(false); LZ.closeSheet(); UP = null; LZ.toast('“' + r.name + '”이 표준이 됐어요' + (done ? ' · ' + done + '개 합침' : '') + (r.fill ? ' · ' + r.from + ' 기록 ' + r.fill + '홀 가져옴' : ''), 4500); shAfter();
     } catch (e) { LZ.busy(false); LZ.toast(LZ.errText(e), 6000); if (done) { LZ.closeSheet(); UP = null; shAfter(); } }
   };
   LZ.act.shMerge = async function (el, v) {
@@ -148,7 +157,7 @@
       diffs.map(function (c) { return '<div class="hdr9">' + esc(c.name) + '</div><div class="card spc9"><div class="idh9"><span></span><span>내 수첩</span><span>' + esc(d.nick) + '</span></div>' + c.diff.map(function (x) { var key = c.cid + '|' + (x.k === 'c' ? 'c' : x.k + ':' + x.i), on = !!SP.on[key]; return '<div class="idr9"><b>' + lab(x) + '<small>' + kind[x.k] + '</small></b><button type="button" class="' + (on ? '' : 'on') + '" aria-pressed="' + !on + '" data-act="spPick" data-v="' + esc(key) + '|0">' + esc(x.me) + '</button><button type="button" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '" data-act="spPick" data-v="' + esc(key) + '|1">' + esc(x.ot) + '</button></div>'; }).join('') + '</div>'; }).join('') +
       (!d.list.length ? '<div class="empty">다른 곳이 없어요.</div>' : '') + '</div>' + (diffs.length ? '<div class="v9foot"><button type="button" class="btn" data-act="spGo"' + (n ? '' : ' disabled') + '>' + (n ? '고른 ' + n + '칸 저장' : '바꿀 칸을 눌러 주세요') + '</button></div>' : '');
   }
-  LZ.screens.stdPull = { tab: 'home', show: async function (p, root, alive) { root.innerHTML = LZ.hdr('한 번에 비교', { back: true }) + LZ.skeleton(5); var d = await LZ.api('stdPull', { uid: p.uid }, { retry: 0 }); if (!alive()) return; SP = { uid: p.uid, d: d, on: {} }; spPaint(root); } };
+  LZ.screens.stdPull = { tab: 'home', show: async function (p, root, alive) { root.innerHTML = LZ.hdr('한 번에 비교', { back: true }) + LZ.skeleton(5); var d = await LZ.api('stdPull', p.cid ? { uid: p.uid, cid: p.cid } : { uid: p.uid }, { retry: 0 }); if (!alive()) return; SP = { uid: p.uid, d: d, on: {} }; spPaint(root); } };
   LZ.act.spPick = function (el, v) { var a = String(v).split('|'), key = a[0] + '|' + a[1]; if (a[2] === '1') SP.on[key] = 1; else delete SP.on[key]; var y = LZ.sy(); spPaint($('#app')); LZ.sto(y); };
   LZ.act.spAdd = async function (el, cid) { try { LZ.busy(true, '가져오는 중…'); await LZ.api('stdTake', { uid: SP.uid, cid: cid, add: 1 }, { retry: 0 }); LZ.busy(false); LZ.toast('내 수첩에 가져왔어요 · 표준 코스가 됐어요', 3500); fresh(); MB = null; LZ.redraw(); } catch (e) { LZ.busy(false); LZ.toast(LZ.errText(e), 4500); } };
   LZ.act.spGo = async function () {
@@ -292,8 +301,15 @@
     var ks = Object.keys(GS.on); if (!ks.length) return;
     try {
       var mids = ks.filter(function (k) { return k.indexOf('m:') === 0; }).map(function (k) { return k.slice(2); }), uids = ks.filter(function (k) { return k.indexOf('m:') !== 0; }), okN = 0, skip = 0, n = 0;
-      for (var i = 0; i < GS.ids.length; i++) {
-        LZ.busy(true, GS.ids.length > 1 ? '보내는 중 ' + (i + 1) + ' / ' + GS.ids.length : '보내는 중…');
+      if (GS.ids.length > 1) {   /* v9.34 여러 코스는 묶음 하나로: 채팅 카드 하나("○○ 외 9개") · 알림 하나 */
+        var bid = '', tot = GS.ids.length;
+        for (var k = 0; k < GS.ids.length; k += 20) {
+          LZ.busy(true, '보내는 중 ' + Math.min(k + 20, tot) + ' / ' + tot);
+          var o = { ids: GS.ids.slice(k, k + 20), mids: mids, uids: uids, tot: tot - skip }; if (bid) o.bid = bid;
+          var rb = await LZ.api('giftSend', o, { retry: 0 }); okN += rb.sent; skip += rb.skip; n = rb.n; if (rb.bid) bid = rb.bid;
+        }
+      } else for (var i = 0; i < GS.ids.length; i++) {
+        LZ.busy(true, '보내는 중…');
         try { var r = await LZ.api('giftSend', { id: GS.ids[i], mids: mids, uids: uids }, { retry: 0 }); okN++; n = r.n; } catch (e1) { if (e1 && e1.code === 'empty') skip++; else throw e1; }
       }
       LZ.busy(false); GL = null; if (okN) gsKeep(ks);
@@ -332,9 +348,9 @@
   /* ───── v9.33 코스 가진 회원(클럽 수첩 대신): 코스를 찾으면 그 코스를 적은 회원이 많이 적은 순으로 · 회원마다 [요청] ───── */
   var CB = null;
   function cwBar(label, n, cls) { return '<div class="cwm9"><span>' + label + '</span><i><em class="' + cls + '" style="width:' + Math.round(n / 18 * 100) + '%"></em></i><b>' + n + '<small>/18</small></b></div>'; }
-  function cwRow(x, std, rank, me) {
+  function cwRow(x, std, rank, me, adm, cid) {
     return '<div class="cwr9' + (me ? ' me' : '') + '"><div class="cwh9"><b class="rk">' + (me ? '' : rank) + '</b>' + LZ.avatar(x) + '<span class="t"><b>' + esc(x.nick) + (me ? ' (나)' : '') + '</b><small>모두 ' + x.sum + '칸</small></span>' +
-      (me ? '<span class="tk9">내 수첩</span>' : x.asked ? '<span class="pill wtp9">요청함</span>' : '<button type="button" class="btn sm" data-act="cwAsk" data-v="' + esc(x.uid) + '">요청</button>') + '</div>' +
+      (me ? '<span class="tk9">내 수첩</span>' : adm ? '<button type="button" class="btn sm" data-go="stdPull" data-p=\'' + P({ uid: x.uid, cid: cid }) + '\'>비교 · 가져오기</button>' : x.asked ? '<span class="pill wtp9">요청함</span>' : '<button type="button" class="btn sm" data-act="cwAsk" data-v="' + esc(x.uid) + '">요청</button>') + '</div>' +
       cwBar('볼스피드', x.bs, 'b') + cwBar('특이사항', x.note, 'n') + (std ? '' : cwBar('파', x.par, 'p') + cwBar('거리', x.dist, 'd')) + '</div>';
   }
   function cbPaint(root) {
@@ -342,7 +358,7 @@
     root.innerHTML = LZ.hdr('코스 가진 회원', { back: true }) + '<div class="wrap v8 cbk9 cw9">' +
       '<label class="srch9 big9s">' + LZ.ic('search') + '<input type="search" id="cbQ" value="' + esc(CB.q) + '" placeholder="코스 찾기 · 초성도 돼요" aria-label="코스 이름으로 찾기" autocomplete="off"></label>' +
       (w ? '<button type="button" class="lnk cwb9" data-act="cwBack">‹ 코스 목록</button><div class="card cwc9"><div class="cwt9"><b>' + esc(w.course.name) + '</b><small>적은 회원 ' + w.who.length + '명 · 많이 적은 순</small></div>' +
-          (w.who.length ? w.who.map(function (x, i) { return cwRow(x, w.course.std, i + 1, 0); }).join('') : '<p class="muted" style="margin:10px 0">이 코스를 적은 클럽 회원이 아직 없어요.</p>') + (w.me ? cwRow(w.me, w.course.std, '', 1) : '') + '</div>'
+          (w.who.length ? w.who.map(function (x, i) { return cwRow(x, w.course.std, i + 1, 0, w.adm, w.course.id); }).join('') : '<p class="muted" style="margin:10px 0">이 코스를 적은 ' + (w.adm ? '' : '클럽 ') + '회원이 아직 없어요.</p>') + (w.me ? cwRow(w.me, w.course.std, '', 1) : '') + '</div>'
         : (d.list.length ? '<div class="list">' + d.list.map(function (c) { return '<button type="button" class="li cbr9" data-act="cwOpen" data-v="' + esc(c.id) + '"><span class="t"><b>' + esc(c.name) + '</b><span>적은 회원 ' + c.n + '명</span></span>' + (c.have ? '<span class="tk9">내 수첩</span>' : '') + LZ.ic('chev') + '</button>'; }).join('') + '</div>'
           : '<div class="empty">' + (CB.q ? '찾는 코스를 적은 회원이 없어요.' : d.peers ? '아직 회원님이 적은 코스가 없어요.' : '같은 클럽 회원이 아직 없어요.') + '</div>')) + '</div>';
     LZ.fillImgs && LZ.fillImgs(root);
@@ -372,6 +388,12 @@
 
   /** 클럽 채팅에 올라온 카드(수첩 · 요청) */
   LZ.giftBubble = function (c) {
+    if (/^gifts:/.test(String(c.kind || ''))) {   /* v9.34 묶음 카드: 하나만 · 모두 담기 */
+      var bn = c.bn || 0, bt = c.bt || 0, b1 = c.b1 || String(c.text || '').replace(/^[^·]*·\s*/, '').replace(/ 외 \d+개$/, '');
+      return '<div class="cgf9 bun"><small>공략수첩 ' + bn + '개</small><b>' + esc(b1) + (bn > 1 ? ' 외 ' + (bn - 1) + '개' : '') + '</b><div class="cgx9">' +
+        (c.mine ? '<span class="cgs9">보냈어요</span>' : bn && bt >= bn ? '<span class="cgs9">모두 담았어요</span><button type="button" class="btn g sm" data-go="courses">내 수첩</button>'
+          : '<button type="button" class="btn sm" data-act="gfTakeAll" data-v=\'' + P({ bid: String(c.kind).slice(6), n: bn - bt, name: b1 }) + '\'>' + (bt ? '남은 ' + (bn - bt) + '개 담기' : '모두 담기') + '</button><button type="button" class="btn g sm" data-go="gifts">하나씩 보기</button>') + '</div></div>';
+    }
     var k = String(c.kind || ''), ask = k.indexOf('ask:') === 0, id = k.slice(ask ? 4 : 5), nm = String(c.text || '').replace(/^[^·]*·\s*/, '');
     return '<div class="cgf9' + (ask ? ' ask' : '') + '"><small>' + (ask ? '코스 요청' : '공략수첩') + '</small><b>' + esc(nm) + '</b>' +
       (ask ? (c.mine ? '<span class="cgs9">요청 중 · 가진 분이 보내 줘요</span>' : '<button type="button" class="btn sm" data-act="gfAnswer" data-v="' + esc(id) + '">내 수첩 보내기</button>')

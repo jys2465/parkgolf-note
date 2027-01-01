@@ -1358,3 +1358,7 @@ body[data-scr="me"] .pts,body[data-scr="me"] .ptwo,body[data-scr="me"] .kwrow,la
 /* v9.33.1 회원 찾기: 아이폰에서 아래 단추 줄이 탭 막대 밑에 깔림 → 이 화면에서는 탭 막대를 숨김 */
 body[data-scr="memFind"] .tabs{display:none!important}body[data-scr="memFind"] #app{padding-bottom:0!important}
 .mf9{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
+
+/* v9.34 수첩 묶음 카드 · 관리자 비교 단추 */
+.cgf9.bun .cgx9{flex-wrap:wrap}.cwh9 .btn{white-space:nowrap}
+.shw9{margin:0 0 12px;white-space:normal;word-break:keep-all;line-height:1.2}

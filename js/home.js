@@ -722,7 +722,7 @@
       var bub = '<button type="button" class="cb9' + (c.hide ? ' hid' : '') + (im ? ' ph' : '') + '" data-act="chatMsg" data-v="' + esc(c.id) + '"' + (im ? ' aria-label="사진' + (c.text ? ' · ' + esc(c.text) : '') + '"' : '') + '>' + (rp ? '<span class="rp">↳ ' + esc(rp.nick || '') + ': ' + esc((rp.text || (rp.kind && rp.kind.indexOf('img:') === 0 ? '사진' : '(지운 글)')).slice(0, 24)) + '</span>' : '') +
         (c.hide ? '지운 글입니다' : (im ? (c.tmpSrc ? '<img class="cph9" src="' + esc(c.tmpSrc) + '" alt="">' : '<img class="cph9" data-img="' + esc(im) + '" alt="">') : '') + (c.text ? (im ? '<span class="cpt9">' : '') + atHi(c.text) + (im ? '</span>' : '') : '')) + '</button>' +
         (c.lk ? '<button type="button" class="clk9' + (c.liked ? ' on' : '') + '" data-act="chatLike" data-v="' + esc(c.id) + '" aria-label="공감 ' + c.lk + '명' + (c.liked ? ' · 내가 누름' : '') + '">♥ ' + c.lk + '</button>' : '');
-      if (!c.hide && /^(gift|ask):/.test(c.kind || '') && LZ.giftBubble) bub = LZ.giftBubble(c);
+      if (!c.hide && /^(gifts?|ask):/.test(c.kind || '') && LZ.giftBubble) bub = LZ.giftBubble(c);
       out += c.mine ? '<div class="cm9 me' + (cont ? ' cm9c' : '') + '">' + '<span class="tm">' + hm(c.at) + '</span>' + bub + (cont ? '<span class="avs"></span>' : LZ.avatar({ nick: S.user.nick, img: d.myImg || S.user.img || '' })) + '</div>'
         : '<div class="cm9' + (cont ? ' cm9c' : '') + '">' + (cont ? '<span class="avs"></span>' : LZ.avatar(c)) + '<div class="cw">' + (cont ? '' : '<span class="nk">' + esc(c.nick) + '</span>') + '<div class="cr">' + bub + '<span class="tm">' + hm(c.at) + '</span></div></div></div>';
       lastUid = c.uid; lastAt = c.at;
