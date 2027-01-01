@@ -109,7 +109,7 @@
     srRead(); var nm = String(SR.name || '').replace(/\s+/g, ''), m = parseFloat(String(SR.m).replace(/[^0-9.]/g, '')) || 0, body = { cid: SR.c.id };
     if (nm && nm !== SR.c.name) body.name = nm; if (SR.par || m) { body.i = SR.i; body.par = SR.par; body.m = m; }
     if (!body.name && body.i === undefined) { LZ.toast('바꿀 이름이나 파 · 거리를 넣어 주세요', 3000); return; }
-    try { await LZ.api('stdReport', body, { retry: 0 }); LZ.closeSheet(); LZ.toast('관리자에게 알렸어요', 3000); } catch (e) { LZ.toast(LZ.errText(e), 4500); }
+    try { var rr9 = await LZ.api('stdReport', body, { retry: 0 }); LZ.closeSheet(); LZ.toast(rr9 && rr9.dup ? '이미 알렸어요 · 관리자가 확인하고 있어요' : '관리자에게 알렸어요', 3500); } catch (e) { LZ.toast(LZ.errText(e), 4500); }
   };
   function sortTag(c, L9) { return (c.solo ? '<span class="solo9 sm">확인 중</span>' : '') + sortTag0(c, L9); }
   function sortTag0(c, L9) {
@@ -209,10 +209,12 @@
   var SND = null;
   LZ.sendSheet = function (ids, name) {
     SND = { ids: ids, name: name || '' };
-    LZ.sheet('<h2>보내기</h2><p class="muted" style="margin-top:0">' + esc(name || '') + '</p><div class="snd9">' +
-      '<button type="button" data-act="sndGo" data-v="mem"><b>회원에게</b><span>같은 클럽 회원 · 클럽 전체</span></button>' +
-      '<button type="button" class="kk" data-act="sndGo" data-v="kakao"><b>카카오톡으로</b><span>링크 · 받은 분이 눌러서 담아요</span></button>' +
-      '<button type="button" data-act="sndGo" data-v="img"><b>그림으로</b><span>수첩 표를 사진 한 장으로</span></button></div>');
+    LZ.sheet('<h2>보내기</h2><p class="muted" style="margin-top:0">' + esc(name || '') + '</p>' +
+      '<div class="sdh9">수첩으로 <span>받는 분 수첩에 담겨요</span></div><div class="sdt9">' +
+      '<button type="button" data-act="sndGo" data-v="mem"><i>' + LZ.ic('club') + '</i><b>클럽 · 회원</b><span>앱 안에서 바로</span></button>' +
+      '<button type="button" class="kk" data-act="sndGo" data-v="kakao"><i>' + LZ.ic('kakao') + '</i><b>카카오톡</b><span>링크를 눌러 담기</span></button></div>' +
+      '<div class="sdh9">그림으로 <span>보기만 해요</span></div><div class="sdt9 one">' +
+      '<button type="button" data-act="sndGo" data-v="img"><i>' + LZ.ic('note') + '</i><b>수첩 그림 한 장</b><span>카카오톡 사진으로</span></button></div>');
   };
   LZ.act.sndGo = function (el, k) {
     var o = SND; LZ.closeSheet(); if (!o) return;

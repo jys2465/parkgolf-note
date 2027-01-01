@@ -1362,3 +1362,23 @@ body[data-scr="memFind"] .tabs{display:none!important}body[data-scr="memFind"] #
 /* v9.34 수첩 묶음 카드 · 관리자 비교 단추 */
 .cgf9.bun .cgx9{flex-wrap:wrap}.cwh9 .btn{white-space:nowrap}
 .shw9{margin:0 0 12px;white-space:normal;word-break:keep-all;line-height:1.2}
+
+/* v9.35 보내기 창: 수첩으로 · 그림으로 */
+.sdh9{margin:14px 0 8px;font-weight:700;font-size:calc(16px*var(--k,1))}.sdh9 span{font-weight:400;color:var(--sub);margin-left:6px;font-size:calc(14px*var(--k,1))}
+.sdt9{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.sdt9.one{grid-template-columns:1fr}
+.sdt9>button{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:10px;align-items:center;text-align:left;min-height:76px;padding:12px 10px;border:1.5px solid var(--line,#d9dee5);border-radius:16px;background:var(--card,#fff);color:inherit;font:inherit;min-width:0}
+.sdt9>button i{grid-row:1/3;width:40px;height:40px;border-radius:14px;background:var(--v9-fill,#eef5f2);color:var(--g);display:grid;place-items:center}.sdt9>button i svg{width:24px;height:24px}
+.sdt9>button b{font-size:calc(16px*var(--k,1));word-break:keep-all;align-self:end}.sdt9>button span{font-size:calc(13px*var(--k,1));color:var(--sub);word-break:keep-all;align-self:start}
+.sdt9>button.kk{background:#FEE500;border-color:#e6cf00;color:#191600}.sdt9>button.kk i{background:rgba(0,0,0,.08);color:#191600}.sdt9>button.kk i svg{fill:#191600;stroke:none}.sdt9>button.kk span{color:#4a4300}
+.sdt9>button:active{transform:scale(.985)}
+@media (max-width:340px){.sdt9{grid-template-columns:1fr}}
+/* v9.35 비교해서 담기: 위에 빠른 단추 두 개 */
+.gcq9{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:4px 0 0}.gcq9 button{display:grid;gap:2px;text-align:left;min-height:60px;padding:10px 12px;border:1.5px solid var(--line);border-radius:14px;background:var(--card,#fff);color:inherit;font:inherit;min-width:0}
+.gcq9 button b{font-size:calc(16px*var(--k,1));word-break:keep-all}.gcq9 button span{font-size:calc(13px*var(--k,1));color:var(--sub);word-break:keep-all}.gcq9 button:first-child{border-color:var(--g);background:var(--v9-fill,#eef5f2)}
+/* v9.35 클럽 도형: 세로 20% 더 */
+.hbn-s{min-height:132px!important}.mk9 button{min-height:56px}.kinv9{min-height:72px}.clubs9 .li.clr{min-height:78px}
+.cc9{min-height:88px;padding-top:18px;padding-bottom:18px}.cc9 .ci{flex-basis:52px;width:52px;height:52px}
+/* v9.35 조금 더 또렷하게: 클럽 화면 카드 그림자 · 눌림 */
+.cc9,.clubs9 .li.clr{box-shadow:0 1px 2px rgba(16,40,32,.05),0 6px 16px rgba(16,40,32,.05)}.clubs9 .li.clr{box-shadow:inset 8px 0 0 var(--clc,var(--v9-acc)),0 1px 2px rgba(16,40,32,.05),0 6px 16px rgba(16,40,32,.05)!important}
+.cc9:active,.mk9 button:active,.kinv9:active{transform:scale(.985)}.mk9 button{box-shadow:0 1px 2px rgba(16,40,32,.05)}
+:root[data-theme="dark"] .cc9,:root[data-theme="dark"] .mk9 button{box-shadow:none}

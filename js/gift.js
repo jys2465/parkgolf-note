@@ -43,19 +43,25 @@
     catch (e) { LZ.busy(false); LZ.toast(LZ.errText(e), 4500); after(); }
   };
   /** 담기: 내 기록이 이미 있으면 먼저 물어봐요 */
-  LZ.act.gfTake = async function (el, id, mode) {
-    mode = mode === 'fill' || mode === 'over' ? mode : '';   // 단추로 눌렀을 때 셋째 값은 누름 정보라서 버려요
+  LZ.act.gfTake = async function (el, id, mode, nine) {
+    mode = mode === 'fill' || mode === 'over' ? mode : ''; nine = nine === 'mine' || nine === 'theirs' ? nine : '';   // 단추로 눌렀을 때 셋째 값은 누름 정보라서 버려요
     try {
-      LZ.busy(true, '내 수첩에 담는 중…'); var r = await LZ.api('giftTake', mode ? { id: id, mode: mode } : { id: id }, { retry: 0 }); LZ.busy(false);
-      if (r.need) {   /* v9.23 이미 있는 코스: 단추 세 개(빈 칸만 · 모두 바꾸기 · 골라서) */
+      LZ.busy(true, '내 수첩에 담는 중…'); var r = await LZ.api('giftTake', mode ? { id: id, mode: mode } : nine ? { id: id, nine: nine } : { id: id }, { retry: 0 }); LZ.busy(false);
+      if (r.need9) {   /* v9.35 같은 9홀을 이미 가진 새 코스(AB · CD 가 있는데 AD 를 받음) */
+        LZ.sheet('<h2>같은 9홀을 이미 가지고 있어요</h2><p class="muted" style="margin-top:0">“' + esc(r.name) + '” · 내 수첩의 ' + r.sibs.map(function (x) { return '“' + esc(x) + '”'; }).join(' · ') + '와 같은 9홀</p><div class="snd9">' +
+          '<button type="button" class="rec" data-act="gfNine" data-v=\'' + P({ id: id, k: 'mine' }) + '\'><b>내 정보로 만들기</b><span>내가 적은 9홀은 그대로 · 없는 홀만 받아요</span></button>' +
+          '<button type="button" data-act="gfNine" data-v=\'' + P({ id: id, k: 'theirs' }) + '\'><b>받은 정보로 모두 바꾸기</b><span>' + esc(r.sibs.join(' · ')) + '의 같은 9홀도 함께 바뀌어요</span></button></div>');
+        return;
+      }
+      if (r.need) {   /* v9.35 이미 있는 코스: 홀마다 비교가 먼저 · 빈 칸만 · 모두 바꾸기 */
         LZ.sheet('<h2>이미 내 수첩에 있어요</h2><p class="muted" style="margin-top:0">“' + esc(r.name) + '” · 내 기록 ' + r.have + '홀</p><div class="snd9">' +
-          '<button type="button" class="rec" data-act="gfFill" data-v="' + esc(id) + '"><b>빈 칸만 채우기</b><span>내가 적은 홀은 그대로 둬요</span></button>' +
-          '<button type="button" data-act="gfOver" data-v="' + esc(id) + '"><b>모두 바꾸기</b><span>받은 수첩으로 덮어써요</span></button>' +
-          '<button type="button" data-act="gfPick" data-v="' + esc(id) + '"><b>골라서 담기</b><span>다른 곳만 비교해서 골라요</span></button></div>');
+          '<button type="button" class="rec" data-act="gfPick" data-v="' + esc(id) + '"><b>홀마다 비교해서 고르기</b><span>다른 곳만 보여 줘요 · 담을 것만 체크</span></button>' +
+          '<button type="button" data-act="gfFill" data-v="' + esc(id) + '"><b>빈 칸만 채우기</b><span>내가 적은 홀은 그대로 둬요</span></button>' +
+          '<button type="button" data-act="gfOver" data-v="' + esc(id) + '"><b>모두 바꾸기</b><span>받은 수첩으로 덮어써요</span></button></div>');
         return;
       }
       LZ.closeSheet(); if (S.me && S.me.gift > 0) S.me.gift--;
-      if (mode) {   /* 내 기록이 있던 코스: 바로 열고 8초 동안 되돌리기 */
+      if (mode || nine === 'theirs') {   /* 내 기록이 있던 코스: 바로 열고 8초 동안 되돌리기 */
         GL = null; fresh(); if (LZ.dropCourse) LZ.dropCourse(); var cid = r.cid; LZ.go('holes', { id: cid, fresh: 1 });
         LZ.undo('“' + r.name + '”에 ' + r.n + '홀을 담았어요', async function () { try { await LZ.api('giftUndo', { cid: cid }, { retry: 0 }); fresh(); if (LZ.dropCourse) LZ.dropCourse(); LZ.toast('담기 전으로 되돌렸어요', 3000); if (LZ.cur().name === 'holes') LZ.go('holes', { id: cid, fresh: 1 }, { replace: true }); } catch (e) { LZ.toast(LZ.errText(e), 4000); } }, 8000);
         return;
@@ -164,6 +170,7 @@
     var by = {}; Object.keys(SP.on).forEach(function (k) { var a = k.split('|'); (by[a[0]] = by[a[0]] || []).push(a[1]); }); var n = 0;
     try { LZ.busy(true, '저장 중…'); for (var cid in by) { var r = await LZ.api('stdTake', { uid: SP.uid, cid: cid, take: by[cid] }, { retry: 0 }); n += r.n; } LZ.busy(false); LZ.toast(n + '칸을 바꿨어요', 3000); fresh(); if (LZ.dropCourse) LZ.dropCourse(); LZ.redraw(); } catch (e) { LZ.busy(false); LZ.toast(LZ.errText(e), 4500); }
   };
+  LZ.act.gfNine = async function (el, v) { var o = typeof v === 'string' ? JSON.parse(v) : v; LZ.closeSheet(); if (o.k === 'theirs' && !(await LZ.confirm('받은 정보로 모두 바꿀까요?', '같은 9홀을 쓰는 내 다른 코스도 함께 바뀌어요.', '모두 바꾸기'))) return; return LZ.act.gfTake(el, o.id, '', o.k); };
   LZ.act.gfFill = function (el, id) { LZ.closeSheet(); return LZ.act.gfTake(el, id, 'fill'); };
   LZ.act.gfOver = async function (el, id) { LZ.closeSheet(); if (!(await LZ.confirm('모두 바꿀까요?', '받은 수첩에 적힌 홀은 내 기록을 덮어써요. 담은 뒤 8초 동안 되돌릴 수 있어요.', '모두 바꾸기'))) return; return LZ.act.gfTake(el, id, 'over'); };
   LZ.act.gfPick = function (el, id) { LZ.closeSheet(); LZ.go('giftCmp', { id: id }); };
@@ -184,7 +191,7 @@
       if (it.length) rows.push({ i: i, it: it });
     }
     df.sort(function (a, b) { return a - b; }); var med = df.length >= 3 ? df[Math.floor(df.length / 2)] : 0; med = Math.round(med * 2) / 2;
-    return { rows: rows, nameDiff: d.gift.name && d.gift.name !== d.my.name, med: med, both: df.length };
+    return { rows: rows, nameDiff: !d.gift.sys && d.gift.name && d.gift.name !== d.my.name, med: med, both: df.length };
   }
   function gcCount() { return Object.keys(GC.on).length; }
   function gcPaint(root) {
@@ -195,8 +202,9 @@
     if (b.nameDiff) body += '<div class="gch9"><b>이름</b></div>' + line({ k: 'n', t: '코스 이름', a: d.my.name, b: d.gift.name });
     b.rows.forEach(function (r) { body += '<div class="gch9"><b>' + (d.holes.length === 18 ? (r.i < 9 ? '전반 ' : '후반 ') : '') + (r.i % 9 + 1) + '홀</b></div>' + r.it.map(line).join(''); });
     var offBox = b.med ? '<button type="button" class="gco9' + (GC.off ? ' on' : '') + '" data-act="gcOff" aria-pressed="' + !!GC.off + '"><span class="gck9' + (GC.off ? ' on' : '') + '"></span><span><b>볼스피드 기준 맞추기</b><small>보낸 분이 나보다 보통 ' + (b.med > 0 ? '+' : '') + b.med + ' · 켜면 ' + (b.med > 0 ? '−' : '+') + Math.abs(b.med) + ' 해서 담아요</small></span></button>' : '';
-    root.innerHTML = LZ.hdr('비교해서 담기', { back: true }) + '<div class="wrap v8 gcs9"><h1 class="ctn9">' + esc(d.my.name) + '</h1><p class="muted">' + esc(d.gift.nick) + '님 수첩과 <b>다른 곳 ' + tot + '개</b> · 담을 것만 체크해 두세요</p>' +
-      (tot ? '<div class="gct9"><span>내 것 → 받은 것</span><button type="button" class="sm2" data-act="gcAll">' + (n >= tot ? '모두 풀기' : '모두 고르기') + '</button></div>' + offBox + body : '<div class="empty">다른 곳이 없어요.<br><span class="muted">내 수첩과 같아요.</span></div>') +
+    root.innerHTML = LZ.hdr('비교해서 담기', { back: true }) + '<div class="wrap v8 gcs9"><h1 class="ctn9">' + esc(d.my.name) + '</h1><p class="muted">' + (d.gift.sys ? '합치기 전 “' + esc(d.gift.name) + '”의 내 기록과' : esc(d.gift.nick) + '님 수첩과') + ' <b>다른 곳 ' + tot + '개</b> · 담을 것만 체크해 두세요</p>' +
+      (tot ? '<div class="gcq9"><button type="button" data-act="gfFill" data-v="' + esc(GC.id) + '"><b>빈 칸만 채우기</b><span>내 것은 그대로</span></button><button type="button" data-act="gfOver" data-v="' + esc(GC.id) + '"><b>모두 바꾸기</b><span>받은 것으로</span></button></div><div class="sdh9">홀마다 골라 담기</div>' : '') +
+      (tot ? '<div class="gct9"><span>' + (d.gift.sys ? '지금 것 → 합치기 전 것' : '내 것 → 받은 것') + '</span><button type="button" class="sm2" data-act="gcAll">' + (n >= tot ? '모두 풀기' : '모두 고르기') + '</button></div>' + offBox + body : '<div class="empty">다른 곳이 없어요.<br><span class="muted">내 수첩과 같아요.</span></div>') +
       '</div><div class="v9foot"><button type="button" class="btn" data-act="gcGo"' + (n ? '' : ' disabled') + '>' + (n ? '고른 ' + n + '개 담기' : (tot ? '담을 것을 골라 주세요' : '담을 것이 없어요')) + '</button></div>';
   }
   LZ.screens.giftCmp = {
@@ -266,8 +274,8 @@
       var r; try { r = await LZ.api('giftGet', { id: p.id }); } catch (e) { if (!alive()) return; root.innerHTML = LZ.hdr('받은 수첩', { back: true }) + '<div class="wrap v8"><div class="empty">' + esc(LZ.errText(e)) + '</div><button type="button" class="btn" data-go="courses">내 수첩으로</button></div>'; return; }
       if (!alive()) return; var g = r.gift, rows = '';
       r.holes.forEach(function (h, i) { var x = r.recs[i] || {}, has = x.r || x.o; if (i === 9) rows += '<tr class="nh9"><td colspan="4">후반</td></tr>'; rows += '<tr' + (has ? '' : ' class="e"') + '><td>' + (i % 9 + 1) + '</td><td>' + (+h[0] || '–') + '</td><td class="l">' + esc(String(x.o || '').replace(/\n/g, ' · ')) + '</td><td>' + (x.r ? esc(String(x.p)) : '') + '</td></tr>'; });
-      root.innerHTML = LZ.hdr('받은 수첩', { back: true }) + '<div class="wrap v8 gop9"><div class="goh9">' + LZ.avatar(g, 'lg') + '<div><small>' + esc(g.nick) + '님이 보낸 수첩</small><h1>' + esc(g.name) + '</h1><span>' + g.n + '홀 적음' + (r.have ? ' · 내 수첩에 ' + r.have + '홀 있음' : '') + '</span></div></div>' +
-        (g.mine ? '' : '<button type="button" class="btn big9" data-act="gfTake" data-v="' + esc(g.id) + '">' + '내 수첩에 담기' + '</button>') +
+      root.innerHTML = LZ.hdr('받은 수첩', { back: true }) + '<div class="wrap v8 gop9"><div class="goh9">' + LZ.avatar(g, 'lg') + '<div><small>' + (g.sys ? '코스가 합쳐지기 전 내 기록' : esc(g.nick) + '님이 보낸 수첩') + '</small><h1>' + esc(g.name) + '</h1><span>' + g.n + '홀 적음' + (r.have ? ' · 내 수첩에 ' + r.have + '홀 있음' : '') + '</span></div></div>' +
+        (g.mine ? '' : g.sys ? '<button type="button" class="btn big9" data-go="giftCmp" data-p=\'' + P({ id: g.id }) + '\'>홀마다 비교해서 고르기</button>' : '<button type="button" class="btn big9" data-act="gfTake" data-v="' + esc(g.id) + '">' + '내 수첩에 담기' + '</button>') +
         '<table class="nt9 gft9"><thead><tr><th>홀</th><th>파</th><th class="l">특이사항</th><th>볼스피드</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
       LZ.fillImgs && LZ.fillImgs(root);
     }
